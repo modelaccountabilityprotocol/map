@@ -1,0 +1,163 @@
+{
+  "map_version": "0.2-draft",
+  "record_id": "01JDD7XRJVADX6KCPPMAARFN6F",
+  "issued_at": "2026-11-16T18:10:06Z",
+  "step": {
+    "run_id": "run-03",
+    "step_id": "research.answer",
+    "agent": {
+      "agent_id": "research-agent",
+      "role": "responsible"
+    },
+    "seq": 1,
+    "prev": null
+  },
+  "model": {
+    "provider": "google",
+    "id": "gemini-2.5-pro",
+    "id_scheme": "provider",
+    "mpid": null
+  },
+  "sources": [
+    {
+      "source_id": "request",
+      "kind": "request",
+      "tier": "agent",
+      "call_ref": {
+        "record_id": "01JDHSH7N7HKZ7V4B2WZJPE4KM",
+        "digest": "sha256:a6e6a6d11e208fac94fa4151718b6b137918845a232389b5b356a415e083fcae",
+        "action_id": "a2"
+      }
+    },
+    {
+      "source_id": "outlook",
+      "kind": "document",
+      "tier": "retrieved",
+      "content_url": "https://research.examplebank.example/fx-outlook-q4",
+      "title": "FX outlook, Q4",
+      "rights": {
+        "publisher": "Example Bank"
+      }
+    }
+  ],
+  "chunks": [
+    {
+      "chunk_id": "request.c1",
+      "source_id": "request",
+      "scope": "whole",
+      "content_hash": "sha256:ad7a645de5ca54fdd96e61c7df1f3189d0913affbb279bf3b21b6bc3470a1147",
+      "chars": 49,
+      "text": "What do analysts expect for EUR/USD this quarter?"
+    },
+    {
+      "chunk_id": "outlook.c1",
+      "source_id": "outlook",
+      "scope": "excerpt",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 0,
+        "end": 121
+      },
+      "content_hash": "sha256:509882c75ee787ce3469cacae9bd4a4c302a588e607bf0722046182706166568",
+      "chars": 121,
+      "text": "Example Bank's analysts expect the euro to trade between 1.06 and 1.10 against the dollar through the end of the quarter."
+    },
+    {
+      "chunk_id": "outlook.c2",
+      "source_id": "outlook",
+      "scope": "excerpt",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 122,
+        "end": 183
+      },
+      "content_hash": "sha256:22925887675d4bfc71362759f6c9ecfd49a115b989d91009fcd728dcea806ec1",
+      "chars": 61,
+      "text": "They cite slowing euro-area growth as the main downside risk."
+    }
+  ],
+  "output": {
+    "output_ref": "run-03/research.answer#output",
+    "content_hash": "sha256:16c700d595340a1fd953c90fbea6e02006e7b540a815d36d4f775e15ec39dad1",
+    "chars": 146
+  },
+  "segmentation": {
+    "method": "sentence",
+    "by": "producer"
+  },
+  "segments": [
+    {
+      "segment_id": "s1",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 0,
+        "end": 81
+      },
+      "chars": 81,
+      "excerpt_hash": "sha256:39bf4738743dd48e1ba0ec5dfc64ffcd4f2f888cd5771564e5cb28b11e7b87e0",
+      "support": 0.94,
+      "unattributed": 0.06,
+      "contested": false,
+      "unsupported_fraction": 0.0,
+      "contested_fraction": 0.0,
+      "transitive_support": 0.94,
+      "stance_summary": {
+        "supports": 1
+      }
+    },
+    {
+      "segment_id": "s2",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 82,
+        "end": 146
+      },
+      "chars": 64,
+      "excerpt_hash": "sha256:b452ee85067d9c86f46929133f32c3a9262c08dd8506ac18d8124c2aeb115ea2",
+      "support": 0.0,
+      "unattributed": 1.0,
+      "contested": false,
+      "unsupported_fraction": 1.0,
+      "contested_fraction": 0.0,
+      "transitive_support": 0.0
+    }
+  ],
+  "evidence": [
+    {
+      "segment_id": "s1",
+      "chunk_id": "outlook.c1",
+      "relation": "evidence",
+      "stance": "supports",
+      "entailment": 0.94,
+      "contribution": 0.94,
+      "usage": "paraphrase"
+    }
+  ],
+  "attribution": {
+    "method": "segment-entailment/v0",
+    "model": {
+      "name": "map-baseline",
+      "version": "0.1.0"
+    },
+    "params": {}
+  },
+  "aggregation": {
+    "method": "segment-mean/v0",
+    "model": {
+      "name": "map-baseline",
+      "version": "0.1.0"
+    },
+    "metrics": {
+      "support": 0.5251,
+      "unsupported_fraction": 0.4414,
+      "contested_fraction": 0.0,
+      "transitive_support": 0.5251,
+      "segment_count": 2,
+      "source_count": 1
+    }
+  },
+  "trust_refs": [],
+  "attestation": {
+    "issuer": "self"
+  }
+}

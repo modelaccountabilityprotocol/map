@@ -1,0 +1,139 @@
+{
+  "map_version": "0.2-draft",
+  "record_id": "01JDK007SV3KX2FT1XQ6M6NPP9",
+  "issued_at": "2026-11-16T18:30:15Z",
+  "step": {
+    "run_id": "run-05",
+    "step_id": "competitors.search",
+    "agent": {
+      "agent_id": "competitors",
+      "role": "responsible"
+    },
+    "seq": 1,
+    "prev": null
+  },
+  "model": {
+    "provider": "google",
+    "id": "gemini-2.5-pro",
+    "id_scheme": "provider",
+    "mpid": null
+  },
+  "mandate_ref": "sha256:fbddbcb38bb935c40a2721ad4868d4fedcd2f2a7e42a22ecdd8036007dc58a74",
+  "sources": [
+    {
+      "source_id": "request",
+      "kind": "request",
+      "tier": "agent",
+      "call_ref": {
+        "record_id": "01JDMBPEBVSH6PRX6HMQ9GAPXP",
+        "digest": "sha256:2535bcfaa01d62803fe236c13d98e83c9d5c40321a9bb19a32f178c811b37005",
+        "action_id": "d2"
+      }
+    },
+    {
+      "source_id": "mandate",
+      "kind": "mandate",
+      "tier": "agent",
+      "mandate_ref": "sha256:fbddbcb38bb935c40a2721ad4868d4fedcd2f2a7e42a22ecdd8036007dc58a74"
+    }
+  ],
+  "chunks": [
+    {
+      "chunk_id": "request.c1",
+      "source_id": "request",
+      "scope": "whole",
+      "content_hash": "sha256:28e779d6fb5854e2f09f7cca6d0b7b3ed3c23cb4cad1f903e0dde71a058b3ac0",
+      "chars": 76,
+      "text": "Who are the main e-bike competitors in Norland and what do their bikes cost?"
+    },
+    {
+      "chunk_id": "mandate.objective",
+      "source_id": "mandate",
+      "scope": "region",
+      "selector": {
+        "type": "FragmentSelector",
+        "conformsTo": "https://www.rfc-editor.org/rfc/rfc6901",
+        "value": "/objective"
+      },
+      "media_type": "text/plain",
+      "content_hash": "sha256:28e779d6fb5854e2f09f7cca6d0b7b3ed3c23cb4cad1f903e0dde71a058b3ac0",
+      "chars": 76,
+      "text": "Who are the main e-bike competitors in Norland and what do their bikes cost?"
+    },
+    {
+      "chunk_id": "mandate.grant.catalog.search",
+      "source_id": "mandate",
+      "scope": "region",
+      "selector": {
+        "type": "FragmentSelector",
+        "conformsTo": "https://www.rfc-editor.org/rfc/rfc6901",
+        "value": "/grants/0"
+      },
+      "media_type": "application/json",
+      "content_hash": "sha256:fbc37419860a2716b35a3b92c11f9d5028fa17331f4db221be62b42ed589ff0f",
+      "chars": 39,
+      "text": "{\"max_calls\":1,\"tool\":\"catalog.search\"}"
+    }
+  ],
+  "actions": [
+    {
+      "action_id": "a1",
+      "kind": "tool_call",
+      "tool": "catalog.search",
+      "server": {
+        "protocol": "mcp",
+        "name": "catalog",
+        "url": "https://catalog.mcp.example.com"
+      },
+      "tier": "read_only",
+      "args_hash": "sha256:5c67dcaad58672e7b6cbefb6679f7f869b98e6e23f067c476b8fc28062615ee7",
+      "arguments": [
+        {
+          "argument_id": "a1.query",
+          "name": "query",
+          "value": "e-bike",
+          "value_hash": "sha256:8d8100b55d0f74f86ef2b1eff7879b8afaa90126bd2edad6414ccf9e3eab6ea5",
+          "critical": false
+        },
+        {
+          "argument_id": "a1.market",
+          "name": "market",
+          "value": "Norland",
+          "value_hash": "sha256:ee433eabb4dbbdb3e0d921ef70f54905028d3ca490cf8a75d7084995073152ac",
+          "critical": false
+        },
+        {
+          "argument_id": "a1.limit",
+          "name": "limit",
+          "value": 3,
+          "value_hash": "sha256:4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+          "critical": false
+        }
+      ],
+      "authorization": {
+        "mandate_authenticated": true,
+        "gate": {
+          "allow": true,
+          "rule": "pass",
+          "reason": "granted by the mandate; critical arguments trace to an allowed origin"
+        },
+        "verifier": null,
+        "confidence": 1.0,
+        "hard_zeros": []
+      }
+    }
+  ],
+  "evidence": [
+    {
+      "action_id": "a1",
+      "chunk_id": "mandate.grant.catalog.search",
+      "relation": "authority",
+      "origin": "mandate",
+      "result": "pass"
+    }
+  ],
+  "trust_refs": [],
+  "attestation": {
+    "issuer": "self"
+  }
+}

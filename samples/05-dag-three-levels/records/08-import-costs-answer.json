@@ -1,0 +1,193 @@
+{
+  "map_version": "0.2-draft",
+  "record_id": "01JDDBQNTT9MJVZ90WF6M3JM5N",
+  "issued_at": "2026-11-16T18:30:24Z",
+  "step": {
+    "run_id": "run-05",
+    "step_id": "import-costs.answer",
+    "agent": {
+      "agent_id": "import-costs",
+      "role": "responsible"
+    },
+    "seq": 1,
+    "prev": null
+  },
+  "model": {
+    "provider": "anthropic",
+    "id": "claude-sonnet-4-5-20250929",
+    "id_scheme": "provider",
+    "mpid": null
+  },
+  "mandate_ref": "sha256:08268fcb0fbf4236820dbfd29ba5160130a691412f021485a58066a8540811e5",
+  "sources": [
+    {
+      "source_id": "request",
+      "kind": "request",
+      "tier": "agent",
+      "call_ref": {
+        "record_id": "01JDRJ2K65GAJ4SQ30QHH87CBS",
+        "digest": "sha256:5c1dbec6bad71d3b472789edbedb7a0b9362225a0395bb8ee6a88fa444699aaf",
+        "action_id": "d2"
+      }
+    },
+    {
+      "source_id": "competitors",
+      "kind": "agent_output",
+      "tier": "agent",
+      "record_ref": {
+        "record_id": "01JDDA6D6SNKYHDMBP1FW0KZ04",
+        "digest": "sha256:3ef6bc59168021305fd5ba356cd9737e84dafcefd4ac06c4a9a68fef6490aefe"
+      }
+    },
+    {
+      "source_id": "tariff",
+      "kind": "document",
+      "tier": "retrieved",
+      "content_url": "https://customs.norland.example/tariff-2026",
+      "title": "Customs tariff schedule 2026",
+      "rights": {
+        "publisher": "Norland Customs"
+      }
+    }
+  ],
+  "chunks": [
+    {
+      "chunk_id": "request.c1",
+      "source_id": "request",
+      "scope": "whole",
+      "content_hash": "sha256:da51ec13064356b734eb248f3dc16f71f5a57c8a156b542cbbc8a66467a02186",
+      "chars": 85,
+      "text": "What import duty applies to e-bikes in Norland, per bike at the typical retail price?"
+    },
+    {
+      "chunk_id": "competitors.price",
+      "source_id": "competitors",
+      "scope": "excerpt",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 64,
+        "end": 108
+      },
+      "content_hash": "sha256:dc12f5724d4dfb17621288d175abbb1f7ee4067229f10c73064db9b10aaaa2ea",
+      "chars": 44,
+      "text": "Their city e-bikes sell for about 2,400 EUR.",
+      "upstream_support": 0.95
+    },
+    {
+      "chunk_id": "tariff.c1",
+      "source_id": "tariff",
+      "scope": "excerpt",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 0,
+        "end": 95
+      },
+      "content_hash": "sha256:8baed54c6b32d08246a508ddd9e481e94fd42b3777ee4d25bff993252101c790",
+      "chars": 95,
+      "text": "Electrically assisted bicycles imported into Norland are charged 6% duty on the declared value."
+    }
+  ],
+  "output": {
+    "output_ref": "run-05/import-costs.answer#output",
+    "content_hash": "sha256:9a869c38ed62d3f767e871f02f423039b7092fe389e4cb6582df4cf04d7a0286",
+    "chars": 101
+  },
+  "segmentation": {
+    "method": "sentence",
+    "by": "producer"
+  },
+  "segments": [
+    {
+      "segment_id": "s1",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 0,
+        "end": 42
+      },
+      "chars": 42,
+      "excerpt_hash": "sha256:c2f5401eea6736ede62a6a01b2cf23dae760df2fc61f5e826ae0567e0e39e54c",
+      "support": 0.96,
+      "unattributed": 0.04,
+      "contested": false,
+      "unsupported_fraction": 0.0,
+      "contested_fraction": 0.0,
+      "transitive_support": 0.96,
+      "stance_summary": {
+        "supports": 1
+      }
+    },
+    {
+      "segment_id": "s2",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 43,
+        "end": 101
+      },
+      "chars": 58,
+      "excerpt_hash": "sha256:1e8a4e1ef15e2c5d73574dc8109989cfda893d0aafdbdd26d5550b328ab4115e",
+      "support": 0.92,
+      "unattributed": 0.08,
+      "contested": false,
+      "unsupported_fraction": 0.0,
+      "contested_fraction": 0.0,
+      "transitive_support": 0.92,
+      "stance_summary": {
+        "supports": 2
+      }
+    }
+  ],
+  "evidence": [
+    {
+      "segment_id": "s1",
+      "chunk_id": "tariff.c1",
+      "relation": "evidence",
+      "stance": "supports",
+      "entailment": 0.96,
+      "contribution": 0.96,
+      "usage": "paraphrase"
+    },
+    {
+      "segment_id": "s2",
+      "chunk_id": "tariff.c1",
+      "relation": "evidence",
+      "stance": "supports",
+      "entailment": 0.9,
+      "contribution": 0.4549
+    },
+    {
+      "segment_id": "s2",
+      "chunk_id": "competitors.price",
+      "relation": "evidence",
+      "stance": "supports",
+      "entailment": 0.92,
+      "contribution": 0.4651
+    }
+  ],
+  "attribution": {
+    "method": "segment-entailment/v0",
+    "model": {
+      "name": "map-baseline",
+      "version": "0.1.0"
+    },
+    "params": {}
+  },
+  "aggregation": {
+    "method": "segment-mean/v0",
+    "model": {
+      "name": "map-baseline",
+      "version": "0.1.0"
+    },
+    "metrics": {
+      "support": 0.9368,
+      "unsupported_fraction": 0.0,
+      "contested_fraction": 0.0,
+      "transitive_support": 0.9368,
+      "segment_count": 2,
+      "source_count": 2
+    }
+  },
+  "trust_refs": [],
+  "attestation": {
+    "issuer": "self"
+  }
+}

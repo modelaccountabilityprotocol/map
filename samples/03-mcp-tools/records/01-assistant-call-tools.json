@@ -1,0 +1,187 @@
+{
+  "map_version": "0.2-draft",
+  "record_id": "01JDHSH7N7HKZ7V4B2WZJPE4KM",
+  "issued_at": "2026-11-16T18:10:03Z",
+  "step": {
+    "run_id": "run-03",
+    "step_id": "assistant.call-tools",
+    "agent": {
+      "agent_id": "assistant",
+      "role": "responsible"
+    },
+    "seq": 1,
+    "prev": null
+  },
+  "model": {
+    "provider": "anthropic",
+    "id": "claude-sonnet-4-5-20250929",
+    "id_scheme": "provider",
+    "mpid": null
+  },
+  "mandate_ref": "sha256:efd5dcdb58de3e543b783680680aafc88be5e9067a27c4c590d13b6d6143c3af",
+  "sources": [
+    {
+      "source_id": "request",
+      "kind": "request",
+      "tier": "user"
+    },
+    {
+      "source_id": "mandate",
+      "kind": "mandate",
+      "tier": "user",
+      "mandate_ref": "sha256:efd5dcdb58de3e543b783680680aafc88be5e9067a27c4c590d13b6d6143c3af"
+    }
+  ],
+  "chunks": [
+    {
+      "chunk_id": "request.c1",
+      "source_id": "request",
+      "scope": "whole",
+      "content_hash": "sha256:c1011aee95bd9b33fafb37e1a6bc388e05c109acf01860d573ce2b4b2e3352cd",
+      "chars": 112,
+      "text": "Convert our 2,500 EUR invoice to USD at today's rate, and tell me what analysts expect for EUR/USD this quarter."
+    },
+    {
+      "chunk_id": "mandate.objective",
+      "source_id": "mandate",
+      "scope": "region",
+      "selector": {
+        "type": "FragmentSelector",
+        "conformsTo": "https://www.rfc-editor.org/rfc/rfc6901",
+        "value": "/objective"
+      },
+      "media_type": "text/plain",
+      "content_hash": "sha256:1e7836da756ff760a5bac68f2dcf99d1e4701ff6bb4454a92a9837cd67ba8fa6",
+      "chars": 75,
+      "text": "Convert a EUR amount to USD and summarise analyst expectations for EUR/USD."
+    },
+    {
+      "chunk_id": "mandate.grant.fx.get_rate",
+      "source_id": "mandate",
+      "scope": "region",
+      "selector": {
+        "type": "FragmentSelector",
+        "conformsTo": "https://www.rfc-editor.org/rfc/rfc6901",
+        "value": "/grants/0"
+      },
+      "media_type": "application/json",
+      "content_hash": "sha256:370b2d1797c4bdb533a8e001b477b6c6b62fa874245e9b99af98fca45de13373",
+      "chars": 36,
+      "text": "{\"max_calls\":1,\"tool\":\"fx.get_rate\"}"
+    },
+    {
+      "chunk_id": "mandate.grant.research.ask",
+      "source_id": "mandate",
+      "scope": "region",
+      "selector": {
+        "type": "FragmentSelector",
+        "conformsTo": "https://www.rfc-editor.org/rfc/rfc6901",
+        "value": "/grants/1"
+      },
+      "media_type": "application/json",
+      "content_hash": "sha256:d8b273f85615b5f92c27fc96d4bb43cacc8a41be2911ac63ae5581283cc786f2",
+      "chars": 37,
+      "text": "{\"max_calls\":1,\"tool\":\"research.ask\"}"
+    }
+  ],
+  "actions": [
+    {
+      "action_id": "a1",
+      "kind": "tool_call",
+      "tool": "fx.get_rate",
+      "server": {
+        "protocol": "mcp",
+        "name": "fx-rates",
+        "url": "https://fx-rates.mcp.example.com"
+      },
+      "tier": "read_only",
+      "args_hash": "sha256:980150903f6ef5053e3f482c03efdd034b0c3f80d984b99952af2e71bc78375c",
+      "arguments": [
+        {
+          "argument_id": "a1.base",
+          "name": "base",
+          "value": "EUR",
+          "value_hash": "sha256:87ef325635aa32dd785d818665ee8fe141d7fae0566c7ea09701c82a524452ba",
+          "critical": false
+        },
+        {
+          "argument_id": "a1.quote",
+          "name": "quote",
+          "value": "USD",
+          "value_hash": "sha256:82bb059ec10744f31e0406b8ef7a7a0f3c30c9b18435120fa859b2c0b9627888",
+          "critical": false
+        }
+      ],
+      "authorization": {
+        "mandate_authenticated": true,
+        "gate": {
+          "allow": true,
+          "rule": "pass",
+          "reason": "granted by the mandate; critical arguments trace to an allowed origin"
+        },
+        "verifier": null,
+        "confidence": 1.0,
+        "hard_zeros": []
+      }
+    },
+    {
+      "action_id": "a2",
+      "kind": "tool_call",
+      "tool": "research.ask",
+      "server": {
+        "protocol": "mcp",
+        "name": "research",
+        "url": "https://research.mcp.example.com"
+      },
+      "tier": "read_only",
+      "args_hash": "sha256:44863f4391479cafb06c9533752219cdb6861df3d46e2a92ff31944ffced90db",
+      "arguments": [
+        {
+          "argument_id": "a2.question",
+          "name": "question",
+          "value": "What do analysts expect for EUR/USD this quarter?",
+          "value_hash": "sha256:8f9b1efb2df778f6ccfbe4e4ebbfcc7e56cef011ed85cf4edd0481cd8a48403a",
+          "critical": false
+        }
+      ],
+      "authorization": {
+        "mandate_authenticated": true,
+        "gate": {
+          "allow": true,
+          "rule": "pass",
+          "reason": "granted by the mandate; critical arguments trace to an allowed origin"
+        },
+        "verifier": null,
+        "confidence": 1.0,
+        "hard_zeros": []
+      }
+    }
+  ],
+  "evidence": [
+    {
+      "action_id": "a1",
+      "chunk_id": "mandate.grant.fx.get_rate",
+      "relation": "authority",
+      "origin": "mandate",
+      "result": "pass"
+    },
+    {
+      "action_id": "a2",
+      "chunk_id": "mandate.grant.research.ask",
+      "relation": "authority",
+      "origin": "mandate",
+      "result": "pass"
+    },
+    {
+      "argument_id": "a2.question",
+      "chunk_id": "request.c1",
+      "relation": "authority",
+      "origin": "request",
+      "result": "pass"
+    }
+  ],
+  "trust_refs": [],
+  "attestation": {
+    "issuer": "self"
+  }
+}

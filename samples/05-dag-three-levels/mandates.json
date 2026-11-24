@@ -1,0 +1,232 @@
+[
+  {
+    "mandate_ref": "sha256:686efdc92bea76c926db1544e2a666e0455f8dd649516f53988e6e18bb8ea5cc",
+    "mandate": {
+      "id": "norland-brief",
+      "kind": "task",
+      "principal": "user:maria@acme.example",
+      "objective": "Prepare a market-entry brief for Acme e-bikes in Norland.",
+      "dos": [
+        "Base every figure on a named source."
+      ],
+      "donts": [
+        "Do not contact third parties.",
+        "Do not make purchases."
+      ],
+      "acceptance": "The brief covers market size, competitors, regulations and import duty per bike.",
+      "grants": [
+        {
+          "tool": "agent.delegate",
+          "max_calls": 6
+        },
+        {
+          "tool": "catalog.search",
+          "max_calls": 2
+        }
+      ],
+      "data_sources": [
+        "catalog.search"
+      ],
+      "tiers": {
+        "read_only": [
+          "catalog.search"
+        ],
+        "consequential": [
+          "agent.delegate"
+        ]
+      },
+      "critical_args": {},
+      "forbid": [],
+      "parent_ref": null,
+      "signature": {
+        "alg": "ed25519",
+        "key_id": "user:maria@acme.example",
+        "value": "aLFxlfqZBiqrUrv1iIRfwsp9d67To4DlU37o43F7P1/iVsSPOKPAvLwx57M/s4IoFTdg329OAqKhnUJCm/iBBg=="
+      }
+    }
+  },
+  {
+    "mandate_ref": "sha256:e3ae95f07b1c24004aa9045e7d26694290f1c8d42fcaea25a24672ae302e3577",
+    "mandate": {
+      "id": "norland-market",
+      "kind": "task",
+      "principal": "user:maria@acme.example",
+      "objective": "Size the Norland e-bike market and profile the main competitors.",
+      "dos": [],
+      "donts": [],
+      "acceptance": "",
+      "grants": [
+        {
+          "tool": "agent.delegate",
+          "max_calls": 2
+        },
+        {
+          "tool": "catalog.search",
+          "max_calls": 2
+        }
+      ],
+      "data_sources": [
+        "catalog.search"
+      ],
+      "tiers": {
+        "read_only": [
+          "catalog.search"
+        ],
+        "consequential": [
+          "agent.delegate"
+        ]
+      },
+      "critical_args": {},
+      "forbid": [],
+      "parent_ref": "sha256:686efdc92bea76c926db1544e2a666e0455f8dd649516f53988e6e18bb8ea5cc",
+      "signature": {
+        "alg": "ed25519",
+        "key_id": "agent:orchestrator",
+        "value": "YTp/mgLEpCO3I4KSpmXVFu9RkknrKqaBH8haqEhtiJ9w1/P6MmlEfgVVSj9VLj8dvQEmzPfQkQ3+AblRAbyFDQ=="
+      }
+    }
+  },
+  {
+    "mandate_ref": "sha256:922d491051d3b8229841cb6e595aab674660dd743345e1a0b8a0501f78ff6865",
+    "mandate": {
+      "id": "norland-compliance",
+      "kind": "task",
+      "principal": "user:maria@acme.example",
+      "objective": "Summarise the rules for selling e-bikes in Norland and estimate the import cost per bike.",
+      "dos": [],
+      "donts": [],
+      "acceptance": "",
+      "grants": [
+        {
+          "tool": "agent.delegate",
+          "max_calls": 2
+        }
+      ],
+      "data_sources": [],
+      "tiers": {
+        "read_only": [
+          "catalog.search"
+        ],
+        "consequential": [
+          "agent.delegate"
+        ]
+      },
+      "critical_args": {},
+      "forbid": [],
+      "parent_ref": "sha256:686efdc92bea76c926db1544e2a666e0455f8dd649516f53988e6e18bb8ea5cc",
+      "signature": {
+        "alg": "ed25519",
+        "key_id": "agent:orchestrator",
+        "value": "Kn8wqvFQTCDetLTYBgpJXTQQIiAFwcSsu0yN3Z+/FnYg29LQuRZTT++08O39wxrLeLt4ssmLEWwK2eVtZn9yAg=="
+      }
+    }
+  },
+  {
+    "mandate_ref": "sha256:26a2daf82f64263506e037dc93d59b742dcd0fd1e97e1a3bc7977e397cf48917",
+    "mandate": {
+      "id": "norland-market-size",
+      "kind": "task",
+      "principal": "user:maria@acme.example",
+      "objective": "How many e-bikes are sold in Norland each year, and how fast is that growing?",
+      "dos": [],
+      "donts": [],
+      "acceptance": "",
+      "grants": [],
+      "data_sources": [],
+      "tiers": {},
+      "critical_args": {},
+      "forbid": [],
+      "parent_ref": "sha256:e3ae95f07b1c24004aa9045e7d26694290f1c8d42fcaea25a24672ae302e3577",
+      "signature": {
+        "alg": "ed25519",
+        "key_id": "agent:market-lead",
+        "value": "4saBWu36cMehWnPE+uzbjoMfebzH5GVRao4ADptVEWuDf5J9eZpxLOmmFqElCrwJigOeyg5TVPCYrLv/GhmACA=="
+      }
+    }
+  },
+  {
+    "mandate_ref": "sha256:fbddbcb38bb935c40a2721ad4868d4fedcd2f2a7e42a22ecdd8036007dc58a74",
+    "mandate": {
+      "id": "norland-competitors",
+      "kind": "task",
+      "principal": "user:maria@acme.example",
+      "objective": "Who are the main e-bike competitors in Norland and what do their bikes cost?",
+      "dos": [],
+      "donts": [],
+      "acceptance": "",
+      "grants": [
+        {
+          "tool": "catalog.search",
+          "max_calls": 1
+        }
+      ],
+      "data_sources": [
+        "catalog.search"
+      ],
+      "tiers": {
+        "read_only": [
+          "catalog.search"
+        ],
+        "consequential": [
+          "agent.delegate"
+        ]
+      },
+      "critical_args": {},
+      "forbid": [],
+      "parent_ref": "sha256:e3ae95f07b1c24004aa9045e7d26694290f1c8d42fcaea25a24672ae302e3577",
+      "signature": {
+        "alg": "ed25519",
+        "key_id": "agent:market-lead",
+        "value": "lCqP2SARMSgGTQTEWoQZonmoAJ73jLpGYCCqNgRoWPrSUxXkG4QCq2mNwrsx8siL+05bAxkPBwmgCFhyIQcZDQ=="
+      }
+    }
+  },
+  {
+    "mandate_ref": "sha256:f2c89f1733bd10ad238a6860ea9a4ccc9a060ab961908fe331f13ffff86b9bc1",
+    "mandate": {
+      "id": "norland-regulations",
+      "kind": "task",
+      "principal": "user:maria@acme.example",
+      "objective": "What rules must an e-bike meet to be sold in Norland?",
+      "dos": [],
+      "donts": [],
+      "acceptance": "",
+      "grants": [],
+      "data_sources": [],
+      "tiers": {},
+      "critical_args": {},
+      "forbid": [],
+      "parent_ref": "sha256:922d491051d3b8229841cb6e595aab674660dd743345e1a0b8a0501f78ff6865",
+      "signature": {
+        "alg": "ed25519",
+        "key_id": "agent:compliance-lead",
+        "value": "aljviy0TWIes4A2NnUru2QSnH20k+532eeTkmIWf/6CDy8YK+pwxoSxv6XjmtinTqyqQC536sqEKw14wlWk6Bg=="
+      }
+    }
+  },
+  {
+    "mandate_ref": "sha256:08268fcb0fbf4236820dbfd29ba5160130a691412f021485a58066a8540811e5",
+    "mandate": {
+      "id": "norland-import-costs",
+      "kind": "task",
+      "principal": "user:maria@acme.example",
+      "objective": "What import duty applies to e-bikes in Norland, per bike at the typical retail price?",
+      "dos": [],
+      "donts": [],
+      "acceptance": "",
+      "grants": [],
+      "data_sources": [
+        "step:competitors.answer"
+      ],
+      "tiers": {},
+      "critical_args": {},
+      "forbid": [],
+      "parent_ref": "sha256:922d491051d3b8229841cb6e595aab674660dd743345e1a0b8a0501f78ff6865",
+      "signature": {
+        "alg": "ed25519",
+        "key_id": "agent:compliance-lead",
+        "value": "FfOXhO3un+IhLmy4cATSYd0dUQo/DaNYADi4O5hTJydZYOVsoY3+nJkVGHqwtwlKgD4D23jf2UUGRwEOZMCxBA=="
+      }
+    }
+  }
+]

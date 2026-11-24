@@ -1,0 +1,11 @@
+{
+  "map_version": "0.2-draft",
+  "run_id": "run-01",
+  "records": [
+    {
+      "file": "records/01-assistant-answer.json",
+      "record_id": "01JDK3JRRA1EEVCP0563P2344J",
+      "digest": "sha256:b8e6750e32465c8d927764b902dba2dca1db8305b7acd599c8f66d2299a719fd"
+    }
+  ]
+}

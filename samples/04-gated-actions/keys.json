@@ -1,0 +1,9 @@
+{
+  "note": "Test keys, derived from the key id. Never use outside these samples.",
+  "keys": {
+    "user:emma@bank.example": {
+      "alg": "ed25519",
+      "public_key": "AteBl1Sdyvhs20/dnXW+bnMzYWsaEA5UKnY0RSH5N9s="
+    }
+  }
+}

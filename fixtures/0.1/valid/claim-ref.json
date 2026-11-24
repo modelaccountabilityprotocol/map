@@ -1,0 +1,14 @@
+{
+  "type": "map_claim_ref",
+  "map_version": "0.1",
+  "start_index": 30,
+  "end_index": 83,
+  "segment_id": "s2",
+  "claim_ids": [
+    "c1"
+  ],
+  "support": 0.93,
+  "unsupported": false,
+  "contested": false,
+  "record_uri": "https://records.example.com/r/01JB8XQF3K7R9N2VYD4M5TZC8W"
+}

@@ -1,0 +1,215 @@
+{
+  "map_version": "0.1",
+  "record_id": "01JB8XQF3K7R9N2VYD4M5TZC8Y",
+  "issued_at": "2026-10-14T18:04:11Z",
+  "granularity": "sentence",
+  "allocation_method": "proportional-entailment/v0",
+  "model": {
+    "provider": "anthropic",
+    "id": "claude-sonnet-4-5-20250929",
+    "id_scheme": "provider",
+    "mpid": null
+  },
+  "output": {
+    "output_ref": "resp_7f3a#content[0]",
+    "content_hash": "sha256:0e8c4a815430b9b6c98738dbe6b7ec7860948c20e1378727e3329080c92434ca",
+    "chars": 82
+  },
+  "segments": [
+    {
+      "segment_id": "s1",
+      "output_element_id": "msg_1.p1",
+      "start": 0,
+      "end": 47,
+      "excerpt_hash": "sha256:7f1a5060d4d86fac5084e2046d5e61d94fec485acd8e84445b13c7acdd343824",
+      "claim_ids": [
+        "c1"
+      ],
+      "support": 0.94,
+      "unsupported_fraction": 0.0,
+      "contested_fraction": 0.0
+    },
+    {
+      "segment_id": "s2",
+      "output_element_id": "msg_1.p1",
+      "start": 48,
+      "end": 82,
+      "excerpt_hash": "sha256:6c56272d9ab1751374389a60b6162e4a5335bf968633f9a9c585fc8f2c16a1a8",
+      "claim_ids": [
+        "c2"
+      ],
+      "support": 0.86,
+      "unsupported_fraction": 0.0,
+      "contested_fraction": 0.0
+    }
+  ],
+  "claims": [
+    {
+      "claim_id": "c1",
+      "type": "numeric",
+      "text": "The central bank held its policy rate at 4.25%.",
+      "claim_hash": "sha256:7f1a5060d4d86fac5084e2046d5e61d94fec485acd8e84445b13c7acdd343824",
+      "anchors": [
+        {
+          "segment_id": "s1",
+          "start": 0,
+          "end": 47
+        }
+      ],
+      "support": 0.94,
+      "unattributed": 0.06,
+      "contested": false,
+      "stance_summary": {
+        "supports": 2
+      }
+    },
+    {
+      "claim_id": "c2",
+      "type": "factual",
+      "text": "Analysts expect a cut in December.",
+      "claim_hash": "sha256:6c56272d9ab1751374389a60b6162e4a5335bf968633f9a9c585fc8f2c16a1a8",
+      "anchors": [
+        {
+          "segment_id": "s2",
+          "start": 48,
+          "end": 82
+        }
+      ],
+      "support": 0.86,
+      "unattributed": 0.14,
+      "contested": false,
+      "stance_summary": {
+        "supports": 1
+      }
+    }
+  ],
+  "sources": [
+    {
+      "source_id": "src1",
+      "content_url": "https://wire.example.org/rates",
+      "title": "Rates held",
+      "retrieved_at": "2026-10-14T18:04:07Z",
+      "tier": "retrieved",
+      "rights": {
+        "publisher": "Example Wire"
+      },
+      "locators": [
+        {
+          "type": "url_citation",
+          "url": "https://wire.example.org/rates",
+          "title": "Rates held"
+        }
+      ]
+    },
+    {
+      "source_id": "src2",
+      "content_url": "https://daily.example.com/business/rates",
+      "title": "Rates held (wire)",
+      "retrieved_at": "2026-10-14T18:04:07Z",
+      "tier": "retrieved",
+      "rights": {
+        "publisher": "Example Daily"
+      },
+      "locators": [
+        {
+          "type": "url_citation",
+          "url": "https://daily.example.com/business/rates",
+          "title": "Rates held (wire)"
+        }
+      ]
+    },
+    {
+      "source_id": "src3",
+      "content_url": "https://markets.example.io/outlook",
+      "title": "Rate outlook",
+      "retrieved_at": "2026-10-14T18:04:07Z",
+      "tier": "retrieved",
+      "rights": {
+        "publisher": "Example Markets"
+      },
+      "locators": [
+        {
+          "type": "url_citation",
+          "url": "https://markets.example.io/outlook",
+          "title": "Rate outlook"
+        }
+      ]
+    }
+  ],
+  "chunks": [
+    {
+      "chunk_id": "ch1",
+      "source_id": "src1",
+      "content_hash": "sha256:214be5f20ad348f4588db8284f4f370bd1231953e3e375078ef9ff8e0f637064",
+      "locator": {
+        "start_char": 0,
+        "end_char": 78
+      },
+      "chars": 78,
+      "text": "The central bank left its benchmark rate unchanged at 4.25 percent on Tuesday."
+    },
+    {
+      "chunk_id": "ch2",
+      "source_id": "src2",
+      "content_hash": "sha256:214be5f20ad348f4588db8284f4f370bd1231953e3e375078ef9ff8e0f637064",
+      "locator": {
+        "start_char": 512,
+        "end_char": 590
+      },
+      "chars": 78,
+      "text": "The central bank left its benchmark rate unchanged at 4.25 percent on Tuesday."
+    },
+    {
+      "chunk_id": "ch3",
+      "source_id": "src3",
+      "content_hash": "sha256:47eecd53f009505e582447523c1652e869f863defd8d267a72f98d5b6844b658",
+      "locator": {
+        "start_char": 80,
+        "end_char": 158
+      },
+      "chars": 78,
+      "text": "Most economists surveyed now see the first cut coming at the December meeting."
+    }
+  ],
+  "evidence": [
+    {
+      "claim_id": "c1",
+      "chunk_id": "ch1",
+      "stance": "supports",
+      "entailment": 0.94,
+      "contribution": 0.47,
+      "method": "baseline-nli/0.1"
+    },
+    {
+      "claim_id": "c1",
+      "chunk_id": "ch2",
+      "stance": "supports",
+      "entailment": 0.94,
+      "contribution": 0.47,
+      "method": "baseline-nli/0.1"
+    },
+    {
+      "claim_id": "c2",
+      "chunk_id": "ch3",
+      "stance": "supports",
+      "entailment": 0.86,
+      "contribution": 0.86,
+      "method": "baseline-nli/0.1"
+    }
+  ],
+  "rollup": {
+    "support": 0.9064,
+    "unsupported_fraction": 0.0,
+    "contested_fraction": 0.0,
+    "claim_count": 2,
+    "source_count": 3
+  },
+  "trust_refs": [],
+  "attestation": {
+    "issuer": "self",
+    "scorer": {
+      "name": "map-baseline",
+      "version": "0.1.0"
+    }
+  }
+}

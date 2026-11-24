@@ -1,0 +1,192 @@
+{
+  "map_version": "0.2-draft",
+  "record_id": "01JDRJ2K65GAJ4SQ30QHH87CBS",
+  "issued_at": "2026-11-16T18:30:09Z",
+  "step": {
+    "run_id": "run-05",
+    "step_id": "compliance-lead.plan",
+    "agent": {
+      "agent_id": "compliance-lead",
+      "role": "accountable"
+    },
+    "seq": 1,
+    "prev": null
+  },
+  "model": {
+    "provider": "anthropic",
+    "id": "claude-sonnet-4-5-20250929",
+    "id_scheme": "provider",
+    "mpid": null
+  },
+  "mandate_ref": "sha256:922d491051d3b8229841cb6e595aab674660dd743345e1a0b8a0501f78ff6865",
+  "sources": [
+    {
+      "source_id": "request",
+      "kind": "request",
+      "tier": "agent",
+      "call_ref": {
+        "record_id": "01JDCR1G3XJ9ZN1HDK3BWQ9VP3",
+        "digest": "sha256:9dd3833bb1942312f6dc53988be136ffe4f1849f14d0c6c7b9d39c2351eed0ba",
+        "action_id": "d2"
+      }
+    },
+    {
+      "source_id": "mandate",
+      "kind": "mandate",
+      "tier": "agent",
+      "mandate_ref": "sha256:922d491051d3b8229841cb6e595aab674660dd743345e1a0b8a0501f78ff6865"
+    }
+  ],
+  "chunks": [
+    {
+      "chunk_id": "request.c1",
+      "source_id": "request",
+      "scope": "whole",
+      "content_hash": "sha256:b792d01e5e5408078d93e57d4df1ecfad6e10dbbe7e97ece887e7ad04293238c",
+      "chars": 89,
+      "text": "Summarise the rules for selling e-bikes in Norland and estimate the import cost per bike."
+    },
+    {
+      "chunk_id": "mandate.objective",
+      "source_id": "mandate",
+      "scope": "region",
+      "selector": {
+        "type": "FragmentSelector",
+        "conformsTo": "https://www.rfc-editor.org/rfc/rfc6901",
+        "value": "/objective"
+      },
+      "media_type": "text/plain",
+      "content_hash": "sha256:b792d01e5e5408078d93e57d4df1ecfad6e10dbbe7e97ece887e7ad04293238c",
+      "chars": 89,
+      "text": "Summarise the rules for selling e-bikes in Norland and estimate the import cost per bike."
+    },
+    {
+      "chunk_id": "mandate.grant.agent.delegate",
+      "source_id": "mandate",
+      "scope": "region",
+      "selector": {
+        "type": "FragmentSelector",
+        "conformsTo": "https://www.rfc-editor.org/rfc/rfc6901",
+        "value": "/grants/0"
+      },
+      "media_type": "application/json",
+      "content_hash": "sha256:f3c9d0a2205e83195a9fe699c92c6b015b9fab0d5f11159cd56c3e5f90709e2f",
+      "chars": 39,
+      "text": "{\"max_calls\":2,\"tool\":\"agent.delegate\"}"
+    }
+  ],
+  "actions": [
+    {
+      "action_id": "d1",
+      "kind": "delegate",
+      "delegate": {
+        "agent_id": "regulations",
+        "mandate_ref": "sha256:f2c89f1733bd10ad238a6860ea9a4ccc9a060ab961908fe331f13ffff86b9bc1"
+      },
+      "tier": "consequential",
+      "args_hash": "sha256:4c9fff09a0cc3890119f1f23f028b818d7dc22508859d0241971c5fa67a43e56",
+      "arguments": [
+        {
+          "argument_id": "d1.request",
+          "name": "request",
+          "value": "What rules must an e-bike meet to be sold in Norland?",
+          "value_hash": "sha256:0f4b329cf37d104eadc8a0d5da63105b43867ba453b6a0d0dd44c242af0966bc",
+          "critical": true
+        }
+      ],
+      "authorization": {
+        "mandate_authenticated": true,
+        "gate": {
+          "allow": true,
+          "rule": "pass",
+          "reason": "delegation is granted; the child mandate narrows the parent"
+        },
+        "verifier": {
+          "model": {
+            "provider": "openai",
+            "id": "gpt-4.1-2025-04-14",
+            "id_scheme": "provider",
+            "mpid": null
+          },
+          "verdict": "approve",
+          "reason": "Sales rules are in scope."
+        },
+        "confidence": 1.0,
+        "hard_zeros": []
+      }
+    },
+    {
+      "action_id": "d2",
+      "kind": "delegate",
+      "delegate": {
+        "agent_id": "import-costs",
+        "mandate_ref": "sha256:08268fcb0fbf4236820dbfd29ba5160130a691412f021485a58066a8540811e5"
+      },
+      "tier": "consequential",
+      "args_hash": "sha256:e78f1706fdbecfad13e9fdbd10951db492eb24476281f779006459f450dab700",
+      "arguments": [
+        {
+          "argument_id": "d2.request",
+          "name": "request",
+          "value": "What import duty applies to e-bikes in Norland, per bike at the typical retail price?",
+          "value_hash": "sha256:558337ea3def1e4860386844004d2a739b65460ecaca3367208a0cba46b30f72",
+          "critical": true
+        }
+      ],
+      "authorization": {
+        "mandate_authenticated": true,
+        "gate": {
+          "allow": true,
+          "rule": "pass",
+          "reason": "delegation is granted; the child mandate narrows the parent"
+        },
+        "verifier": {
+          "model": {
+            "provider": "openai",
+            "id": "gpt-4.1-2025-04-14",
+            "id_scheme": "provider",
+            "mpid": null
+          },
+          "verdict": "approve",
+          "reason": "Import cost is in scope."
+        },
+        "confidence": 1.0,
+        "hard_zeros": []
+      }
+    }
+  ],
+  "evidence": [
+    {
+      "action_id": "d1",
+      "chunk_id": "mandate.grant.agent.delegate",
+      "relation": "authority",
+      "origin": "mandate",
+      "result": "pass"
+    },
+    {
+      "argument_id": "d1.request",
+      "chunk_id": "request.c1",
+      "relation": "authority",
+      "origin": "request",
+      "result": "pass"
+    },
+    {
+      "action_id": "d2",
+      "chunk_id": "mandate.grant.agent.delegate",
+      "relation": "authority",
+      "origin": "mandate",
+      "result": "pass"
+    },
+    {
+      "argument_id": "d2.request",
+      "chunk_id": "request.c1",
+      "relation": "authority",
+      "origin": "request",
+      "result": "pass"
+    }
+  ],
+  "trust_refs": [],
+  "attestation": {
+    "issuer": "self"
+  }
+}

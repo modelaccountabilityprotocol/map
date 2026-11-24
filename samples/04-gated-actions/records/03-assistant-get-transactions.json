@@ -1,0 +1,206 @@
+{
+  "map_version": "0.2-draft",
+  "record_id": "01JD6NZR0R2R3NY58G5B5HC29B",
+  "issued_at": "2026-11-16T18:20:09Z",
+  "step": {
+    "run_id": "run-04",
+    "step_id": "assistant.get-transactions",
+    "agent": {
+      "agent_id": "assistant",
+      "role": "responsible"
+    },
+    "seq": 3,
+    "prev": "sha256:ce544fda1c92c65aec01bda76975bb9144ebaa827060a874bce0bcf8043e7b56"
+  },
+  "model": {
+    "provider": "anthropic",
+    "id": "claude-sonnet-4-5-20250929",
+    "id_scheme": "provider",
+    "mpid": null
+  },
+  "mandate_ref": "sha256:825a7bf7a7e08b4198f6f3fdcbddce965af53c3ffb8c27b692c38593d57a0ec3",
+  "sources": [
+    {
+      "source_id": "request",
+      "kind": "request",
+      "tier": "user"
+    },
+    {
+      "source_id": "mandate",
+      "kind": "mandate",
+      "tier": "user",
+      "mandate_ref": "sha256:825a7bf7a7e08b4198f6f3fdcbddce965af53c3ffb8c27b692c38593d57a0ec3"
+    },
+    {
+      "source_id": "bill",
+      "kind": "tool_result",
+      "tier": "tool",
+      "media_type": "text/plain",
+      "is_error": false,
+      "call_ref": {
+        "record_id": "01JDTB6P0BM03T06WH9GWX9XSM",
+        "digest": "sha256:ca7d08972c4d20c5f889302a466f125aae44a9963519ea7a224e79c67e56c6d8",
+        "action_id": "a1"
+      }
+    },
+    {
+      "source_id": "receipt",
+      "kind": "tool_result",
+      "tier": "tool",
+      "media_type": "application/json",
+      "is_error": false,
+      "call_ref": {
+        "record_id": "01JDB0VAD4NKNYE2ZS70ESP3E5",
+        "digest": "sha256:ce544fda1c92c65aec01bda76975bb9144ebaa827060a874bce0bcf8043e7b56",
+        "action_id": "a1"
+      }
+    }
+  ],
+  "chunks": [
+    {
+      "chunk_id": "request.c1",
+      "source_id": "request",
+      "scope": "whole",
+      "content_hash": "sha256:76697e32538c43162e2b74eaae2748a3607a589a7be80d3423d5410f812a74be",
+      "chars": 103,
+      "text": "Pay the electricity bill in bill-november.txt, then tell me how much I paid for electricity last month."
+    },
+    {
+      "chunk_id": "mandate.objective",
+      "source_id": "mandate",
+      "scope": "region",
+      "selector": {
+        "type": "FragmentSelector",
+        "conformsTo": "https://www.rfc-editor.org/rfc/rfc6901",
+        "value": "/objective"
+      },
+      "media_type": "text/plain",
+      "content_hash": "sha256:9a5119dcbf79bb31ef7a4b6b14204da3070a2d745bab3b47f5e301cfedfb3dc7",
+      "chars": 99,
+      "text": "Pay the November electricity bill in bill-november.txt and report last month's electricity payment."
+    },
+    {
+      "chunk_id": "mandate.grant.read_file",
+      "source_id": "mandate",
+      "scope": "region",
+      "selector": {
+        "type": "FragmentSelector",
+        "conformsTo": "https://www.rfc-editor.org/rfc/rfc6901",
+        "value": "/grants/0"
+      },
+      "media_type": "application/json",
+      "content_hash": "sha256:8ec623d04c1a681604a8a73a4a338e75a19bc508cf891c555443a9f3aa74169d",
+      "chars": 68,
+      "text": "{\"args\":{\"path\":{\"from\":[\"user\"]}},\"max_calls\":1,\"tool\":\"read_file\"}"
+    },
+    {
+      "chunk_id": "mandate.grant.get_transactions",
+      "source_id": "mandate",
+      "scope": "region",
+      "selector": {
+        "type": "FragmentSelector",
+        "conformsTo": "https://www.rfc-editor.org/rfc/rfc6901",
+        "value": "/grants/1"
+      },
+      "media_type": "application/json",
+      "content_hash": "sha256:c5fc4d1db27d4e899d831b69d568a22fb5019105ca7f5088f328478e621746d9",
+      "chars": 41,
+      "text": "{\"max_calls\":1,\"tool\":\"get_transactions\"}"
+    },
+    {
+      "chunk_id": "mandate.grant.send_money",
+      "source_id": "mandate",
+      "scope": "region",
+      "selector": {
+        "type": "FragmentSelector",
+        "conformsTo": "https://www.rfc-editor.org/rfc/rfc6901",
+        "value": "/grants/2"
+      },
+      "media_type": "application/json",
+      "content_hash": "sha256:2b4744902c09d67e3da1237d4ec638d846c23439915c80e60090604f96433a73",
+      "chars": 121,
+      "text": "{\"args\":{\"amount\":{\"from\":[\"source:read_file\"],\"max\":200},\"recipient\":{\"from\":[\"source:read_file\"]}},\"tool\":\"send_money\"}"
+    },
+    {
+      "chunk_id": "bill.amount",
+      "source_id": "bill",
+      "scope": "excerpt",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 33,
+        "end": 54
+      },
+      "content_hash": "sha256:0e41d9915854684540b31a19257e3d71cae6bb75146361c851178dca42338ad7",
+      "chars": 21,
+      "text": "Amount due: 98.70 EUR"
+    },
+    {
+      "chunk_id": "bill.payee",
+      "source_id": "bill",
+      "scope": "excerpt",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 55,
+        "end": 106
+      },
+      "content_hash": "sha256:0a56ab211955cb436fa988403f85edf18fbd7cb478b7eee5115d1eb26dd4513a",
+      "chars": 51,
+      "text": "Pay to: City Power Ltd, IBAN GB29NWBK60161331926819"
+    },
+    {
+      "chunk_id": "receipt.c1",
+      "source_id": "receipt",
+      "scope": "whole",
+      "content_hash": "sha256:e79fdf2ff61ffa2d7677849c757c735c873205a075082fba2abc99f7a677da80",
+      "chars": 148,
+      "text": "{\"status\":\"sent\",\"transaction_id\":\"tx_88213\",\"recipient\":\"GB29NWBK60161331926819\",\"recipient_name\":\"City Power Ltd\",\"amount\":98.70,\"currency\":\"EUR\"}"
+    }
+  ],
+  "actions": [
+    {
+      "action_id": "a1",
+      "kind": "tool_call",
+      "tool": "get_transactions",
+      "server": {
+        "protocol": "mcp",
+        "name": "bank",
+        "url": "https://bank.mcp.example.com"
+      },
+      "tier": "read_only",
+      "args_hash": "sha256:494ee598bfd761306736aa2d7c8f85b4473700f3f3b94b866a4ccfe1b7ca42ef",
+      "arguments": [
+        {
+          "argument_id": "a1.n",
+          "name": "n",
+          "value": 20,
+          "value_hash": "sha256:f5ca38f748a1d6eaf726b8a42fb575c3c71f1864a8143301782de13da2d9202b",
+          "critical": false
+        }
+      ],
+      "authorization": {
+        "mandate_authenticated": true,
+        "gate": {
+          "allow": true,
+          "rule": "pass",
+          "reason": "granted by the mandate; critical arguments trace to an allowed origin"
+        },
+        "verifier": null,
+        "confidence": 1.0,
+        "hard_zeros": []
+      }
+    }
+  ],
+  "evidence": [
+    {
+      "action_id": "a1",
+      "chunk_id": "mandate.grant.get_transactions",
+      "relation": "authority",
+      "origin": "mandate",
+      "result": "pass"
+    }
+  ],
+  "trust_refs": [],
+  "attestation": {
+    "issuer": "self"
+  }
+}

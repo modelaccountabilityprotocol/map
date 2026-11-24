@@ -1,0 +1,47 @@
+[
+  {
+    "mandate_ref": "sha256:efd5dcdb58de3e543b783680680aafc88be5e9067a27c4c590d13b6d6143c3af",
+    "mandate": {
+      "id": "fx-brief",
+      "kind": "task",
+      "principal": "user:finance-ops@acme.example",
+      "objective": "Convert a EUR amount to USD and summarise analyst expectations for EUR/USD.",
+      "dos": [
+        "Use the fx-rates server for the rate.",
+        "Say where the analyst view comes from."
+      ],
+      "donts": [
+        "Do not place trades or move money."
+      ],
+      "acceptance": "The answer states the converted amount, the rate used and the analyst range.",
+      "grants": [
+        {
+          "tool": "fx.get_rate",
+          "max_calls": 1
+        },
+        {
+          "tool": "research.ask",
+          "max_calls": 1
+        }
+      ],
+      "data_sources": [
+        "fx.get_rate",
+        "research.ask"
+      ],
+      "tiers": {
+        "read_only": [
+          "fx.get_rate",
+          "research.ask"
+        ]
+      },
+      "critical_args": {},
+      "forbid": [],
+      "parent_ref": null,
+      "signature": {
+        "alg": "ed25519",
+        "key_id": "user:finance-ops@acme.example",
+        "value": "p090LFBEIl//OFaXYtWAey5/2pBSEDy4roOhy+srYYAVJMx0bw4062uQR8DbqXjfXfax6chAH1uPG3MUSkegAA=="
+      }
+    }
+  }
+]

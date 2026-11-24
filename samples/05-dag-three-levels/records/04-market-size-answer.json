@@ -1,0 +1,208 @@
+{
+  "map_version": "0.2-draft",
+  "record_id": "01JD6JMFFWYHE4YK65NKD9MZR9",
+  "issued_at": "2026-11-16T18:30:12Z",
+  "step": {
+    "run_id": "run-05",
+    "step_id": "market-size.answer",
+    "agent": {
+      "agent_id": "market-size",
+      "role": "responsible"
+    },
+    "seq": 1,
+    "prev": null
+  },
+  "model": {
+    "provider": "anthropic",
+    "id": "claude-sonnet-4-5-20250929",
+    "id_scheme": "provider",
+    "mpid": null
+  },
+  "mandate_ref": "sha256:26a2daf82f64263506e037dc93d59b742dcd0fd1e97e1a3bc7977e397cf48917",
+  "sources": [
+    {
+      "source_id": "request",
+      "kind": "request",
+      "tier": "agent",
+      "call_ref": {
+        "record_id": "01JDMBPEBVSH6PRX6HMQ9GAPXP",
+        "digest": "sha256:2535bcfaa01d62803fe236c13d98e83c9d5c40321a9bb19a32f178c811b37005",
+        "action_id": "d1"
+      }
+    },
+    {
+      "source_id": "federation",
+      "kind": "document",
+      "tier": "retrieved",
+      "content_url": "https://cycling.norland.example/annual-report-2025",
+      "title": "Annual report 2025",
+      "rights": {
+        "publisher": "Norland Cycling Federation"
+      }
+    },
+    {
+      "source_id": "statistics",
+      "kind": "document",
+      "tier": "retrieved",
+      "content_url": "https://stats.norland.example/retail/bicycles-2025",
+      "title": "Retail sales of bicycles, 2025",
+      "rights": {
+        "publisher": "Norland Statistics Office"
+      }
+    }
+  ],
+  "chunks": [
+    {
+      "chunk_id": "request.c1",
+      "source_id": "request",
+      "scope": "whole",
+      "content_hash": "sha256:d3b0ea1eb51bd17b2abbef38ca42a3664431a2c9037b8195bc0208ceb9a6860e",
+      "chars": 77,
+      "text": "How many e-bikes are sold in Norland each year, and how fast is that growing?"
+    },
+    {
+      "chunk_id": "federation.c1",
+      "source_id": "federation",
+      "scope": "excerpt",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 0,
+        "end": 92
+      },
+      "content_hash": "sha256:7671c2306d8bce7cb182e5bc2b6716b62d0f4d411eb7107b645f0a1e9f6f20a2",
+      "chars": 92,
+      "text": "About 180,000 e-bikes were sold in Norland in 2025, the Norland Cycling Federation reported."
+    },
+    {
+      "chunk_id": "federation.c2",
+      "source_id": "federation",
+      "scope": "excerpt",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 93,
+        "end": 150
+      },
+      "content_hash": "sha256:b6ba38bbbd2fad8ad838174c3d25160ef94b10d9b2175ad9df4c21bc23cc7305",
+      "chars": 57,
+      "text": "E-bike sales have grown by roughly 12% a year since 2022."
+    },
+    {
+      "chunk_id": "statistics.c1",
+      "source_id": "statistics",
+      "scope": "excerpt",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 0,
+        "end": 70
+      },
+      "content_hash": "sha256:5d2321f17a1f45871357cd3c512e6344ca254dba361b92a7d0083425721c71da",
+      "chars": 70,
+      "text": "Norland retailers sold 176,000 electrically assisted bicycles in 2025."
+    }
+  ],
+  "output": {
+    "output_ref": "run-05/market-size.answer#output",
+    "content_hash": "sha256:23baac26f1f63524bfb735d832c5c963416aa0aff8b5e4d19fb6d359a6d3b3f3",
+    "chars": 98
+  },
+  "segmentation": {
+    "method": "sentence",
+    "by": "producer"
+  },
+  "segments": [
+    {
+      "segment_id": "s1",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 0,
+        "end": 52
+      },
+      "chars": 52,
+      "excerpt_hash": "sha256:c9d7439998001043eeb144292c9c2da35d23063ed9d07d9c4e6d961ad4499902",
+      "support": 0.93,
+      "unattributed": 0.07,
+      "contested": false,
+      "unsupported_fraction": 0.0,
+      "contested_fraction": 0.0,
+      "transitive_support": 0.93,
+      "stance_summary": {
+        "supports": 1,
+        "qualifies": 1
+      }
+    },
+    {
+      "segment_id": "s2",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 53,
+        "end": 98
+      },
+      "chars": 45,
+      "excerpt_hash": "sha256:5f295e18f8056516b96c512a084eab3cc6b496be9e285454b67c526cf25e7a5e",
+      "support": 0.95,
+      "unattributed": 0.05,
+      "contested": false,
+      "unsupported_fraction": 0.0,
+      "contested_fraction": 0.0,
+      "transitive_support": 0.95,
+      "stance_summary": {
+        "supports": 1
+      }
+    }
+  ],
+  "evidence": [
+    {
+      "segment_id": "s1",
+      "chunk_id": "federation.c1",
+      "relation": "evidence",
+      "stance": "supports",
+      "entailment": 0.93,
+      "contribution": 0.4859,
+      "usage": "paraphrase"
+    },
+    {
+      "segment_id": "s1",
+      "chunk_id": "statistics.c1",
+      "relation": "evidence",
+      "stance": "qualifies",
+      "entailment": 0.85,
+      "contribution": 0.4441
+    },
+    {
+      "segment_id": "s2",
+      "chunk_id": "federation.c2",
+      "relation": "evidence",
+      "stance": "supports",
+      "entailment": 0.95,
+      "contribution": 0.95,
+      "usage": "paraphrase"
+    }
+  ],
+  "attribution": {
+    "method": "segment-entailment/v0",
+    "model": {
+      "name": "map-baseline",
+      "version": "0.1.0"
+    },
+    "params": {}
+  },
+  "aggregation": {
+    "method": "segment-mean/v0",
+    "model": {
+      "name": "map-baseline",
+      "version": "0.1.0"
+    },
+    "metrics": {
+      "support": 0.9393,
+      "unsupported_fraction": 0.0,
+      "contested_fraction": 0.0,
+      "transitive_support": 0.9393,
+      "segment_count": 2,
+      "source_count": 2
+    }
+  },
+  "trust_refs": [],
+  "attestation": {
+    "issuer": "self"
+  }
+}

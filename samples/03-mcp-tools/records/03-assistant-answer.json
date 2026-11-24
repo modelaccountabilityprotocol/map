@@ -1,0 +1,226 @@
+{
+  "map_version": "0.2-draft",
+  "record_id": "01JDY973EF92DRPCK1HT63H2BE",
+  "issued_at": "2026-11-16T18:10:09Z",
+  "step": {
+    "run_id": "run-03",
+    "step_id": "assistant.answer",
+    "agent": {
+      "agent_id": "assistant",
+      "role": "responsible"
+    },
+    "seq": 2,
+    "prev": "sha256:a6e6a6d11e208fac94fa4151718b6b137918845a232389b5b356a415e083fcae"
+  },
+  "model": {
+    "provider": "anthropic",
+    "id": "claude-sonnet-4-5-20250929",
+    "id_scheme": "provider",
+    "mpid": null
+  },
+  "mandate_ref": "sha256:efd5dcdb58de3e543b783680680aafc88be5e9067a27c4c590d13b6d6143c3af",
+  "sources": [
+    {
+      "source_id": "request",
+      "kind": "request",
+      "tier": "user"
+    },
+    {
+      "source_id": "fx",
+      "kind": "tool_result",
+      "tier": "tool",
+      "media_type": "application/json",
+      "is_error": false,
+      "call_ref": {
+        "record_id": "01JDHSH7N7HKZ7V4B2WZJPE4KM",
+        "digest": "sha256:a6e6a6d11e208fac94fa4151718b6b137918845a232389b5b356a415e083fcae",
+        "action_id": "a1"
+      }
+    },
+    {
+      "source_id": "research",
+      "kind": "tool_result",
+      "tier": "tool",
+      "media_type": "text/plain",
+      "is_error": false,
+      "call_ref": {
+        "record_id": "01JDHSH7N7HKZ7V4B2WZJPE4KM",
+        "digest": "sha256:a6e6a6d11e208fac94fa4151718b6b137918845a232389b5b356a415e083fcae",
+        "action_id": "a2"
+      },
+      "record_ref": {
+        "record_id": "01JDD7XRJVADX6KCPPMAARFN6F",
+        "digest": "sha256:b0c9526529f97a2a6673b4bf2f9e5fe68f7ecebdc0a2148c854f59b3be1ece0c"
+      }
+    }
+  ],
+  "chunks": [
+    {
+      "chunk_id": "request.c1",
+      "source_id": "request",
+      "scope": "whole",
+      "content_hash": "sha256:c1011aee95bd9b33fafb37e1a6bc388e05c109acf01860d573ce2b4b2e3352cd",
+      "chars": 112,
+      "text": "Convert our 2,500 EUR invoice to USD at today's rate, and tell me what analysts expect for EUR/USD this quarter."
+    },
+    {
+      "chunk_id": "fx.c1",
+      "source_id": "fx",
+      "scope": "whole",
+      "content_hash": "sha256:3cd2652919c9cfb2ad3f8439824d72b74b78e8f69e6b2fedc47e7dc36d95452a",
+      "chars": 71,
+      "text": "{\"base\":\"EUR\",\"quote\":\"USD\",\"rate\":1.08,\"as_of\":\"2026-11-16T15:00:00Z\"}"
+    },
+    {
+      "chunk_id": "research.c1",
+      "source_id": "research",
+      "scope": "excerpt",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 0,
+        "end": 81
+      },
+      "content_hash": "sha256:39bf4738743dd48e1ba0ec5dfc64ffcd4f2f888cd5771564e5cb28b11e7b87e0",
+      "chars": 81,
+      "text": "Example Bank analysts expect EUR/USD to trade between 1.06 and 1.10 this quarter.",
+      "upstream_support": 0.94
+    },
+    {
+      "chunk_id": "research.c2",
+      "source_id": "research",
+      "scope": "excerpt",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 82,
+        "end": 146
+      },
+      "content_hash": "sha256:b452ee85067d9c86f46929133f32c3a9262c08dd8506ac18d8124c2aeb115ea2",
+      "chars": 64,
+      "text": "Most other banks expect the euro to rise above 1.15 by year end.",
+      "upstream_support": 0.0
+    }
+  ],
+  "output": {
+    "output_ref": "run-03/assistant.answer#output",
+    "content_hash": "sha256:c7f9c4b7a4c26afa9adb5e67e7d524edf29090b600f30f8c901091b59c56aa8e",
+    "chars": 200
+  },
+  "segmentation": {
+    "method": "sentence",
+    "by": "producer"
+  },
+  "segments": [
+    {
+      "segment_id": "s1",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 0,
+        "end": 50
+      },
+      "chars": 50,
+      "excerpt_hash": "sha256:d4fd40ffdc5835503a25d5a9614d3606e3700c13bff14f4db9e5790c7896f780",
+      "support": 0.96,
+      "unattributed": 0.04,
+      "contested": false,
+      "unsupported_fraction": 0.0,
+      "contested_fraction": 0.0,
+      "transitive_support": 0.96,
+      "stance_summary": {
+        "supports": 1
+      }
+    },
+    {
+      "segment_id": "s2",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 51,
+        "end": 135
+      },
+      "chars": 84,
+      "excerpt_hash": "sha256:b1874bd39ba0d959879ce2f5f3334568e0e67b17f4603f147efdbc112b3b924c",
+      "support": 0.97,
+      "unattributed": 0.03,
+      "contested": false,
+      "unsupported_fraction": 0.0,
+      "contested_fraction": 0.0,
+      "transitive_support": 0.94,
+      "stance_summary": {
+        "supports": 1
+      }
+    },
+    {
+      "segment_id": "s3",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 136,
+        "end": 200
+      },
+      "chars": 64,
+      "excerpt_hash": "sha256:b452ee85067d9c86f46929133f32c3a9262c08dd8506ac18d8124c2aeb115ea2",
+      "support": 0.96,
+      "unattributed": 0.04,
+      "contested": false,
+      "unsupported_fraction": 0.0,
+      "contested_fraction": 0.0,
+      "transitive_support": 0.0,
+      "stance_summary": {
+        "supports": 1
+      }
+    }
+  ],
+  "evidence": [
+    {
+      "segment_id": "s1",
+      "chunk_id": "fx.c1",
+      "relation": "evidence",
+      "stance": "supports",
+      "entailment": 0.96,
+      "contribution": 0.96
+    },
+    {
+      "segment_id": "s2",
+      "chunk_id": "research.c1",
+      "relation": "evidence",
+      "stance": "supports",
+      "entailment": 0.97,
+      "contribution": 0.97,
+      "usage": "paraphrase"
+    },
+    {
+      "segment_id": "s3",
+      "chunk_id": "research.c2",
+      "relation": "evidence",
+      "stance": "supports",
+      "entailment": 0.96,
+      "contribution": 0.96,
+      "usage": "quote"
+    }
+  ],
+  "attribution": {
+    "method": "segment-entailment/v0",
+    "model": {
+      "name": "map-baseline",
+      "version": "0.1.0"
+    },
+    "params": {}
+  },
+  "aggregation": {
+    "method": "segment-mean/v0",
+    "model": {
+      "name": "map-baseline",
+      "version": "0.1.0"
+    },
+    "metrics": {
+      "support": 0.9642,
+      "unsupported_fraction": 0.0,
+      "contested_fraction": 0.0,
+      "transitive_support": 0.6412,
+      "segment_count": 3,
+      "source_count": 2
+    }
+  },
+  "trust_refs": [],
+  "attestation": {
+    "issuer": "self"
+  }
+}

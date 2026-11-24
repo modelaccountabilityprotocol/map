@@ -1,0 +1,14 @@
+{
+  "dangling-presentation-ref.jsonl": "MAP-REF-DANGLING",
+  "presentation-ref-wrong-type.jsonl": "MAP-REF-DANGLING",
+  "dup-event-id.jsonl": "MAP-ID-DUP",
+  "retrieved-no-observer.jsonl": "MAP-SCHEMA",
+  "ingested-no-scope.jsonl": "MAP-SCHEMA",
+  "cited-no-content.jsonl": "MAP-SCHEMA",
+  "bad-usage.jsonl": "MAP-SCHEMA",
+  "measurement-no-record.jsonl": "MAP-SCHEMA",
+  "lifecycle-with-record.jsonl": "MAP-SCHEMA",
+  "provenance-cached-mismatch.jsonl": "MAP-SCHEMA",
+  "presented-other-content.jsonl": "MAP-REF-CONTENT",
+  "binding-ct-bad-uuid.jsonl": "MAP-BINDING"
+}

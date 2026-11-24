@@ -1,0 +1,112 @@
+{
+  "map_version": "0.1",
+  "record_id": "01JB8XQF3K7R9N2VYD4M5TZC8X",
+  "issued_at": "2026-10-14T18:04:11Z",
+  "granularity": "response",
+  "allocation_method": "proportional-entailment/v0",
+  "model": {
+    "provider": "anthropic",
+    "id": "claude-sonnet-4-5-20250929",
+    "id_scheme": "provider",
+    "mpid": null
+  },
+  "output": {
+    "output_ref": "resp_7f3a#content[0]",
+    "content_hash": "sha256:75a41c767e2133c343066f8304dea11780404686288543f661a28d2875f03d0c",
+    "chars": 42
+  },
+  "segments": [
+    {
+      "segment_id": "s1",
+      "output_element_id": "msg_1.p1",
+      "start": 0,
+      "end": 42,
+      "excerpt_hash": "sha256:75a41c767e2133c343066f8304dea11780404686288543f661a28d2875f03d0c",
+      "claim_ids": [
+        "c1"
+      ],
+      "support": 0.95,
+      "unsupported_fraction": 0.0,
+      "contested_fraction": 0.0
+    }
+  ],
+  "claims": [
+    {
+      "claim_id": "c1",
+      "type": "numeric",
+      "text": "The Eiffel Tower is about 330 metres tall.",
+      "claim_hash": "sha256:75a41c767e2133c343066f8304dea11780404686288543f661a28d2875f03d0c",
+      "anchors": [
+        {
+          "segment_id": "s1",
+          "start": 0,
+          "end": 42
+        }
+      ],
+      "support": 0.95,
+      "unattributed": 0.05,
+      "contested": false,
+      "stance_summary": {
+        "supports": 1
+      }
+    }
+  ],
+  "sources": [
+    {
+      "source_id": "src1",
+      "content_url": "https://encyclopedia.example.net/eiffel",
+      "title": "Eiffel Tower",
+      "retrieved_at": "2026-10-14T18:04:07Z",
+      "tier": "retrieved",
+      "rights": {
+        "publisher": "Example Encyclopedia",
+        "license": "CC-BY-SA-4.0"
+      },
+      "locators": [
+        {
+          "type": "url_citation",
+          "url": "https://encyclopedia.example.net/eiffel",
+          "title": "Eiffel Tower"
+        }
+      ]
+    }
+  ],
+  "chunks": [
+    {
+      "chunk_id": "ch1",
+      "source_id": "src1",
+      "content_hash": "sha256:72b316a92be3725bc652d90ee79587b6a85f200daf3eb3dabde2abda6e7b5d0d",
+      "locator": {
+        "start_char": 0,
+        "end_char": 88
+      },
+      "chars": 88,
+      "text": "The tower is 330 metres (1,083 ft) tall, about the same height as an 81-storey building."
+    }
+  ],
+  "evidence": [
+    {
+      "claim_id": "c1",
+      "chunk_id": "ch1",
+      "stance": "supports",
+      "entailment": 0.95,
+      "contribution": 0.95,
+      "method": "baseline-nli/0.1"
+    }
+  ],
+  "rollup": {
+    "support": 0.95,
+    "unsupported_fraction": 0.0,
+    "contested_fraction": 0.0,
+    "claim_count": 1,
+    "source_count": 1
+  },
+  "trust_refs": [],
+  "attestation": {
+    "issuer": "self",
+    "scorer": {
+      "name": "map-baseline",
+      "version": "0.1.0"
+    }
+  }
+}

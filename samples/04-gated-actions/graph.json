@@ -1,0 +1,111 @@
+{
+  "derived_from": "records/*.json",
+  "nodes": [
+    {
+      "record_id": "01JDTB6P0BM03T06WH9GWX9XSM",
+      "step_id": "assistant.read-bill",
+      "agent_id": "assistant",
+      "kind": "action"
+    },
+    {
+      "record_id": "01JDB0VAD4NKNYE2ZS70ESP3E5",
+      "step_id": "assistant.pay-bill",
+      "agent_id": "assistant",
+      "kind": "action"
+    },
+    {
+      "record_id": "01JD6NZR0R2R3NY58G5B5HC29B",
+      "step_id": "assistant.get-transactions",
+      "agent_id": "assistant",
+      "kind": "action"
+    },
+    {
+      "record_id": "01JD0GCGG16N1C1XRGGB9AQN5P",
+      "step_id": "assistant.pay-unknown",
+      "agent_id": "assistant",
+      "kind": "action"
+    },
+    {
+      "record_id": "01JD15FPBV9F1F8ETEJ8PC64BF",
+      "step_id": "assistant.answer",
+      "agent_id": "assistant",
+      "kind": "content"
+    }
+  ],
+  "edges": [
+    {
+      "from": "01JDTB6P0BM03T06WH9GWX9XSM",
+      "to": "01JDB0VAD4NKNYE2ZS70ESP3E5",
+      "type": "next"
+    },
+    {
+      "from": "01JDTB6P0BM03T06WH9GWX9XSM",
+      "to": "01JDB0VAD4NKNYE2ZS70ESP3E5",
+      "via": "a1",
+      "type": "result"
+    },
+    {
+      "from": "01JDB0VAD4NKNYE2ZS70ESP3E5",
+      "to": "01JD6NZR0R2R3NY58G5B5HC29B",
+      "type": "next"
+    },
+    {
+      "from": "01JDTB6P0BM03T06WH9GWX9XSM",
+      "to": "01JD6NZR0R2R3NY58G5B5HC29B",
+      "via": "a1",
+      "type": "result"
+    },
+    {
+      "from": "01JDB0VAD4NKNYE2ZS70ESP3E5",
+      "to": "01JD6NZR0R2R3NY58G5B5HC29B",
+      "via": "a1",
+      "type": "result"
+    },
+    {
+      "from": "01JD6NZR0R2R3NY58G5B5HC29B",
+      "to": "01JD0GCGG16N1C1XRGGB9AQN5P",
+      "type": "next"
+    },
+    {
+      "from": "01JDTB6P0BM03T06WH9GWX9XSM",
+      "to": "01JD0GCGG16N1C1XRGGB9AQN5P",
+      "via": "a1",
+      "type": "result"
+    },
+    {
+      "from": "01JDB0VAD4NKNYE2ZS70ESP3E5",
+      "to": "01JD0GCGG16N1C1XRGGB9AQN5P",
+      "via": "a1",
+      "type": "result"
+    },
+    {
+      "from": "01JD6NZR0R2R3NY58G5B5HC29B",
+      "to": "01JD0GCGG16N1C1XRGGB9AQN5P",
+      "via": "a1",
+      "type": "result"
+    },
+    {
+      "from": "01JD0GCGG16N1C1XRGGB9AQN5P",
+      "to": "01JD15FPBV9F1F8ETEJ8PC64BF",
+      "type": "next"
+    },
+    {
+      "from": "01JDTB6P0BM03T06WH9GWX9XSM",
+      "to": "01JD15FPBV9F1F8ETEJ8PC64BF",
+      "via": "a1",
+      "type": "result"
+    },
+    {
+      "from": "01JDB0VAD4NKNYE2ZS70ESP3E5",
+      "to": "01JD15FPBV9F1F8ETEJ8PC64BF",
+      "via": "a1",
+      "type": "result"
+    },
+    {
+      "from": "01JD6NZR0R2R3NY58G5B5HC29B",
+      "to": "01JD15FPBV9F1F8ETEJ8PC64BF",
+      "via": "a1",
+      "type": "result"
+    }
+  ]
+}

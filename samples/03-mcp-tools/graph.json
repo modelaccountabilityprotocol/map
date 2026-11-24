@@ -1,0 +1,54 @@
+{
+  "derived_from": "records/*.json",
+  "nodes": [
+    {
+      "record_id": "01JDHSH7N7HKZ7V4B2WZJPE4KM",
+      "step_id": "assistant.call-tools",
+      "agent_id": "assistant",
+      "kind": "action"
+    },
+    {
+      "record_id": "01JDD7XRJVADX6KCPPMAARFN6F",
+      "step_id": "research.answer",
+      "agent_id": "research-agent",
+      "kind": "content"
+    },
+    {
+      "record_id": "01JDY973EF92DRPCK1HT63H2BE",
+      "step_id": "assistant.answer",
+      "agent_id": "assistant",
+      "kind": "content"
+    }
+  ],
+  "edges": [
+    {
+      "from": "01JDHSH7N7HKZ7V4B2WZJPE4KM",
+      "to": "01JDD7XRJVADX6KCPPMAARFN6F",
+      "via": "a2",
+      "type": "invokes"
+    },
+    {
+      "from": "01JDHSH7N7HKZ7V4B2WZJPE4KM",
+      "to": "01JDY973EF92DRPCK1HT63H2BE",
+      "type": "next"
+    },
+    {
+      "from": "01JDHSH7N7HKZ7V4B2WZJPE4KM",
+      "to": "01JDY973EF92DRPCK1HT63H2BE",
+      "via": "a1",
+      "type": "result"
+    },
+    {
+      "from": "01JDHSH7N7HKZ7V4B2WZJPE4KM",
+      "to": "01JDY973EF92DRPCK1HT63H2BE",
+      "via": "a2",
+      "type": "result"
+    },
+    {
+      "from": "01JDD7XRJVADX6KCPPMAARFN6F",
+      "to": "01JDY973EF92DRPCK1HT63H2BE",
+      "type": "data",
+      "via": "research"
+    }
+  ]
+}

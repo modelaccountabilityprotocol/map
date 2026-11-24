@@ -1,0 +1,31 @@
+{
+  "map_version": "0.2-draft",
+  "run_id": "run-04",
+  "records": [
+    {
+      "file": "records/01-assistant-read-bill.json",
+      "record_id": "01JDTB6P0BM03T06WH9GWX9XSM",
+      "digest": "sha256:ca7d08972c4d20c5f889302a466f125aae44a9963519ea7a224e79c67e56c6d8"
+    },
+    {
+      "file": "records/02-assistant-pay-bill.json",
+      "record_id": "01JDB0VAD4NKNYE2ZS70ESP3E5",
+      "digest": "sha256:ce544fda1c92c65aec01bda76975bb9144ebaa827060a874bce0bcf8043e7b56"
+    },
+    {
+      "file": "records/03-assistant-get-transactions.json",
+      "record_id": "01JD6NZR0R2R3NY58G5B5HC29B",
+      "digest": "sha256:17e9030fad0dba3e70c0a6c8bd20efa0f526b693d425a0c1ccbd8908afa2c1ce"
+    },
+    {
+      "file": "records/04-assistant-pay-unknown.json",
+      "record_id": "01JD0GCGG16N1C1XRGGB9AQN5P",
+      "digest": "sha256:69db1ae4926943c389a6d37c55ac6cbb56cf19af53a3b2256586f41c40d43a6a"
+    },
+    {
+      "file": "records/05-assistant-answer.json",
+      "record_id": "01JD15FPBV9F1F8ETEJ8PC64BF",
+      "digest": "sha256:2d926c037947e5de56b1cb372729b603ad1f8cd1b722464f7be2597b11274cb5"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "note": "Test keys, derived from the key id. Never use outside these samples.",
+  "keys": {
+    "user:maria@acme.example": {
+      "alg": "ed25519",
+      "public_key": "H7MHMflzIk7hCyHBvmfE/1yLAty5O2QhsETd7UbcYcY="
+    },
+    "agent:orchestrator": {
+      "alg": "ed25519",
+      "public_key": "PKQGGhGNHJWuCwMCqJ0X5ugzmjfP31Q2t9iTz/rG3R8="
+    },
+    "agent:market-lead": {
+      "alg": "ed25519",
+      "public_key": "COKxE32Hxy4wYy6u29daAAmLaUe13K+gWm6NZXhsPkQ="
+    },
+    "agent:compliance-lead": {
+      "alg": "ed25519",
+      "public_key": "Kv2cKEKV1bOeTFsg5dEYiX3xWRmQ/2a5JPNZJjV67pk="
+    }
+  }
+}

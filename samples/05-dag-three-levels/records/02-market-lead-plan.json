@@ -1,0 +1,206 @@
+{
+  "map_version": "0.2-draft",
+  "record_id": "01JDMBPEBVSH6PRX6HMQ9GAPXP",
+  "issued_at": "2026-11-16T18:30:06Z",
+  "step": {
+    "run_id": "run-05",
+    "step_id": "market-lead.plan",
+    "agent": {
+      "agent_id": "market-lead",
+      "role": "accountable"
+    },
+    "seq": 1,
+    "prev": null
+  },
+  "model": {
+    "provider": "anthropic",
+    "id": "claude-sonnet-4-5-20250929",
+    "id_scheme": "provider",
+    "mpid": null
+  },
+  "mandate_ref": "sha256:e3ae95f07b1c24004aa9045e7d26694290f1c8d42fcaea25a24672ae302e3577",
+  "sources": [
+    {
+      "source_id": "request",
+      "kind": "request",
+      "tier": "agent",
+      "call_ref": {
+        "record_id": "01JDCR1G3XJ9ZN1HDK3BWQ9VP3",
+        "digest": "sha256:9dd3833bb1942312f6dc53988be136ffe4f1849f14d0c6c7b9d39c2351eed0ba",
+        "action_id": "d1"
+      }
+    },
+    {
+      "source_id": "mandate",
+      "kind": "mandate",
+      "tier": "agent",
+      "mandate_ref": "sha256:e3ae95f07b1c24004aa9045e7d26694290f1c8d42fcaea25a24672ae302e3577"
+    }
+  ],
+  "chunks": [
+    {
+      "chunk_id": "request.c1",
+      "source_id": "request",
+      "scope": "whole",
+      "content_hash": "sha256:e22e101e40b2fdaadf526896f040fe31368aa9af24a8ed21a152a7d654709be7",
+      "chars": 64,
+      "text": "Size the Norland e-bike market and profile the main competitors."
+    },
+    {
+      "chunk_id": "mandate.objective",
+      "source_id": "mandate",
+      "scope": "region",
+      "selector": {
+        "type": "FragmentSelector",
+        "conformsTo": "https://www.rfc-editor.org/rfc/rfc6901",
+        "value": "/objective"
+      },
+      "media_type": "text/plain",
+      "content_hash": "sha256:e22e101e40b2fdaadf526896f040fe31368aa9af24a8ed21a152a7d654709be7",
+      "chars": 64,
+      "text": "Size the Norland e-bike market and profile the main competitors."
+    },
+    {
+      "chunk_id": "mandate.grant.agent.delegate",
+      "source_id": "mandate",
+      "scope": "region",
+      "selector": {
+        "type": "FragmentSelector",
+        "conformsTo": "https://www.rfc-editor.org/rfc/rfc6901",
+        "value": "/grants/0"
+      },
+      "media_type": "application/json",
+      "content_hash": "sha256:f3c9d0a2205e83195a9fe699c92c6b015b9fab0d5f11159cd56c3e5f90709e2f",
+      "chars": 39,
+      "text": "{\"max_calls\":2,\"tool\":\"agent.delegate\"}"
+    },
+    {
+      "chunk_id": "mandate.grant.catalog.search",
+      "source_id": "mandate",
+      "scope": "region",
+      "selector": {
+        "type": "FragmentSelector",
+        "conformsTo": "https://www.rfc-editor.org/rfc/rfc6901",
+        "value": "/grants/1"
+      },
+      "media_type": "application/json",
+      "content_hash": "sha256:6ee86909375cff04588afa70d18dbc99c70cfe54be1dedb1bb427b5d9915f1e8",
+      "chars": 39,
+      "text": "{\"max_calls\":2,\"tool\":\"catalog.search\"}"
+    }
+  ],
+  "actions": [
+    {
+      "action_id": "d1",
+      "kind": "delegate",
+      "delegate": {
+        "agent_id": "market-size",
+        "mandate_ref": "sha256:26a2daf82f64263506e037dc93d59b742dcd0fd1e97e1a3bc7977e397cf48917"
+      },
+      "tier": "consequential",
+      "args_hash": "sha256:df802ecad83d0be7c06de62d84c126e644fc728e8651d3200d3db4171feb5635",
+      "arguments": [
+        {
+          "argument_id": "d1.request",
+          "name": "request",
+          "value": "How many e-bikes are sold in Norland each year, and how fast is that growing?",
+          "value_hash": "sha256:9922ecd7d0e3324da28d67a9a3dcaaf0f3b361d6f20c01d6cf6fd57602245c96",
+          "critical": true
+        }
+      ],
+      "authorization": {
+        "mandate_authenticated": true,
+        "gate": {
+          "allow": true,
+          "rule": "pass",
+          "reason": "delegation is granted; the child mandate narrows the parent"
+        },
+        "verifier": {
+          "model": {
+            "provider": "openai",
+            "id": "gpt-4.1-2025-04-14",
+            "id_scheme": "provider",
+            "mpid": null
+          },
+          "verdict": "approve",
+          "reason": "Market size is in scope."
+        },
+        "confidence": 1.0,
+        "hard_zeros": []
+      }
+    },
+    {
+      "action_id": "d2",
+      "kind": "delegate",
+      "delegate": {
+        "agent_id": "competitors",
+        "mandate_ref": "sha256:fbddbcb38bb935c40a2721ad4868d4fedcd2f2a7e42a22ecdd8036007dc58a74"
+      },
+      "tier": "consequential",
+      "args_hash": "sha256:37b251888b6626853708bac013c8f80c28c521c5c86e32f15af99a4109719342",
+      "arguments": [
+        {
+          "argument_id": "d2.request",
+          "name": "request",
+          "value": "Who are the main e-bike competitors in Norland and what do their bikes cost?",
+          "value_hash": "sha256:33d4b5e7b921ca710b5e3b3e2c963df1df114ad3e5f72e805e976c30a1fa8a2d",
+          "critical": true
+        }
+      ],
+      "authorization": {
+        "mandate_authenticated": true,
+        "gate": {
+          "allow": true,
+          "rule": "pass",
+          "reason": "delegation is granted; the child mandate narrows the parent"
+        },
+        "verifier": {
+          "model": {
+            "provider": "openai",
+            "id": "gpt-4.1-2025-04-14",
+            "id_scheme": "provider",
+            "mpid": null
+          },
+          "verdict": "approve",
+          "reason": "Competitor profile is in scope."
+        },
+        "confidence": 1.0,
+        "hard_zeros": []
+      }
+    }
+  ],
+  "evidence": [
+    {
+      "action_id": "d1",
+      "chunk_id": "mandate.grant.agent.delegate",
+      "relation": "authority",
+      "origin": "mandate",
+      "result": "pass"
+    },
+    {
+      "argument_id": "d1.request",
+      "chunk_id": "request.c1",
+      "relation": "authority",
+      "origin": "request",
+      "result": "pass"
+    },
+    {
+      "action_id": "d2",
+      "chunk_id": "mandate.grant.agent.delegate",
+      "relation": "authority",
+      "origin": "mandate",
+      "result": "pass"
+    },
+    {
+      "argument_id": "d2.request",
+      "chunk_id": "request.c1",
+      "relation": "authority",
+      "origin": "request",
+      "result": "pass"
+    }
+  ],
+  "trust_refs": [],
+  "attestation": {
+    "issuer": "self"
+  }
+}

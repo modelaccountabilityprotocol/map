@@ -1,0 +1,21 @@
+{
+  "map_version": "0.2-draft",
+  "run_id": "run-03",
+  "records": [
+    {
+      "file": "records/01-assistant-call-tools.json",
+      "record_id": "01JDHSH7N7HKZ7V4B2WZJPE4KM",
+      "digest": "sha256:a6e6a6d11e208fac94fa4151718b6b137918845a232389b5b356a415e083fcae"
+    },
+    {
+      "file": "records/02-research-answer.json",
+      "record_id": "01JDD7XRJVADX6KCPPMAARFN6F",
+      "digest": "sha256:b0c9526529f97a2a6673b4bf2f9e5fe68f7ecebdc0a2148c854f59b3be1ece0c"
+    },
+    {
+      "file": "records/03-assistant-answer.json",
+      "record_id": "01JDY973EF92DRPCK1HT63H2BE",
+      "digest": "sha256:5daac749337c55fa6e39823158d1fe7d2ac6cbefdc426f9625ac6519de707473"
+    }
+  ]
+}

@@ -1,0 +1,266 @@
+{
+  "map_version": "0.2-draft",
+  "record_id": "01JDNTZ9J7Y0GEDEXJTN93X1HY",
+  "issued_at": "2026-11-16T18:05:03Z",
+  "step": {
+    "run_id": "run-02",
+    "step_id": "assistant.answer",
+    "agent": {
+      "agent_id": "assistant",
+      "role": "responsible"
+    },
+    "seq": 1,
+    "prev": null
+  },
+  "model": {
+    "provider": "anthropic",
+    "id": "claude-sonnet-4-5-20250929",
+    "id_scheme": "provider",
+    "mpid": null
+  },
+  "verification_input": {
+    "ref": "inputs/01-assistant-answer.json",
+    "digest": "sha256:62f19c25c3e2db83c14c8529dd651ab6eee7bb60a1336aa39ba2d1f8f0a76a7e"
+  },
+  "sources": [
+    {
+      "source_id": "request",
+      "kind": "request",
+      "tier": "user"
+    },
+    {
+      "source_id": "news",
+      "kind": "document",
+      "tier": "retrieved",
+      "content_url": "https://news.example.com/acme-q3",
+      "title": "Acme Q3 results",
+      "rights": {
+        "publisher": "Example News"
+      }
+    },
+    {
+      "source_id": "wire",
+      "kind": "document",
+      "tier": "retrieved",
+      "content_url": "https://wire.example.org/acme-earnings",
+      "title": "Acme earnings",
+      "rights": {
+        "publisher": "Example Wire"
+      }
+    },
+    {
+      "source_id": "blog",
+      "kind": "document",
+      "tier": "retrieved",
+      "content_url": "https://blog.example.net/acme-history",
+      "title": "A short history of Acme",
+      "rights": {
+        "publisher": "Example Blog"
+      }
+    }
+  ],
+  "chunks": [
+    {
+      "chunk_id": "request.c1",
+      "source_id": "request",
+      "scope": "whole",
+      "content_hash": "sha256:e8e6f1a9044ca8bc8fdd65c46d310d7ac81928f668ecc8d94bc7930726872756",
+      "chars": 66,
+      "text": "How did Acme's revenue do in the third quarter, and what drove it?"
+    },
+    {
+      "chunk_id": "news.c1",
+      "source_id": "news",
+      "scope": "excerpt",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 0,
+        "end": 80
+      },
+      "content_hash": "sha256:2ebc0f2e1910c22d5d315e62693791e752da4b59be6bc1a0b870d47749ad7316",
+      "chars": 80,
+      "text": "Acme reported third-quarter revenue of $412 million, up 14% from a year earlier."
+    },
+    {
+      "chunk_id": "news.c2",
+      "source_id": "news",
+      "scope": "excerpt",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 81,
+        "end": 157
+      },
+      "content_hash": "sha256:e5e1b08a4b5b22cd0b58fbf89b433415dfa8fae074ff45799b9ba45b4b98f665",
+      "chars": 76,
+      "text": "Executives said new enterprise customers accounted for most of the increase."
+    },
+    {
+      "chunk_id": "wire.c1",
+      "source_id": "wire",
+      "scope": "excerpt",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 0,
+        "end": 72
+      },
+      "content_hash": "sha256:08faeeb72de3ee72ee4c0b1bd1004efedc940f80414f896e4077d12438ace67b",
+      "chars": 72,
+      "text": "Acme said third-quarter revenue rose 14% year over year to $412 million."
+    },
+    {
+      "chunk_id": "wire.c2",
+      "source_id": "wire",
+      "scope": "excerpt",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 73,
+        "end": 151
+      },
+      "content_hash": "sha256:e5f99c73172de43e6bb252141dbfdcab9e2b608835d5a364aa6ce2545232af8c",
+      "chars": 78,
+      "text": "Renewals were flat, the company said; growth came from new customer contracts."
+    },
+    {
+      "chunk_id": "blog.c1",
+      "source_id": "blog",
+      "scope": "excerpt",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 0,
+        "end": 54
+      },
+      "content_hash": "sha256:f2c965ab6429252dcc58d9f0b812f66a068ccfd8fad353a4f022e6f800892880",
+      "chars": 54,
+      "text": "Acme was founded in 1998 and makes industrial sensors."
+    }
+  ],
+  "output": {
+    "output_ref": "resp_b61642094b8b3d40523dbdc1#/output/0/content/0",
+    "content_hash": "sha256:e063487798a205db63ac38934c75208c41a789977e6f705f51e96d9a54cc5f4c",
+    "chars": 182
+  },
+  "segmentation": {
+    "method": "sentence",
+    "by": "producer"
+  },
+  "segments": [
+    {
+      "segment_id": "s1",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 0,
+        "end": 69
+      },
+      "chars": 69,
+      "excerpt_hash": "sha256:7398c615e7da77344846769e54d206b1a8c78f1cc6361930cbb5149f0e7f7bc4",
+      "support": 0.95,
+      "unattributed": 0.05,
+      "contested": false,
+      "unsupported_fraction": 0.0,
+      "contested_fraction": 0.0,
+      "transitive_support": 0.95,
+      "stance_summary": {
+        "supports": 2
+      }
+    },
+    {
+      "segment_id": "s2",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 70,
+        "end": 122
+      },
+      "chars": 52,
+      "excerpt_hash": "sha256:a1312442028bab7c398d3aa6ca8342fdda7b44eca5eaf97258f05326a715e980",
+      "support": 0.0,
+      "unattributed": 1.0,
+      "contested": true,
+      "unsupported_fraction": 0.0,
+      "contested_fraction": 1.0,
+      "transitive_support": 0.0,
+      "stance_summary": {
+        "insufficient": 1,
+        "refutes": 1
+      }
+    },
+    {
+      "segment_id": "s3",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 123,
+        "end": 182
+      },
+      "chars": 59,
+      "excerpt_hash": "sha256:cd4052c52ee03380d6975c1bcf06d87cf5feaf2298b337d0df70295d9828b4c6",
+      "support": 0.0,
+      "unattributed": 1.0,
+      "contested": false,
+      "unsupported_fraction": 1.0,
+      "contested_fraction": 0.0,
+      "transitive_support": 0.0
+    }
+  ],
+  "evidence": [
+    {
+      "segment_id": "s1",
+      "chunk_id": "news.c1",
+      "relation": "evidence",
+      "stance": "supports",
+      "entailment": 0.95,
+      "contribution": 0.4801,
+      "usage": "paraphrase"
+    },
+    {
+      "segment_id": "s1",
+      "chunk_id": "wire.c1",
+      "relation": "evidence",
+      "stance": "supports",
+      "entailment": 0.93,
+      "contribution": 0.4699,
+      "usage": "paraphrase"
+    },
+    {
+      "segment_id": "s2",
+      "chunk_id": "news.c2",
+      "relation": "evidence",
+      "stance": "insufficient",
+      "entailment": 0.2,
+      "contribution": 0.0
+    },
+    {
+      "segment_id": "s2",
+      "chunk_id": "wire.c2",
+      "relation": "evidence",
+      "stance": "refutes",
+      "entailment": 0.88,
+      "contribution": 0.0
+    }
+  ],
+  "attribution": {
+    "method": "segment-entailment/v0",
+    "model": {
+      "name": "map-baseline",
+      "version": "0.1.0"
+    },
+    "params": {}
+  },
+  "aggregation": {
+    "method": "segment-mean/v0",
+    "model": {
+      "name": "map-baseline",
+      "version": "0.1.0"
+    },
+    "metrics": {
+      "support": 0.3642,
+      "unsupported_fraction": 0.3278,
+      "contested_fraction": 0.2889,
+      "transitive_support": 0.3642,
+      "segment_count": 3,
+      "source_count": 3
+    }
+  },
+  "trust_refs": [],
+  "attestation": {
+    "issuer": "self"
+  }
+}

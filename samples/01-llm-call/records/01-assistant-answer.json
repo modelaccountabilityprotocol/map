@@ -1,0 +1,113 @@
+{
+  "map_version": "0.2-draft",
+  "record_id": "01JDK3JRRA1EEVCP0563P2344J",
+  "issued_at": "2026-11-16T18:00:03Z",
+  "step": {
+    "run_id": "run-01",
+    "step_id": "assistant.answer",
+    "agent": {
+      "agent_id": "assistant",
+      "role": "responsible"
+    },
+    "seq": 1,
+    "prev": null
+  },
+  "model": {
+    "provider": "anthropic",
+    "id": "claude-sonnet-4-5-20250929",
+    "id_scheme": "provider",
+    "mpid": null
+  },
+  "verification_input": {
+    "ref": "inputs/01-assistant-answer.json",
+    "digest": "sha256:d10e4f9949cc55f6725753803cb42c5946d6ee41c960e7de1bf852f7ef7d14b9"
+  },
+  "sources": [
+    {
+      "source_id": "request",
+      "kind": "request",
+      "tier": "user"
+    }
+  ],
+  "chunks": [
+    {
+      "chunk_id": "request.c1",
+      "source_id": "request",
+      "scope": "whole",
+      "content_hash": "sha256:43351dc553739f2a7cfa8492454110352e8ce09b8e93dbe12876059b69cbb2ab",
+      "chars": 81,
+      "text": "In two sentences, what is a hash chain and why does it make a log tamper-evident?"
+    }
+  ],
+  "output": {
+    "output_ref": "resp_c9b51e7993b54e7bf60d2c8a#/output/0/content/0",
+    "content_hash": "sha256:41a6d2b9784e6638daa109daf38fc65e1dc38503c1fe0bfc90b83c5cc9a33919",
+    "chars": 224
+  },
+  "segmentation": {
+    "method": "sentence",
+    "by": "producer"
+  },
+  "segments": [
+    {
+      "segment_id": "s1",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 0,
+        "end": 111
+      },
+      "chars": 111,
+      "excerpt_hash": "sha256:d764627ff56a6f3abadcbddd57856585378afa44e9dee836bc406ce3cef9b642",
+      "support": 0.0,
+      "unattributed": 1.0,
+      "contested": false,
+      "unsupported_fraction": 1.0,
+      "contested_fraction": 0.0,
+      "transitive_support": 0.0
+    },
+    {
+      "segment_id": "s2",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 112,
+        "end": 224
+      },
+      "chars": 112,
+      "excerpt_hash": "sha256:68cc5807a57e559d2d160741d3873f7e59e1dbaa0c405fc4b1bda20e44fb8d8c",
+      "support": 0.0,
+      "unattributed": 1.0,
+      "contested": false,
+      "unsupported_fraction": 1.0,
+      "contested_fraction": 0.0,
+      "transitive_support": 0.0
+    }
+  ],
+  "evidence": [],
+  "attribution": {
+    "method": "segment-entailment/v0",
+    "model": {
+      "name": "map-baseline",
+      "version": "0.1.0"
+    },
+    "params": {}
+  },
+  "aggregation": {
+    "method": "segment-mean/v0",
+    "model": {
+      "name": "map-baseline",
+      "version": "0.1.0"
+    },
+    "metrics": {
+      "support": 0.0,
+      "unsupported_fraction": 1.0,
+      "contested_fraction": 0.0,
+      "transitive_support": 0.0,
+      "segment_count": 2,
+      "source_count": 0
+    }
+  },
+  "trust_refs": [],
+  "attestation": {
+    "issuer": "self"
+  }
+}

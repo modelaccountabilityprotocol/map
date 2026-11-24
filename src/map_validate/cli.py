@@ -1,0 +1,67 @@
+"""map-validate: check MAP documents against the spec.
+
+    map-validate FILE...               validate records, events, annotations, CT evidence entries;
+                                       a .jsonl file is an event stream (SPEC §11.4)
+    map-validate --kind claim-ref F    force a document kind
+    map-validate --json FILE...        machine-readable output
+    map-validate digest FILE           print the CT data.evidence digest of a record
+
+Exit status: 0 all valid, 1 at least one invalid, 2 usage or I/O error.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+
+from . import __version__
+from .checks import KINDS, validate, validate_stream
+from .digest import record_digest
+
+
+def _load(path: str):
+    with (sys.stdin if path == "-" else open(path, encoding="utf-8")) as fh:
+        return json.load(fh)
+
+
+def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["digest"]:
+        if len(argv) != 2:
+            print("usage: map-validate digest FILE", file=sys.stderr)
+            return 2
+        print(record_digest(_load(argv[1])))
+        return 0
+
+    ap = argparse.ArgumentParser(prog="map-validate", description="Validate MAP documents.")
+    ap.add_argument("files", nargs="+", help="JSON files ('-' for stdin)")
+    ap.add_argument("--kind", choices=sorted(KINDS), help="document kind (default: auto-detect)")
+    ap.add_argument("--json", action="store_true", help="emit JSON results")
+    ap.add_argument("--version", action="version", version=f"map-validate {__version__}")
+    args = ap.parse_args(argv)
+
+    results, bad = [], 0
+    for path in args.files:
+        try:
+            if path.endswith(".jsonl"):
+                with open(path, encoding="utf-8") as fh:
+                    findings = validate_stream([json.loads(l) for l in fh if l.strip()])
+            else:
+                findings = validate(_load(path), args.kind)
+        except (OSError, json.JSONDecodeError) as exc:
+            print(f"{path}: cannot read: {exc}", file=sys.stderr)
+            return 2
+        bad += bool(findings)
+        results.append({"file": path, "valid": not findings,
+                        "findings": [f.__dict__ for f in findings]})
+        if not args.json:
+            print(f"{'ok  ' if not findings else 'FAIL'} {path}")
+            for x in findings:
+                print(f"     {x}")
+    if args.json:
+        print(json.dumps(results, indent=2))
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

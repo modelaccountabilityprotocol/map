@@ -1,0 +1,61 @@
+{
+  "map_version": "0.2-draft",
+  "run_id": "run-05",
+  "records": [
+    {
+      "file": "records/01-orchestrator-plan.json",
+      "record_id": "01JDCR1G3XJ9ZN1HDK3BWQ9VP3",
+      "digest": "sha256:9dd3833bb1942312f6dc53988be136ffe4f1849f14d0c6c7b9d39c2351eed0ba"
+    },
+    {
+      "file": "records/02-market-lead-plan.json",
+      "record_id": "01JDMBPEBVSH6PRX6HMQ9GAPXP",
+      "digest": "sha256:2535bcfaa01d62803fe236c13d98e83c9d5c40321a9bb19a32f178c811b37005"
+    },
+    {
+      "file": "records/03-compliance-lead-plan.json",
+      "record_id": "01JDRJ2K65GAJ4SQ30QHH87CBS",
+      "digest": "sha256:5c1dbec6bad71d3b472789edbedb7a0b9362225a0395bb8ee6a88fa444699aaf"
+    },
+    {
+      "file": "records/04-market-size-answer.json",
+      "record_id": "01JD6JMFFWYHE4YK65NKD9MZR9",
+      "digest": "sha256:fe179560fe5f839db5f6cb4956bc55260ef2a69a023b6901fdc590aab0e2a0eb"
+    },
+    {
+      "file": "records/05-competitors-search.json",
+      "record_id": "01JDK007SV3KX2FT1XQ6M6NPP9",
+      "digest": "sha256:0813ee9505bc7c18419f2da470ab30242b14390960c933aabd8964b8c4d2171b"
+    },
+    {
+      "file": "records/06-competitors-answer.json",
+      "record_id": "01JDDA6D6SNKYHDMBP1FW0KZ04",
+      "digest": "sha256:3ef6bc59168021305fd5ba356cd9737e84dafcefd4ac06c4a9a68fef6490aefe"
+    },
+    {
+      "file": "records/07-regulations-answer.json",
+      "record_id": "01JDQ98KTPDDCHXA356WBN92FZ",
+      "digest": "sha256:78b3c443ce5132294aeabf2ea34ee5d67d0bd20cf943f40d95e16b23bd10910e"
+    },
+    {
+      "file": "records/08-import-costs-answer.json",
+      "record_id": "01JDDBQNTT9MJVZ90WF6M3JM5N",
+      "digest": "sha256:e3d7ec1fedf201a7e4664b32ac2da5269d4086589bed3763a750433431b9b37e"
+    },
+    {
+      "file": "records/09-market-lead-answer.json",
+      "record_id": "01JD0G02GE2E4YTC2NQFH34JJ2",
+      "digest": "sha256:f53dfee6d77ad0e4b7b352c5f2c1e68abefa2ec53df6664cba9b6d92d911f8bf"
+    },
+    {
+      "file": "records/10-compliance-lead-answer.json",
+      "record_id": "01JD7RCYS6ATYASJXS27D8S4WB",
+      "digest": "sha256:7683560049bfb4b09eccb201e600a601dc9198fb697cef231fb612e65381168f"
+    },
+    {
+      "file": "records/11-orchestrator-answer.json",
+      "record_id": "01JD5X3E02NJS7V3JMACMNM532",
+      "digest": "sha256:8a832a9ab75047e722e2290de8ac25889855acde94c2227508c55f9ec8782076"
+    }
+  ]
+}

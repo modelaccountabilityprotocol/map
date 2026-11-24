@@ -1,0 +1,176 @@
+{
+  "map_version": "0.2-draft",
+  "record_id": "01JD0G02GE2E4YTC2NQFH34JJ2",
+  "issued_at": "2026-11-16T18:30:27Z",
+  "step": {
+    "run_id": "run-05",
+    "step_id": "market-lead.answer",
+    "agent": {
+      "agent_id": "market-lead",
+      "role": "accountable"
+    },
+    "seq": 2,
+    "prev": "sha256:2535bcfaa01d62803fe236c13d98e83c9d5c40321a9bb19a32f178c811b37005"
+  },
+  "model": {
+    "provider": "anthropic",
+    "id": "claude-sonnet-4-5-20250929",
+    "id_scheme": "provider",
+    "mpid": null
+  },
+  "mandate_ref": "sha256:e3ae95f07b1c24004aa9045e7d26694290f1c8d42fcaea25a24672ae302e3577",
+  "sources": [
+    {
+      "source_id": "request",
+      "kind": "request",
+      "tier": "agent",
+      "call_ref": {
+        "record_id": "01JDCR1G3XJ9ZN1HDK3BWQ9VP3",
+        "digest": "sha256:9dd3833bb1942312f6dc53988be136ffe4f1849f14d0c6c7b9d39c2351eed0ba",
+        "action_id": "d1"
+      }
+    },
+    {
+      "source_id": "market-size",
+      "kind": "agent_output",
+      "tier": "agent",
+      "record_ref": {
+        "record_id": "01JD6JMFFWYHE4YK65NKD9MZR9",
+        "digest": "sha256:fe179560fe5f839db5f6cb4956bc55260ef2a69a023b6901fdc590aab0e2a0eb"
+      }
+    },
+    {
+      "source_id": "competitors",
+      "kind": "agent_output",
+      "tier": "agent",
+      "record_ref": {
+        "record_id": "01JDDA6D6SNKYHDMBP1FW0KZ04",
+        "digest": "sha256:3ef6bc59168021305fd5ba356cd9737e84dafcefd4ac06c4a9a68fef6490aefe"
+      }
+    }
+  ],
+  "chunks": [
+    {
+      "chunk_id": "request.c1",
+      "source_id": "request",
+      "scope": "whole",
+      "content_hash": "sha256:e22e101e40b2fdaadf526896f040fe31368aa9af24a8ed21a152a7d654709be7",
+      "chars": 64,
+      "text": "Size the Norland e-bike market and profile the main competitors."
+    },
+    {
+      "chunk_id": "market-size.c1",
+      "source_id": "market-size",
+      "scope": "whole",
+      "content_hash": "sha256:23baac26f1f63524bfb735d832c5c963416aa0aff8b5e4d19fb6d359a6d3b3f3",
+      "chars": 98,
+      "text": "About 180,000 e-bikes are sold in Norland each year. Sales have grown about 12% a year since 2022.",
+      "upstream_support": 0.9393
+    },
+    {
+      "chunk_id": "competitors.c1",
+      "source_id": "competitors",
+      "scope": "whole",
+      "content_hash": "sha256:b634b211bf4641a281ec25492715d420bdba8f73ca78da53dce83dcd769e32be",
+      "chars": 108,
+      "text": "The main competitors in Norland are Velora, Nordwheel and Tarn. Their city e-bikes sell for about 2,400 EUR.",
+      "upstream_support": 0.8617
+    }
+  ],
+  "output": {
+    "output_ref": "run-05/market-lead.answer#output",
+    "content_hash": "sha256:5ab56b02dadc7d86796cc6b5574ddb5b404e6277ccc5e78a6b88c5736f433790",
+    "chars": 151
+  },
+  "segmentation": {
+    "method": "sentence",
+    "by": "producer"
+  },
+  "segments": [
+    {
+      "segment_id": "s1",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 0,
+        "end": 70
+      },
+      "chars": 70,
+      "excerpt_hash": "sha256:63c57b2ebbb683c1b330d64106922d1dc697ca64c46861baf9a49f2abfc3213f",
+      "support": 0.95,
+      "unattributed": 0.05,
+      "contested": false,
+      "unsupported_fraction": 0.0,
+      "contested_fraction": 0.0,
+      "transitive_support": 0.9393,
+      "stance_summary": {
+        "supports": 1
+      }
+    },
+    {
+      "segment_id": "s2",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 71,
+        "end": 151
+      },
+      "chars": 80,
+      "excerpt_hash": "sha256:89a6dddc98eedca3a498681f927b0654b9c1df37c1cb54a1cab808194983630e",
+      "support": 0.94,
+      "unattributed": 0.06,
+      "contested": false,
+      "unsupported_fraction": 0.0,
+      "contested_fraction": 0.0,
+      "transitive_support": 0.8617,
+      "stance_summary": {
+        "supports": 1
+      }
+    }
+  ],
+  "evidence": [
+    {
+      "segment_id": "s1",
+      "chunk_id": "market-size.c1",
+      "relation": "evidence",
+      "stance": "supports",
+      "entailment": 0.95,
+      "contribution": 0.95,
+      "usage": "paraphrase"
+    },
+    {
+      "segment_id": "s2",
+      "chunk_id": "competitors.c1",
+      "relation": "evidence",
+      "stance": "supports",
+      "entailment": 0.94,
+      "contribution": 0.94,
+      "usage": "paraphrase"
+    }
+  ],
+  "attribution": {
+    "method": "segment-entailment/v0",
+    "model": {
+      "name": "map-baseline",
+      "version": "0.1.0"
+    },
+    "params": {}
+  },
+  "aggregation": {
+    "method": "segment-mean/v0",
+    "model": {
+      "name": "map-baseline",
+      "version": "0.1.0"
+    },
+    "metrics": {
+      "support": 0.9447,
+      "unsupported_fraction": 0.0,
+      "contested_fraction": 0.0,
+      "transitive_support": 0.8979,
+      "segment_count": 2,
+      "source_count": 2
+    }
+  },
+  "trust_refs": [],
+  "attestation": {
+    "issuer": "self"
+  }
+}

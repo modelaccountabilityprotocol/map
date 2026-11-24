@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.venv/
+build/
+dist/
+.DS_Store
+# Internal drafts built from non-public data are kept outside this repo. Ignored so a stray copy is never committed.
+drafts/
+.ct/

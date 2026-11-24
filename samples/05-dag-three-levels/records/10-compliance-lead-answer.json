@@ -1,0 +1,223 @@
+{
+  "map_version": "0.2-draft",
+  "record_id": "01JD7RCYS6ATYASJXS27D8S4WB",
+  "issued_at": "2026-11-16T18:30:30Z",
+  "step": {
+    "run_id": "run-05",
+    "step_id": "compliance-lead.answer",
+    "agent": {
+      "agent_id": "compliance-lead",
+      "role": "accountable"
+    },
+    "seq": 2,
+    "prev": "sha256:5c1dbec6bad71d3b472789edbedb7a0b9362225a0395bb8ee6a88fa444699aaf"
+  },
+  "model": {
+    "provider": "anthropic",
+    "id": "claude-sonnet-4-5-20250929",
+    "id_scheme": "provider",
+    "mpid": null
+  },
+  "mandate_ref": "sha256:922d491051d3b8229841cb6e595aab674660dd743345e1a0b8a0501f78ff6865",
+  "sources": [
+    {
+      "source_id": "request",
+      "kind": "request",
+      "tier": "agent",
+      "call_ref": {
+        "record_id": "01JDCR1G3XJ9ZN1HDK3BWQ9VP3",
+        "digest": "sha256:9dd3833bb1942312f6dc53988be136ffe4f1849f14d0c6c7b9d39c2351eed0ba",
+        "action_id": "d2"
+      }
+    },
+    {
+      "source_id": "regulations",
+      "kind": "agent_output",
+      "tier": "agent",
+      "record_ref": {
+        "record_id": "01JDQ98KTPDDCHXA356WBN92FZ",
+        "digest": "sha256:78b3c443ce5132294aeabf2ea34ee5d67d0bd20cf943f40d95e16b23bd10910e"
+      }
+    },
+    {
+      "source_id": "import-costs",
+      "kind": "agent_output",
+      "tier": "agent",
+      "record_ref": {
+        "record_id": "01JDDBQNTT9MJVZ90WF6M3JM5N",
+        "digest": "sha256:e3d7ec1fedf201a7e4664b32ac2da5269d4086589bed3763a750433431b9b37e"
+      }
+    }
+  ],
+  "chunks": [
+    {
+      "chunk_id": "request.c1",
+      "source_id": "request",
+      "scope": "whole",
+      "content_hash": "sha256:b792d01e5e5408078d93e57d4df1ecfad6e10dbbe7e97ece887e7ad04293238c",
+      "chars": 89,
+      "text": "Summarise the rules for selling e-bikes in Norland and estimate the import cost per bike."
+    },
+    {
+      "chunk_id": "regulations.rules",
+      "source_id": "regulations",
+      "scope": "excerpt",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 0,
+        "end": 163
+      },
+      "content_hash": "sha256:5b8531f94829359fbf0b396e44c8c0d7d0278d0d06c3317459e5835b7b4722d8",
+      "chars": 163,
+      "text": "E-bikes can be sold in Norland without registration if the motor is 250 watts or less and assistance stops at 25 km/h. Each bike must carry the NL conformity mark.",
+      "upstream_support": 0.9627
+    },
+    {
+      "chunk_id": "regulations.helmets",
+      "source_id": "regulations",
+      "scope": "excerpt",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 164,
+        "end": 201
+      },
+      "content_hash": "sha256:0154c969ccbcaac2fb3180fd17065dfaacb3877fce0aef6e76eba81aaf3d8250",
+      "chars": 37,
+      "text": "Helmets are mandatory for all riders.",
+      "upstream_support": 0.0
+    },
+    {
+      "chunk_id": "import-costs.c1",
+      "source_id": "import-costs",
+      "scope": "whole",
+      "content_hash": "sha256:9a869c38ed62d3f767e871f02f423039b7092fe389e4cb6582df4cf04d7a0286",
+      "chars": 101,
+      "text": "Norland charges 6% import duty on e-bikes. At a typical price of 2,400 EUR, that is 144 EUR per bike.",
+      "upstream_support": 0.9368
+    }
+  ],
+  "output": {
+    "output_ref": "run-05/compliance-lead.answer#output",
+    "content_hash": "sha256:d2fd9a4c45d14ebd6cad3e5e7d3d1b2b4b6b36856474b062b91f95d2f2ae45c9",
+    "chars": 190
+  },
+  "segmentation": {
+    "method": "sentence",
+    "by": "producer"
+  },
+  "segments": [
+    {
+      "segment_id": "s1",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 0,
+        "end": 118
+      },
+      "chars": 118,
+      "excerpt_hash": "sha256:e0179a047541357c562a49e59308bc04c7fe9c204f66c6194473130e499be462",
+      "support": 0.95,
+      "unattributed": 0.05,
+      "contested": false,
+      "unsupported_fraction": 0.0,
+      "contested_fraction": 0.0,
+      "transitive_support": 0.95,
+      "stance_summary": {
+        "supports": 1
+      }
+    },
+    {
+      "segment_id": "s2",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 119,
+        "end": 144
+      },
+      "chars": 25,
+      "excerpt_hash": "sha256:9099f3575df5597308f246762a016621bf36fe1fc261da0e161011cf676879d8",
+      "support": 0.97,
+      "unattributed": 0.03,
+      "contested": false,
+      "unsupported_fraction": 0.0,
+      "contested_fraction": 0.0,
+      "transitive_support": 0.0,
+      "stance_summary": {
+        "supports": 1
+      }
+    },
+    {
+      "segment_id": "s3",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 145,
+        "end": 190
+      },
+      "chars": 45,
+      "excerpt_hash": "sha256:392ae3e34a1bfd52177508159e8c33c93924486361965726605b16b1e08f507c",
+      "support": 0.96,
+      "unattributed": 0.04,
+      "contested": false,
+      "unsupported_fraction": 0.0,
+      "contested_fraction": 0.0,
+      "transitive_support": 0.9368,
+      "stance_summary": {
+        "supports": 1
+      }
+    }
+  ],
+  "evidence": [
+    {
+      "segment_id": "s1",
+      "chunk_id": "regulations.rules",
+      "relation": "evidence",
+      "stance": "supports",
+      "entailment": 0.95,
+      "contribution": 0.95,
+      "usage": "paraphrase"
+    },
+    {
+      "segment_id": "s2",
+      "chunk_id": "regulations.helmets",
+      "relation": "evidence",
+      "stance": "supports",
+      "entailment": 0.97,
+      "contribution": 0.97,
+      "usage": "paraphrase"
+    },
+    {
+      "segment_id": "s3",
+      "chunk_id": "import-costs.c1",
+      "relation": "evidence",
+      "stance": "supports",
+      "entailment": 0.96,
+      "contribution": 0.96,
+      "usage": "paraphrase"
+    }
+  ],
+  "attribution": {
+    "method": "segment-entailment/v0",
+    "model": {
+      "name": "map-baseline",
+      "version": "0.1.0"
+    },
+    "params": {}
+  },
+  "aggregation": {
+    "method": "segment-mean/v0",
+    "model": {
+      "name": "map-baseline",
+      "version": "0.1.0"
+    },
+    "metrics": {
+      "support": 0.9551,
+      "unsupported_fraction": 0.0,
+      "contested_fraction": 0.0,
+      "transitive_support": 0.8205,
+      "segment_count": 3,
+      "source_count": 2
+    }
+  },
+  "trust_refs": [],
+  "attestation": {
+    "issuer": "self"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "schema-mpid-not-null.json": "MAP-SCHEMA",
+  "schema-trust-refs-nonempty.json": "MAP-SCHEMA",
+  "schema-bad-stance.json": "MAP-SCHEMA",
+  "schema-bad-hash-form.json": "MAP-SCHEMA",
+  "schema-response-two-segments.json": "MAP-SCHEMA",
+  "schema-redacted-with-text.json": "MAP-SCHEMA",
+  "version-unknown.json": "MAP-VERSION",
+  "dup-claim-id.json": "MAP-ID-DUP",
+  "dangling-chunk.json": "MAP-REF-DANGLING",
+  "offset-anchor-outside-segment.json": "MAP-OFFSET",
+  "segment-claims-mismatch.json": "MAP-SEGMENT-CLAIMS",
+  "hash-chunk-mismatch.json": "MAP-HASH",
+  "alloc-refutes-with-contribution.json": "MAP-ALLOC-NONSUPPORT",
+  "alloc-sum-over-one.json": "MAP-ALLOC-SUM",
+  "rollup-wrong.json": "MAP-ROLLUP",
+  "schema-bad-usage.json": "MAP-SCHEMA",
+  "schema-ct-field-in-core.json": "MAP-SCHEMA",
+  "binding-ct-bad-uuid.json": "MAP-BINDING",
+  "ct-privacy-minimal-unredacted.json": "MAP-CT-PRIVACY"
+}

@@ -1,0 +1,9 @@
+{
+  "note": "Test keys, derived from the key id. Never use outside these samples.",
+  "keys": {
+    "user:finance-ops@acme.example": {
+      "alg": "ed25519",
+      "public_key": "+dcsmwn8ulbPLjeoXrhxvkVhjmF5d0SxnsZ9EZSzJ1k="
+    }
+  }
+}

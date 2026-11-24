@@ -1,0 +1,168 @@
+{
+  "map_version": "0.2-draft",
+  "kind": "verification_input",
+  "step": {
+    "run_id": "run-02",
+    "step_id": "assistant.answer",
+    "agent": {
+      "agent_id": "assistant",
+      "role": "responsible"
+    }
+  },
+  "model": {
+    "provider": "anthropic",
+    "id": "claude-sonnet-4-5-20250929",
+    "id_scheme": "provider",
+    "mpid": null
+  },
+  "model_call": {
+    "format": "open-responses",
+    "request": {
+      "model": "claude-sonnet-4-5-20250929",
+      "input": [
+        {
+          "type": "message",
+          "role": "developer",
+          "content": [
+            {
+              "type": "input_text",
+              "text": "Answer the user's question from the documents below. Do not add facts that are not in them."
+            },
+            {
+              "type": "input_text",
+              "text": "Document 1: Acme Q3 results (https://news.example.com/acme-q3), published by Example News."
+            },
+            {
+              "type": "input_text",
+              "text": "Acme reported third-quarter revenue of $412 million, up 14% from a year earlier. Executives said new enterprise customers accounted for most of the increase."
+            },
+            {
+              "type": "input_text",
+              "text": "Document 2: Acme earnings (https://wire.example.org/acme-earnings), published by Example Wire."
+            },
+            {
+              "type": "input_text",
+              "text": "Acme said third-quarter revenue rose 14% year over year to $412 million. Renewals were flat, the company said; growth came from new customer contracts."
+            },
+            {
+              "type": "input_text",
+              "text": "Document 3: A short history of Acme (https://blog.example.net/acme-history), published by Example Blog."
+            },
+            {
+              "type": "input_text",
+              "text": "Acme was founded in 1998 and makes industrial sensors."
+            }
+          ]
+        },
+        {
+          "type": "message",
+          "role": "user",
+          "content": [
+            {
+              "type": "input_text",
+              "text": "How did Acme's revenue do in the third quarter, and what drove it?"
+            }
+          ]
+        }
+      ]
+    },
+    "response": {
+      "id": "resp_b61642094b8b3d40523dbdc1",
+      "object": "response",
+      "created_at": 1794852301,
+      "status": "completed",
+      "model": "claude-sonnet-4-5-20250929",
+      "output": [
+        {
+          "type": "message",
+          "id": "msg_b61642094b8b3d40523dbdc1",
+          "status": "completed",
+          "role": "assistant",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "Acme's third-quarter revenue grew 14% year over year to $412 million. The growth was driven mainly by enterprise renewals. Acme also plans to open a second factory in Ohio next year.",
+              "annotations": []
+            }
+          ]
+        }
+      ],
+      "usage": {
+        "input_tokens": 202,
+        "output_tokens": 46,
+        "total_tokens": 248
+      }
+    }
+  },
+  "output_ref": "#/model_call/response/output/0/content/0/text",
+  "context": [
+    {
+      "source_id": "request",
+      "kind": "request",
+      "tier": "user",
+      "input_ref": "/input/1/content/0/text",
+      "content_hash": "sha256:e8e6f1a9044ca8bc8fdd65c46d310d7ac81928f668ecc8d94bc7930726872756",
+      "chars": 66
+    },
+    {
+      "source_id": "news",
+      "kind": "document",
+      "tier": "retrieved",
+      "content_url": "https://news.example.com/acme-q3",
+      "title": "Acme Q3 results",
+      "rights": {
+        "publisher": "Example News"
+      },
+      "input_ref": "/input/0/content/2/text",
+      "content_hash": "sha256:bf121e1f7175e4872c74c9a208455f00bea0edf2a2adfb5ba3958603b17c6e73",
+      "chars": 157
+    },
+    {
+      "source_id": "wire",
+      "kind": "document",
+      "tier": "retrieved",
+      "content_url": "https://wire.example.org/acme-earnings",
+      "title": "Acme earnings",
+      "rights": {
+        "publisher": "Example Wire"
+      },
+      "input_ref": "/input/0/content/4/text",
+      "content_hash": "sha256:ea5bb34edbe279102fbdd3a4446bdba64e9f11ecd4f2f42a7d628db5dc107ea9",
+      "chars": 151
+    },
+    {
+      "source_id": "blog",
+      "kind": "document",
+      "tier": "retrieved",
+      "content_url": "https://blog.example.net/acme-history",
+      "title": "A short history of Acme",
+      "rights": {
+        "publisher": "Example Blog"
+      },
+      "input_ref": "/input/0/content/6/text",
+      "content_hash": "sha256:f2c965ab6429252dcc58d9f0b812f66a068ccfd8fad353a4f022e6f800892880",
+      "chars": 54
+    }
+  ],
+  "producer": {
+    "segmentation": {
+      "method": "sentence",
+      "by": "producer"
+    },
+    "attribution": {
+      "method": "segment-entailment/v0",
+      "model": {
+        "name": "map-baseline",
+        "version": "0.1.0"
+      },
+      "params": {}
+    },
+    "aggregation": {
+      "method": "segment-mean/v0",
+      "model": {
+        "name": "map-baseline",
+        "version": "0.1.0"
+      }
+    }
+  }
+}

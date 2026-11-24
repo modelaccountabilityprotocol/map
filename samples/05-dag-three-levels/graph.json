@@ -1,0 +1,177 @@
+{
+  "derived_from": "records/*.json",
+  "nodes": [
+    {
+      "record_id": "01JDCR1G3XJ9ZN1HDK3BWQ9VP3",
+      "step_id": "orchestrator.plan",
+      "agent_id": "orchestrator",
+      "kind": "action"
+    },
+    {
+      "record_id": "01JDMBPEBVSH6PRX6HMQ9GAPXP",
+      "step_id": "market-lead.plan",
+      "agent_id": "market-lead",
+      "kind": "action"
+    },
+    {
+      "record_id": "01JDRJ2K65GAJ4SQ30QHH87CBS",
+      "step_id": "compliance-lead.plan",
+      "agent_id": "compliance-lead",
+      "kind": "action"
+    },
+    {
+      "record_id": "01JD6JMFFWYHE4YK65NKD9MZR9",
+      "step_id": "market-size.answer",
+      "agent_id": "market-size",
+      "kind": "content"
+    },
+    {
+      "record_id": "01JDK007SV3KX2FT1XQ6M6NPP9",
+      "step_id": "competitors.search",
+      "agent_id": "competitors",
+      "kind": "action"
+    },
+    {
+      "record_id": "01JDDA6D6SNKYHDMBP1FW0KZ04",
+      "step_id": "competitors.answer",
+      "agent_id": "competitors",
+      "kind": "content"
+    },
+    {
+      "record_id": "01JDQ98KTPDDCHXA356WBN92FZ",
+      "step_id": "regulations.answer",
+      "agent_id": "regulations",
+      "kind": "content"
+    },
+    {
+      "record_id": "01JDDBQNTT9MJVZ90WF6M3JM5N",
+      "step_id": "import-costs.answer",
+      "agent_id": "import-costs",
+      "kind": "content"
+    },
+    {
+      "record_id": "01JD0G02GE2E4YTC2NQFH34JJ2",
+      "step_id": "market-lead.answer",
+      "agent_id": "market-lead",
+      "kind": "content"
+    },
+    {
+      "record_id": "01JD7RCYS6ATYASJXS27D8S4WB",
+      "step_id": "compliance-lead.answer",
+      "agent_id": "compliance-lead",
+      "kind": "content"
+    },
+    {
+      "record_id": "01JD5X3E02NJS7V3JMACMNM532",
+      "step_id": "orchestrator.answer",
+      "agent_id": "orchestrator",
+      "kind": "content"
+    }
+  ],
+  "edges": [
+    {
+      "from": "01JDCR1G3XJ9ZN1HDK3BWQ9VP3",
+      "to": "01JDMBPEBVSH6PRX6HMQ9GAPXP",
+      "via": "d1",
+      "type": "invokes"
+    },
+    {
+      "from": "01JDCR1G3XJ9ZN1HDK3BWQ9VP3",
+      "to": "01JDRJ2K65GAJ4SQ30QHH87CBS",
+      "via": "d2",
+      "type": "invokes"
+    },
+    {
+      "from": "01JDMBPEBVSH6PRX6HMQ9GAPXP",
+      "to": "01JD6JMFFWYHE4YK65NKD9MZR9",
+      "via": "d1",
+      "type": "invokes"
+    },
+    {
+      "from": "01JDMBPEBVSH6PRX6HMQ9GAPXP",
+      "to": "01JDK007SV3KX2FT1XQ6M6NPP9",
+      "via": "d2",
+      "type": "invokes"
+    },
+    {
+      "from": "01JDK007SV3KX2FT1XQ6M6NPP9",
+      "to": "01JDDA6D6SNKYHDMBP1FW0KZ04",
+      "type": "next"
+    },
+    {
+      "from": "01JDK007SV3KX2FT1XQ6M6NPP9",
+      "to": "01JDDA6D6SNKYHDMBP1FW0KZ04",
+      "via": "a1",
+      "type": "result"
+    },
+    {
+      "from": "01JDRJ2K65GAJ4SQ30QHH87CBS",
+      "to": "01JDQ98KTPDDCHXA356WBN92FZ",
+      "via": "d1",
+      "type": "invokes"
+    },
+    {
+      "from": "01JDRJ2K65GAJ4SQ30QHH87CBS",
+      "to": "01JDDBQNTT9MJVZ90WF6M3JM5N",
+      "via": "d2",
+      "type": "invokes"
+    },
+    {
+      "from": "01JDDA6D6SNKYHDMBP1FW0KZ04",
+      "to": "01JDDBQNTT9MJVZ90WF6M3JM5N",
+      "type": "data",
+      "via": "competitors"
+    },
+    {
+      "from": "01JDMBPEBVSH6PRX6HMQ9GAPXP",
+      "to": "01JD0G02GE2E4YTC2NQFH34JJ2",
+      "type": "next"
+    },
+    {
+      "from": "01JD6JMFFWYHE4YK65NKD9MZR9",
+      "to": "01JD0G02GE2E4YTC2NQFH34JJ2",
+      "type": "data",
+      "via": "market-size"
+    },
+    {
+      "from": "01JDDA6D6SNKYHDMBP1FW0KZ04",
+      "to": "01JD0G02GE2E4YTC2NQFH34JJ2",
+      "type": "data",
+      "via": "competitors"
+    },
+    {
+      "from": "01JDRJ2K65GAJ4SQ30QHH87CBS",
+      "to": "01JD7RCYS6ATYASJXS27D8S4WB",
+      "type": "next"
+    },
+    {
+      "from": "01JDQ98KTPDDCHXA356WBN92FZ",
+      "to": "01JD7RCYS6ATYASJXS27D8S4WB",
+      "type": "data",
+      "via": "regulations"
+    },
+    {
+      "from": "01JDDBQNTT9MJVZ90WF6M3JM5N",
+      "to": "01JD7RCYS6ATYASJXS27D8S4WB",
+      "type": "data",
+      "via": "import-costs"
+    },
+    {
+      "from": "01JDCR1G3XJ9ZN1HDK3BWQ9VP3",
+      "to": "01JD5X3E02NJS7V3JMACMNM532",
+      "type": "next"
+    },
+    {
+      "from": "01JD0G02GE2E4YTC2NQFH34JJ2",
+      "to": "01JD5X3E02NJS7V3JMACMNM532",
+      "type": "data",
+      "via": "market-lead"
+    },
+    {
+      "from": "01JD7RCYS6ATYASJXS27D8S4WB",
+      "to": "01JD5X3E02NJS7V3JMACMNM532",
+      "type": "data",
+      "via": "compliance-lead"
+    }
+  ]
+}

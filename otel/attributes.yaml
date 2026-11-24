@@ -1,0 +1,34 @@
+# MAP OpenTelemetry attribute registry (draft, experimental).
+# Shaped like an OTel semantic-conventions registry group so it can be lifted
+# into a weaver-managed registry later.
+groups:
+  - id: registry.map
+    type: attribute_group
+    display_name: Model Accountability Protocol attributes
+    brief: MAP-only measurements of how well a model output is supported by its sources.
+    attributes:
+      - { id: map.version, type: string, stability: experimental, brief: "map_version of the record.", examples: ["0.1"] }
+      - { id: map.record.id, type: string, stability: experimental, brief: "record_id (ULID).", examples: ["01JB8XQF3K7R9N2VYD4M5TZC8W"] }
+      - { id: map.record.uri, type: string, stability: experimental, brief: "Resolvable URI of the record." }
+      - { id: map.record.digest, type: string, stability: experimental, brief: "sha256 JCS digest of the record." }
+      - id: map.granularity
+        type: { members: [ { id: response, value: response, stability: experimental }, { id: sentence, value: sentence, stability: experimental } ] }
+        stability: experimental
+        brief: Scoring granularity.
+      - { id: map.allocation_method, type: string, stability: experimental, brief: "Allocation method id.", examples: ["proportional-entailment/v0"] }
+      - { id: map.scorer.name, type: string, stability: experimental, brief: "Scorer name.", examples: ["map-baseline"] }
+      - { id: map.scorer.version, type: string, stability: experimental, brief: "Scorer version." }
+      - { id: map.model.id, type: string, stability: experimental, brief: "Provider model string (model.id)." }
+      - { id: map.model.mpid, type: string, stability: experimental, brief: "Reserved for MPID; unset in v0.1." }
+      - { id: map.support, type: double, stability: experimental, brief: "rollup.support in [0,1]." }
+      - { id: map.unsupported_fraction, type: double, stability: experimental, brief: "rollup.unsupported_fraction in [0,1]." }
+      - { id: map.contested_fraction, type: double, stability: experimental, brief: "rollup.contested_fraction in [0,1]." }
+      - { id: map.claim.count, type: int, stability: experimental, brief: "Number of claims." }
+      - { id: map.source.count, type: int, stability: experimental, brief: "Number of sources." }
+      - { id: map.claim.unsupported.count, type: int, stability: experimental, brief: "Claims below tau_support and not contested." }
+      - { id: map.claim.contested.count, type: int, stability: experimental, brief: "Contested claims." }
+  - id: event.map.record
+    type: event
+    name: map.record
+    stability: experimental
+    brief: Full (or redacted) MAP record as the event body. Opt-in; off by default.

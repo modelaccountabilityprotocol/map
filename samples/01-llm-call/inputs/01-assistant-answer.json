@@ -1,0 +1,95 @@
+{
+  "map_version": "0.2-draft",
+  "kind": "verification_input",
+  "step": {
+    "run_id": "run-01",
+    "step_id": "assistant.answer",
+    "agent": {
+      "agent_id": "assistant",
+      "role": "responsible"
+    }
+  },
+  "model": {
+    "provider": "anthropic",
+    "id": "claude-sonnet-4-5-20250929",
+    "id_scheme": "provider",
+    "mpid": null
+  },
+  "model_call": {
+    "format": "open-responses",
+    "request": {
+      "model": "claude-sonnet-4-5-20250929",
+      "input": [
+        {
+          "type": "message",
+          "role": "user",
+          "content": [
+            {
+              "type": "input_text",
+              "text": "In two sentences, what is a hash chain and why does it make a log tamper-evident?"
+            }
+          ]
+        }
+      ]
+    },
+    "response": {
+      "id": "resp_c9b51e7993b54e7bf60d2c8a",
+      "object": "response",
+      "created_at": 1794852001,
+      "status": "completed",
+      "model": "claude-sonnet-4-5-20250929",
+      "output": [
+        {
+          "type": "message",
+          "id": "msg_c9b51e7993b54e7bf60d2c8a",
+          "status": "completed",
+          "role": "assistant",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "A hash chain is a sequence of records in which each record stores a cryptographic hash of the record before it. Changing or removing any record changes every later hash, so anyone who holds the last hash can detect the edit.",
+              "annotations": []
+            }
+          ]
+        }
+      ],
+      "usage": {
+        "input_tokens": 21,
+        "output_tokens": 56,
+        "total_tokens": 77
+      }
+    }
+  },
+  "output_ref": "#/model_call/response/output/0/content/0/text",
+  "context": [
+    {
+      "source_id": "request",
+      "kind": "request",
+      "tier": "user",
+      "input_ref": "/input/0/content/0/text",
+      "content_hash": "sha256:43351dc553739f2a7cfa8492454110352e8ce09b8e93dbe12876059b69cbb2ab",
+      "chars": 81
+    }
+  ],
+  "producer": {
+    "segmentation": {
+      "method": "sentence",
+      "by": "producer"
+    },
+    "attribution": {
+      "method": "segment-entailment/v0",
+      "model": {
+        "name": "map-baseline",
+        "version": "0.1.0"
+      },
+      "params": {}
+    },
+    "aggregation": {
+      "method": "segment-mean/v0",
+      "model": {
+        "name": "map-baseline",
+        "version": "0.1.0"
+      }
+    }
+  }
+}

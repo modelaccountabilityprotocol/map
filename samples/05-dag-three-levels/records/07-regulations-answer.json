@@ -1,0 +1,192 @@
+{
+  "map_version": "0.2-draft",
+  "record_id": "01JDQ98KTPDDCHXA356WBN92FZ",
+  "issued_at": "2026-11-16T18:30:21Z",
+  "step": {
+    "run_id": "run-05",
+    "step_id": "regulations.answer",
+    "agent": {
+      "agent_id": "regulations",
+      "role": "responsible"
+    },
+    "seq": 1,
+    "prev": null
+  },
+  "model": {
+    "provider": "anthropic",
+    "id": "claude-sonnet-4-5-20250929",
+    "id_scheme": "provider",
+    "mpid": null
+  },
+  "mandate_ref": "sha256:f2c89f1733bd10ad238a6860ea9a4ccc9a060ab961908fe331f13ffff86b9bc1",
+  "sources": [
+    {
+      "source_id": "request",
+      "kind": "request",
+      "tier": "agent",
+      "call_ref": {
+        "record_id": "01JDRJ2K65GAJ4SQ30QHH87CBS",
+        "digest": "sha256:5c1dbec6bad71d3b472789edbedb7a0b9362225a0395bb8ee6a88fa444699aaf",
+        "action_id": "d1"
+      }
+    },
+    {
+      "source_id": "regulation",
+      "kind": "document",
+      "tier": "retrieved",
+      "content_url": "https://gov.norland.example/road-vehicles-regulation-2021",
+      "title": "Road Vehicles Regulation 2021: summary",
+      "rights": {
+        "publisher": "Government of Norland"
+      }
+    }
+  ],
+  "chunks": [
+    {
+      "chunk_id": "request.c1",
+      "source_id": "request",
+      "scope": "whole",
+      "content_hash": "sha256:b1eae1b0b1ed01e647b85716c44e72102b7e9b4e18a952ab00993b69e103fbac",
+      "chars": 53,
+      "text": "What rules must an e-bike meet to be sold in Norland?"
+    },
+    {
+      "chunk_id": "regulation.c1",
+      "source_id": "regulation",
+      "scope": "excerpt",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 0,
+        "end": 149
+      },
+      "content_hash": "sha256:b13ed6c7dde5ab4e9a60dd6d6edbd85eb968d7e5b07f007a70b208087e81018a",
+      "chars": 149,
+      "text": "An electrically assisted bicycle may be sold without registration if its motor is rated at no more than 250 watts and assistance cuts out at 25 km/h."
+    },
+    {
+      "chunk_id": "regulation.c2",
+      "source_id": "regulation",
+      "scope": "excerpt",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 150,
+        "end": 202
+      },
+      "content_hash": "sha256:b1946f5778500cf29f03e5a2d7762219aa72bab811dbe11cc548989063cd068f",
+      "chars": 52,
+      "text": "Every e-bike sold must carry the NL conformity mark."
+    }
+  ],
+  "output": {
+    "output_ref": "run-05/regulations.answer#output",
+    "content_hash": "sha256:b6d3f1c592c0fa0e0140f8571dce1d7b4d7dc809ffa2c667bc483f413059d751",
+    "chars": 201
+  },
+  "segmentation": {
+    "method": "sentence",
+    "by": "producer"
+  },
+  "segments": [
+    {
+      "segment_id": "s1",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 0,
+        "end": 118
+      },
+      "chars": 118,
+      "excerpt_hash": "sha256:090c40f1289b432d4562b54b3ed10c20bda987f33b13fba513c64382d3888463",
+      "support": 0.96,
+      "unattributed": 0.04,
+      "contested": false,
+      "unsupported_fraction": 0.0,
+      "contested_fraction": 0.0,
+      "transitive_support": 0.96,
+      "stance_summary": {
+        "supports": 1
+      }
+    },
+    {
+      "segment_id": "s2",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 119,
+        "end": 163
+      },
+      "chars": 44,
+      "excerpt_hash": "sha256:fcc5acecdee8586b14884bde98c0c198549aaf4018efddce3a98b4916675a1d5",
+      "support": 0.97,
+      "unattributed": 0.03,
+      "contested": false,
+      "unsupported_fraction": 0.0,
+      "contested_fraction": 0.0,
+      "transitive_support": 0.97,
+      "stance_summary": {
+        "supports": 1
+      }
+    },
+    {
+      "segment_id": "s3",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 164,
+        "end": 201
+      },
+      "chars": 37,
+      "excerpt_hash": "sha256:0154c969ccbcaac2fb3180fd17065dfaacb3877fce0aef6e76eba81aaf3d8250",
+      "support": 0.0,
+      "unattributed": 1.0,
+      "contested": false,
+      "unsupported_fraction": 1.0,
+      "contested_fraction": 0.0,
+      "transitive_support": 0.0
+    }
+  ],
+  "evidence": [
+    {
+      "segment_id": "s1",
+      "chunk_id": "regulation.c1",
+      "relation": "evidence",
+      "stance": "supports",
+      "entailment": 0.96,
+      "contribution": 0.96,
+      "usage": "paraphrase"
+    },
+    {
+      "segment_id": "s2",
+      "chunk_id": "regulation.c2",
+      "relation": "evidence",
+      "stance": "supports",
+      "entailment": 0.97,
+      "contribution": 0.97,
+      "usage": "paraphrase"
+    }
+  ],
+  "attribution": {
+    "method": "segment-entailment/v0",
+    "model": {
+      "name": "map-baseline",
+      "version": "0.1.0"
+    },
+    "params": {}
+  },
+  "aggregation": {
+    "method": "segment-mean/v0",
+    "model": {
+      "name": "map-baseline",
+      "version": "0.1.0"
+    },
+    "metrics": {
+      "support": 0.7837,
+      "unsupported_fraction": 0.1859,
+      "contested_fraction": 0.0,
+      "transitive_support": 0.7837,
+      "segment_count": 3,
+      "source_count": 1
+    }
+  },
+  "trust_refs": [],
+  "attestation": {
+    "issuer": "self"
+  }
+}

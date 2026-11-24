@@ -1,0 +1,158 @@
+{
+  "map_version": "0.2-draft",
+  "record_id": "01JDDA6D6SNKYHDMBP1FW0KZ04",
+  "issued_at": "2026-11-16T18:30:18Z",
+  "step": {
+    "run_id": "run-05",
+    "step_id": "competitors.answer",
+    "agent": {
+      "agent_id": "competitors",
+      "role": "responsible"
+    },
+    "seq": 2,
+    "prev": "sha256:0813ee9505bc7c18419f2da470ab30242b14390960c933aabd8964b8c4d2171b"
+  },
+  "model": {
+    "provider": "google",
+    "id": "gemini-2.5-pro",
+    "id_scheme": "provider",
+    "mpid": null
+  },
+  "mandate_ref": "sha256:fbddbcb38bb935c40a2721ad4868d4fedcd2f2a7e42a22ecdd8036007dc58a74",
+  "sources": [
+    {
+      "source_id": "request",
+      "kind": "request",
+      "tier": "agent",
+      "call_ref": {
+        "record_id": "01JDMBPEBVSH6PRX6HMQ9GAPXP",
+        "digest": "sha256:2535bcfaa01d62803fe236c13d98e83c9d5c40321a9bb19a32f178c811b37005",
+        "action_id": "d2"
+      }
+    },
+    {
+      "source_id": "catalog",
+      "kind": "tool_result",
+      "tier": "tool",
+      "media_type": "application/json",
+      "is_error": false,
+      "call_ref": {
+        "record_id": "01JDK007SV3KX2FT1XQ6M6NPP9",
+        "digest": "sha256:0813ee9505bc7c18419f2da470ab30242b14390960c933aabd8964b8c4d2171b",
+        "action_id": "a1"
+      }
+    }
+  ],
+  "chunks": [
+    {
+      "chunk_id": "request.c1",
+      "source_id": "request",
+      "scope": "whole",
+      "content_hash": "sha256:28e779d6fb5854e2f09f7cca6d0b7b3ed3c23cb4cad1f903e0dde71a058b3ac0",
+      "chars": 76,
+      "text": "Who are the main e-bike competitors in Norland and what do their bikes cost?"
+    },
+    {
+      "chunk_id": "catalog.c1",
+      "source_id": "catalog",
+      "scope": "whole",
+      "content_hash": "sha256:c3e01315e85fd3cbd24f9068fb8a459a651e104f3d359dbb7c8bed11c53a214e",
+      "chars": 163,
+      "text": "[{\"brand\":\"Velora\",\"model\":\"City 3\",\"price_eur\":2350},{\"brand\":\"Nordwheel\",\"model\":\"Commute\",\"price_eur\":2450},{\"brand\":\"Tarn\",\"model\":\"E-Urban\",\"price_eur\":2400}]"
+    }
+  ],
+  "output": {
+    "output_ref": "run-05/competitors.answer#output",
+    "content_hash": "sha256:b634b211bf4641a281ec25492715d420bdba8f73ca78da53dce83dcd769e32be",
+    "chars": 108
+  },
+  "segmentation": {
+    "method": "sentence",
+    "by": "producer"
+  },
+  "segments": [
+    {
+      "segment_id": "s1",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 0,
+        "end": 63
+      },
+      "chars": 63,
+      "excerpt_hash": "sha256:3ad7c06963bce0ca0f28faf2083dec4d2a8fae0dbe6ebadfd992ba7c25b15ea8",
+      "support": 0.8,
+      "unattributed": 0.2,
+      "contested": false,
+      "unsupported_fraction": 0.0,
+      "contested_fraction": 0.0,
+      "transitive_support": 0.8,
+      "stance_summary": {
+        "qualifies": 1
+      }
+    },
+    {
+      "segment_id": "s2",
+      "selector": {
+        "type": "TextPositionSelector",
+        "start": 64,
+        "end": 108
+      },
+      "chars": 44,
+      "excerpt_hash": "sha256:dc12f5724d4dfb17621288d175abbb1f7ee4067229f10c73064db9b10aaaa2ea",
+      "support": 0.95,
+      "unattributed": 0.05,
+      "contested": false,
+      "unsupported_fraction": 0.0,
+      "contested_fraction": 0.0,
+      "transitive_support": 0.95,
+      "stance_summary": {
+        "supports": 1
+      }
+    }
+  ],
+  "evidence": [
+    {
+      "segment_id": "s1",
+      "chunk_id": "catalog.c1",
+      "relation": "evidence",
+      "stance": "qualifies",
+      "entailment": 0.8,
+      "contribution": 0.8
+    },
+    {
+      "segment_id": "s2",
+      "chunk_id": "catalog.c1",
+      "relation": "evidence",
+      "stance": "supports",
+      "entailment": 0.95,
+      "contribution": 0.95
+    }
+  ],
+  "attribution": {
+    "method": "segment-entailment/v0",
+    "model": {
+      "name": "map-baseline",
+      "version": "0.1.0"
+    },
+    "params": {}
+  },
+  "aggregation": {
+    "method": "segment-mean/v0",
+    "model": {
+      "name": "map-baseline",
+      "version": "0.1.0"
+    },
+    "metrics": {
+      "support": 0.8617,
+      "unsupported_fraction": 0.0,
+      "contested_fraction": 0.0,
+      "transitive_support": 0.8617,
+      "segment_count": 2,
+      "source_count": 1
+    }
+  },
+  "trust_refs": [],
+  "attestation": {
+    "issuer": "self"
+  }
+}

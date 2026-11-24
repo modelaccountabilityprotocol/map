@@ -1,0 +1,12 @@
+{
+  "derived_from": "records/*.json",
+  "nodes": [
+    {
+      "record_id": "01JDK3JRRA1EEVCP0563P2344J",
+      "step_id": "assistant.answer",
+      "agent_id": "assistant",
+      "kind": "content"
+    }
+  ],
+  "edges": []
+}

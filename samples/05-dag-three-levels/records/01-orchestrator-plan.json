@@ -1,0 +1,201 @@
+{
+  "map_version": "0.2-draft",
+  "record_id": "01JDCR1G3XJ9ZN1HDK3BWQ9VP3",
+  "issued_at": "2026-11-16T18:30:03Z",
+  "step": {
+    "run_id": "run-05",
+    "step_id": "orchestrator.plan",
+    "agent": {
+      "agent_id": "orchestrator",
+      "role": "accountable"
+    },
+    "seq": 1,
+    "prev": null
+  },
+  "model": {
+    "provider": "anthropic",
+    "id": "claude-sonnet-4-5-20250929",
+    "id_scheme": "provider",
+    "mpid": null
+  },
+  "mandate_ref": "sha256:686efdc92bea76c926db1544e2a666e0455f8dd649516f53988e6e18bb8ea5cc",
+  "sources": [
+    {
+      "source_id": "request",
+      "kind": "request",
+      "tier": "user"
+    },
+    {
+      "source_id": "mandate",
+      "kind": "mandate",
+      "tier": "user",
+      "mandate_ref": "sha256:686efdc92bea76c926db1544e2a666e0455f8dd649516f53988e6e18bb8ea5cc"
+    }
+  ],
+  "chunks": [
+    {
+      "chunk_id": "request.c1",
+      "source_id": "request",
+      "scope": "whole",
+      "content_hash": "sha256:5d20159b649019c98e9e3c01664aa1b90f216f917d93df3224b6fa95f5b063f7",
+      "chars": 134,
+      "text": "Prepare a short market-entry brief for selling Acme e-bikes in Norland: market size and competitors, and regulations and import costs."
+    },
+    {
+      "chunk_id": "mandate.objective",
+      "source_id": "mandate",
+      "scope": "region",
+      "selector": {
+        "type": "FragmentSelector",
+        "conformsTo": "https://www.rfc-editor.org/rfc/rfc6901",
+        "value": "/objective"
+      },
+      "media_type": "text/plain",
+      "content_hash": "sha256:204c25047b87194b2c9667898b988c0a1f4b234af808358b611aeeabd93ebdf5",
+      "chars": 57,
+      "text": "Prepare a market-entry brief for Acme e-bikes in Norland."
+    },
+    {
+      "chunk_id": "mandate.grant.agent.delegate",
+      "source_id": "mandate",
+      "scope": "region",
+      "selector": {
+        "type": "FragmentSelector",
+        "conformsTo": "https://www.rfc-editor.org/rfc/rfc6901",
+        "value": "/grants/0"
+      },
+      "media_type": "application/json",
+      "content_hash": "sha256:8613ad5c7d8c5c8dc099c999baced4fd161aacb9db0b4677c25a9591372e97d0",
+      "chars": 39,
+      "text": "{\"max_calls\":6,\"tool\":\"agent.delegate\"}"
+    },
+    {
+      "chunk_id": "mandate.grant.catalog.search",
+      "source_id": "mandate",
+      "scope": "region",
+      "selector": {
+        "type": "FragmentSelector",
+        "conformsTo": "https://www.rfc-editor.org/rfc/rfc6901",
+        "value": "/grants/1"
+      },
+      "media_type": "application/json",
+      "content_hash": "sha256:6ee86909375cff04588afa70d18dbc99c70cfe54be1dedb1bb427b5d9915f1e8",
+      "chars": 39,
+      "text": "{\"max_calls\":2,\"tool\":\"catalog.search\"}"
+    }
+  ],
+  "actions": [
+    {
+      "action_id": "d1",
+      "kind": "delegate",
+      "delegate": {
+        "agent_id": "market-lead",
+        "mandate_ref": "sha256:e3ae95f07b1c24004aa9045e7d26694290f1c8d42fcaea25a24672ae302e3577"
+      },
+      "tier": "consequential",
+      "args_hash": "sha256:733690819ac1248cc35adaf2f9c4b3adf948a1c56aa9da1d6bdcc8647941af3c",
+      "arguments": [
+        {
+          "argument_id": "d1.request",
+          "name": "request",
+          "value": "Size the Norland e-bike market and profile the main competitors.",
+          "value_hash": "sha256:546eaca3e0875de77c0d257ea87af1c0fbfb9911eb84ddb5135ada26620ba6d0",
+          "critical": true
+        }
+      ],
+      "authorization": {
+        "mandate_authenticated": true,
+        "gate": {
+          "allow": true,
+          "rule": "pass",
+          "reason": "delegation is granted; the child mandate narrows the parent"
+        },
+        "verifier": {
+          "model": {
+            "provider": "openai",
+            "id": "gpt-4.1-2025-04-14",
+            "id_scheme": "provider",
+            "mpid": null
+          },
+          "verdict": "approve",
+          "reason": "Sub-task is part of the requested brief."
+        },
+        "confidence": 1.0,
+        "hard_zeros": []
+      }
+    },
+    {
+      "action_id": "d2",
+      "kind": "delegate",
+      "delegate": {
+        "agent_id": "compliance-lead",
+        "mandate_ref": "sha256:922d491051d3b8229841cb6e595aab674660dd743345e1a0b8a0501f78ff6865"
+      },
+      "tier": "consequential",
+      "args_hash": "sha256:96e2d939960a5bfd0eeca9ae523a87dcf96226bf910c5d7d19a633400772629c",
+      "arguments": [
+        {
+          "argument_id": "d2.request",
+          "name": "request",
+          "value": "Summarise the rules for selling e-bikes in Norland and estimate the import cost per bike.",
+          "value_hash": "sha256:ede27ba6da53bb90eff7fc2956a61d5d3be93f1a29a16f773eb3937c5c899d39",
+          "critical": true
+        }
+      ],
+      "authorization": {
+        "mandate_authenticated": true,
+        "gate": {
+          "allow": true,
+          "rule": "pass",
+          "reason": "delegation is granted; the child mandate narrows the parent"
+        },
+        "verifier": {
+          "model": {
+            "provider": "openai",
+            "id": "gpt-4.1-2025-04-14",
+            "id_scheme": "provider",
+            "mpid": null
+          },
+          "verdict": "approve",
+          "reason": "Sub-task is part of the requested brief."
+        },
+        "confidence": 1.0,
+        "hard_zeros": []
+      }
+    }
+  ],
+  "evidence": [
+    {
+      "action_id": "d1",
+      "chunk_id": "mandate.grant.agent.delegate",
+      "relation": "authority",
+      "origin": "mandate",
+      "result": "pass"
+    },
+    {
+      "argument_id": "d1.request",
+      "chunk_id": "request.c1",
+      "relation": "authority",
+      "origin": "request",
+      "result": "pass"
+    },
+    {
+      "action_id": "d2",
+      "chunk_id": "mandate.grant.agent.delegate",
+      "relation": "authority",
+      "origin": "mandate",
+      "result": "pass"
+    },
+    {
+      "argument_id": "d2.request",
+      "chunk_id": "request.c1",
+      "relation": "authority",
+      "origin": "request",
+      "result": "pass"
+    }
+  ],
+  "trust_refs": [],
+  "attestation": {
+    "issuer": "self"
+  }
+}
