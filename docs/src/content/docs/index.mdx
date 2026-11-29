@@ -1,0 +1,63 @@
+---
+title: Model Accountability Protocol
+description: MAP is an open standard for proving what an AI agent was allowed to do, and what it did.
+template: splash
+hero:
+  tagline: An open standard for proving what an AI agent was allowed to do, and what it did.
+  actions:
+    - text: Get started
+      link: /docs/getting-started/intro/
+      icon: right-arrow
+    - text: Read the specification
+      link: /specification/0.1/
+      variant: minimal
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+## What is MAP?
+
+MAP (Model Accountability Protocol) is an open format for the evidence around an AI agent’s actions: the
+permission it acted under, the independent check that approved it, and a tamper-evident record anyone can verify.
+
+Think of a card payment. Before the money moves, the issuer authorises it against your limits. Afterwards, you get a
+receipt. MAP does the same for agents: a signed **mandate** before the action, a **Verifier** and a **gate** at the
+moment of action, and a **record** after it.
+
+The rule it makes checkable: **an action with no chain to a signed mandate does not execute.**
+
+## Why it matters
+
+<CardGrid>
+  <Card title="Builders" icon="seti:config">
+    Add one check where your agent calls tools. Ship agents whose actions can be audited without trusting your logs.
+  </Card>
+  <Card title="Enterprises" icon="approve-check">
+    Write policy once as a standing mandate. Get the same record format from every agent, whatever framework built it.
+  </Card>
+  <Card title="People and auditors" icon="magnifier">
+    Read what was allowed, what was checked and what was blocked. A missing or altered record shows.
+  </Card>
+</CardGrid>
+
+## Start building
+
+<CardGrid>
+  <LinkCard title="Quickstart" description="Gate one tool call and validate the record it writes." href="/docs/getting-started/quickstart/" />
+  <LinkCard title="Write a mandate" description="The MANDATE.md format: tiers, grants, critical arguments." href="/docs/develop/write-a-mandate/" />
+  <LinkCard title="Add a gate to an agent" description="Where the check goes in your framework." href="/docs/develop/add-a-gate/" />
+  <LinkCard title="Python SDK" description="mactp: mandates, gate, Verifier and records." href="/docs/sdk/" />
+</CardGrid>
+
+## Learn more
+
+<CardGrid>
+  <LinkCard title="Architecture" description="Principal, Accountable, Responsible, Verifier and the gate." href="/docs/learn/architecture/" />
+  <LinkCard title="Records" description="What a MAP record holds and how the hash chain works." href="/docs/learn/records/" />
+  <LinkCard title="Proposals" description="How the protocol changes, and what is under review." href="/proposals/" />
+  <LinkCard title="Contributing" description="Implement, review or propose." href="/community/contributing/" />
+</CardGrid>
+
+:::caution[Status]
+MAP is a 0.x draft. Records may change in breaking ways before 1.0, which waits for two independent implementations.
+:::

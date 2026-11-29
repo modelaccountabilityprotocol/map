@@ -1,0 +1,19 @@
+{
+  "name": "modelaccountabilityprotocol-site",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "description": "modelaccountabilityprotocol.io: docs and specification for the Model Accountability Protocol (MAP).",
+  "scripts": {
+    "sync": "node scripts/sync-spec.mjs",
+    "dev": "npm run sync && astro dev",
+    "build": "npm run sync && astro build",
+    "preview": "astro preview"
+  },
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "@astrojs/starlight": "^0.43.2",
+    "astro": "^7.4.13",
+    "sharp": "^0.34.0"
+  }
+}

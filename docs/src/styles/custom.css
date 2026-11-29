@@ -1,0 +1,11 @@
+/* Shares its accent with openaccountability.ai. */
+:root {
+  --sl-color-accent-low: #10302a;
+  --sl-color-accent: #2f9a78;
+  --sl-color-accent-high: #bfe8d9;
+}
+:root[data-theme='light'] {
+  --sl-color-accent-low: #d6ede4;
+  --sl-color-accent: #0b6b4f;
+  --sl-color-accent-high: #08402f;
+}
