@@ -1,4 +1,4 @@
-"""The worked samples under samples/ must stay internally consistent."""
+"""The MP-0001 worked samples (proposals/mp-0001/samples/) must stay internally consistent."""
 import sys
 from pathlib import Path
 
@@ -6,12 +6,12 @@ import pytest
 
 pytest.importorskip("cryptography")
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tools"))
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
 
 import build_samples  # noqa: E402
 
-FOLDERS = sorted(p for p in (ROOT / "samples").iterdir() if p.is_dir())
+FOLDERS = sorted(p for p in (HERE / "samples").iterdir() if p.is_dir())
 
 
 @pytest.mark.parametrize("folder", FOLDERS, ids=lambda p: p.name)

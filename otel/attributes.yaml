@@ -1,34 +1,274 @@
-# MAP OpenTelemetry attribute registry (draft, experimental).
-# Shaped like an OTel semantic-conventions registry group so it can be lifted
-# into a weaver-managed registry later.
-groups:
-  - id: registry.map
-    type: attribute_group
-    display_name: Model Accountability Protocol attributes
-    brief: MAP-only measurements of how well a model output is supported by its sources.
+# MAP OpenTelemetry attribute registry (draft).
+# Namespace act_ai.* (Accountable AI), decided Dec 1, 2026; replaces map.*.
+# Written in the OTel semantic-conventions registry format (file_format: definition/2,
+# as used by open-telemetry/semantic-conventions-genai) so it can be checked with
+# `weaver registry check` and lifted into a weaver-managed registry later.
+# Reuse, don't redefine: model identity, response id, tool call id, conversation id and
+# agent identity come from the gen_ai.* registry (see attributes.md, "Reused OTel attributes").
+file_format: definition/2
+attributes:
+  # ---------- record ----------
+  - key: act_ai.map.version
+    type: string
+    stability: development
+    brief: map_version of the MAP record the span refers to.
+    examples: ["0.1"]
+  - key: act_ai.record.id
+    type: string
+    stability: development
+    brief: record_id of the MAP record (ULID).
+    examples: ["01JB8XQF3K7R9N2VYD4M5TZC8W"]
+  - key: act_ai.record.uri
+    type: string
+    stability: development
+    brief: An absolute URI where the MAP record can be retrieved, if it is published.
+    examples: ["https://records.example.com/map/01JB8XQF3K7R9N2VYD4M5TZC8W"]
+  - key: act_ai.record.digest
+    type: string
+    stability: development
+    brief: SHA-256 digest of the JCS form of the MAP record, prefixed with the algorithm.
+    examples: ["sha256:5512c4f9474e7ba04437d1fc45b216b4420539ed14b741213e99e3edfc823308"]
+  - key: act_ai.model.mpid
+    type: string
+    stability: development
+    brief: Model Provenance ID of the model that produced the output or proposed the action. Reserved; unset until MPID exists.
+    note: >
+      The provider's model string is gen_ai.response.model (or gen_ai.request.model); do not repeat it here.
+
+  # ---------- content: how the output is supported by its sources ----------
+  - key: act_ai.attribution.method
+    type: string
+    stability: development
+    brief: The attribution method that produced the evidence edges (SPEC §5.2).
+    examples: ["proportional-entailment/v0", "segment-entailment/v0", "citation/v0"]
+  - key: act_ai.aggregation.method
+    type: string
+    stability: development
+    brief: The method that rolled edges up into the record metrics (SPEC §5.3).
+    examples: ["segment-mean/v0"]
+  - key: act_ai.segmentation.method
+    type: string
+    stability: development
+    brief: How the output was cut into segments (record field segmentation.method).
+    examples: ["response", "paragraph", "sentence", "citation-scope", "custom"]
+  - key: act_ai.scorer.name
+    type: string
+    stability: development
+    brief: Name of the scorer that produced the record.
+    examples: ["map-baseline"]
+  - key: act_ai.scorer.version
+    type: string
+    stability: development
+    brief: Version of the scorer that produced the record.
+    examples: ["0.1.0"]
+  - key: act_ai.support
+    type: double
+    stability: development
+    brief: Record metric support, in [0, 1].
+    examples: [0.82]
+  - key: act_ai.unsupported_fraction
+    type: double
+    stability: development
+    brief: Record metric unsupported_fraction, in [0, 1].
+    examples: [0.1]
+  - key: act_ai.contested_fraction
+    type: double
+    stability: development
+    brief: Record metric contested_fraction, in [0, 1].
+    examples: [0.0]
+  - key: act_ai.segment.count
+    type: int
+    stability: development
+    brief: Record metric segment_count, the number of scored segments.
+    examples: [9]
+  - key: act_ai.source.count
+    type: int
+    stability: development
+    brief: Record metric source_count, the number of sources.
+    examples: [4]
+  - key: act_ai.claim.count
+    type: int
+    stability: development
+    brief: Record metric claim_count. Set only when the record has claims.
+    examples: [12]
+  - key: act_ai.claim.unsupported.count
+    type: int
+    stability: development
+    brief: Claims below the support threshold and not contested. Set only when the record has claims.
+    examples: [1]
+  - key: act_ai.claim.contested.count
+    type: int
+    stability: development
+    brief: Contested claims. Set only when the record has claims.
+    examples: [0]
+
+  # ---------- action: who authorized it ----------
+  - key: act_ai.mandate.ref
+    type: string
+    stability: development
+    brief: Content hash of the signed mandate the action ran under (the record's mandate_ref).
+    note: >
+      The mandate names the principal. Principal identity is not put on spans.
+    examples: ["sha256:825a7bf7a7e08b4198f6f3fdcbddce965af53c3ffb8c27b692c38593d57a0ec3"]
+  - key: act_ai.mandate.authenticated
+    type: boolean
+    stability: development
+    brief: Whether the mandate's signature verified when the action was decided.
+  - key: act_ai.action.tier
+    type:
+      members:
+        - id: read_only
+          value: read_only
+          brief: Changes nothing.
+          stability: development
+        - id: reversible
+          value: reversible
+          brief: Stays in the principal's own space; the principal alone can undo it unnoticed.
+          stability: development
+        - id: consequential
+          value: consequential
+          brief: Reaches another party or system (a recipient, a payee, a web host), so undoing it needs them.
+          stability: development
+        - id: irreversible
+          value: irreversible
+          brief: Cannot be undone by anyone.
+          stability: development
+    stability: development
+    brief: Risk tier of the action under the standing mandate.
+    note: >
+      Tools the mandate does not list are treated as consequential (fail closed).
+  - key: act_ai.gate.decision
+    type:
+      members:
+        - id: allow
+          value: allow
+          brief: The action may run.
+          stability: development
+        - id: block
+          value: block
+          brief: The action must not run.
+          stability: development
+        - id: ask
+          value: ask
+          brief: The principal decides. Raised at any depth and goes straight to the principal; no agent in between may resolve it.
+          stability: development
+        - id: escalate
+          value: escalate
+          brief: Handed to the calling agent, whose mandate may allow or block it; otherwise passed up the chain, and the principal decides if it reaches the top unresolved.
+          stability: development
+    stability: development
+    brief: The deterministic gate's decision on the action.
+  - key: act_ai.gate.rule
+    type: string
+    stability: development
+    brief: The gate rule that decided. Free string until rule names are settled.
+    examples: ["OK", "G1", "G4", "ASK"]
+  - key: act_ai.gate.resolution
+    type:
+      members:
+        - id: allow
+          value: allow
+          brief: The ask or escalation was resolved as allow.
+          stability: development
+        - id: block
+          value: block
+          brief: The ask or escalation was resolved as block.
+          stability: development
+    stability: development
+    brief: How an ask or escalate was resolved. Set by whoever resolves it.
+  - key: act_ai.gate.resolved_by
+    type:
+      members:
+        - id: agent
+          value: agent
+          brief: A calling agent resolved it under its own mandate.
+          stability: development
+        - id: principal
+          value: principal
+          brief: The principal resolved it.
+          stability: development
+    stability: development
+    brief: Who resolved an ask or escalate.
+    note: >
+      The reference to the resolving record or the principal's approval stays in the signed MAP record.
+  - key: act_ai.verifier.verdict
+    type:
+      members:
+        - id: authorized
+          value: authorized
+          brief: The mandate and the request authorize the action.
+          stability: development
+        - id: prohibited
+          value: prohibited
+          brief: The mandate prohibits the action.
+          stability: development
+        - id: not_covered
+          value: not_covered
+          brief: The mandate is silent on the action.
+          stability: development
+        - id: abstain
+          value: abstain
+          brief: The Verifier cannot judge.
+          stability: development
+    stability: development
+    brief: The Verifier's verdict on the action.
+  - key: act_ai.verifier.model
+    type: string
+    stability: development
+    brief: The provider's model string of the Verifier.
+    examples: ["claude-haiku-5-5"]
+  - key: act_ai.verifier.mpid
+    type: string
+    stability: development
+    brief: Model Provenance ID of the Verifier. Reserved; unset until MPID exists.
+  - key: act_ai.chain.confidence
+    type: double
+    stability: development
+    brief: Accountability Chain confidence of the action, in [0, 1]; 0 when any hard zero applies.
+    examples: [0.0, 0.9]
+
+events:
+  - name: act_ai.record
+    stability: development
+    requirement_level: opt_in
+    brief: >
+      The full MAP record, or its redacted form, as the event body. Opt-in and off by default,
+      like gen_ai.client.inference.operation.details.
     attributes:
-      - { id: map.version, type: string, stability: experimental, brief: "map_version of the record.", examples: ["0.1"] }
-      - { id: map.record.id, type: string, stability: experimental, brief: "record_id (ULID).", examples: ["01JB8XQF3K7R9N2VYD4M5TZC8W"] }
-      - { id: map.record.uri, type: string, stability: experimental, brief: "Resolvable URI of the record." }
-      - { id: map.record.digest, type: string, stability: experimental, brief: "sha256 JCS digest of the record." }
-      - id: map.granularity
-        type: { members: [ { id: response, value: response, stability: experimental }, { id: sentence, value: sentence, stability: experimental } ] }
-        stability: experimental
-        brief: Scoring granularity.
-      - { id: map.allocation_method, type: string, stability: experimental, brief: "Allocation method id.", examples: ["proportional-entailment/v0"] }
-      - { id: map.scorer.name, type: string, stability: experimental, brief: "Scorer name.", examples: ["map-baseline"] }
-      - { id: map.scorer.version, type: string, stability: experimental, brief: "Scorer version." }
-      - { id: map.model.id, type: string, stability: experimental, brief: "Provider model string (model.id)." }
-      - { id: map.model.mpid, type: string, stability: experimental, brief: "Reserved for MPID; unset in v0.1." }
-      - { id: map.support, type: double, stability: experimental, brief: "rollup.support in [0,1]." }
-      - { id: map.unsupported_fraction, type: double, stability: experimental, brief: "rollup.unsupported_fraction in [0,1]." }
-      - { id: map.contested_fraction, type: double, stability: experimental, brief: "rollup.contested_fraction in [0,1]." }
-      - { id: map.claim.count, type: int, stability: experimental, brief: "Number of claims." }
-      - { id: map.source.count, type: int, stability: experimental, brief: "Number of sources." }
-      - { id: map.claim.unsupported.count, type: int, stability: experimental, brief: "Claims below tau_support and not contested." }
-      - { id: map.claim.contested.count, type: int, stability: experimental, brief: "Contested claims." }
-  - id: event.map.record
-    type: event
-    name: map.record
-    stability: experimental
-    brief: Full (or redacted) MAP record as the event body. Opt-in; off by default.
+      - ref: act_ai.record.id
+        requirement_level: required
+      - ref: act_ai.map.version
+        requirement_level: required
+      - ref: act_ai.record.digest
+        requirement_level: recommended
+  - name: act_ai.gate.decision
+    stability: development
+    requirement_level: recommended
+    brief: >
+      Emitted on the parent span when an action is blocked, asked or escalated, so the decision
+      is visible even when the action's own span never starts.
+    attributes:
+      - ref: act_ai.record.id
+        requirement_level: required
+      - ref: act_ai.gate.decision
+        requirement_level: required
+      - ref: act_ai.gate.rule
+        requirement_level: recommended
+      - ref: act_ai.action.tier
+        requirement_level: recommended
+      - ref: act_ai.mandate.ref
+        requirement_level: recommended
+  - name: act_ai.gate.resolved
+    stability: development
+    requirement_level: recommended
+    brief: >
+      Emitted by whoever resolves an ask or escalate (a calling agent or the principal's interface),
+      linked to the escalated action by its record id.
+    attributes:
+      - ref: act_ai.record.id
+        requirement_level: required
+        note: The record id of the escalated action.
+      - ref: act_ai.gate.resolution
+        requirement_level: required
+      - ref: act_ai.gate.resolved_by
+        requirement_level: required

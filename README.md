@@ -1,14 +1,16 @@
 # map-spec
 
-The **Model Accountability Protocol (MAP)** record and event formats, schemas, test fixtures, reference validator, and the SPUR (Content Telemetry) view.
+The **Model Accountability Protocol (MAP)** record and event formats, schemas, test fixtures and reference validator.
 
-A MAP record scores a model's answer against the content it was grounded on. It works at the level you have: per citation, per segment (response, paragraph or sentence) or per extracted claim. Claims are optional. At any level it records which retrieved chunks **support**, **qualify**, **refute** or only **mention** that part of the answer, how strongly, and what share of the grounding each source is owed. One run gives you a grounding/hallucination check, and the same record can drive publisher attribution and settlement.
+MAP is the receipt for what an AI agent does. A MAP record describes one step: a model's output, and for an action, the mandate it ran under and how it was authorized (action records are in proposal MP-0001; v0.1 covers content). For a generated answer to a prompt, the record carries the content evidence: which of the sources in the model's context **support**, **qualify**, **refute** or only **mention** each part of the answer and its citations, at the level you have (per citation, per segment, or per extracted claim; claims are optional).
 
 - **Spec:** [SPEC.md](SPEC.md). Normative and short.
 - **Schemas:** [`schemas/0.1/`](schemas/0.1): record, event, inline `map_claim_ref` annotation, and binding schemas.
-- **Fixtures:** [`fixtures/0.1/`](fixtures/0.1): golden records and an event stream, invalid cases each tagged with the error they must raise, and the golden SPUR view.
+- **Fixtures:** [`fixtures/0.1/`](fixtures/0.1): golden records and an event stream, invalid cases each tagged with the error they must raise, and the expected Content Telemetry export.
 - **Validator:** `map-validate` (Python, in this repo).
-- **Bindings:** [Content Telemetry 1.0 schema mapping](bindings/content-telemetry/README.md), with the `map-spur` tool; [OpenTelemetry attributes](otel/attributes.md).
+- **OpenTelemetry:** [`act_ai.*` attributes](otel/attributes.md) for putting a record summary on spans.
+- **Export:** MAP records and events can be exported in a form compatible with Content Telemetry 1.0 ([mapping](bindings/content-telemetry/README.md)).
+- **Proposals:** [`proposals/`](proposals/): drafts not yet in the spec (MP-0001, one record for content and actions).
 
 > **Status: v0.1 draft.** 0.x versions may break. Version 1.0 waits for two independent implementations.
 
@@ -46,7 +48,6 @@ MAP events cover the content lifecycle (`content_retrieved`, `content_ingested`,
 | Stances | All five in the schema; the baseline emits supports/refutes/insufficient. | `qualifies`/`mentions` from better scorers. |
 | Allocation | `proportional-entailment/v0` only. | `shapley-proportional/v1`, neutral method registry. |
 | Usage | Optional `usage` on edges (quote, paraphrase, translation, reference, rebuttal). | Measured by better scorers. |
-| Content Telemetry | Binding plus `map-spur`: lifecycle events project 1:1, records travel in `data.evidence`. | SDK hooks emit MAP events; the view runs inline. |
 
 ## Validate
 
@@ -58,31 +59,39 @@ map-validate session.jsonl               # an event stream
 map-validate digest record.json          # digest for a record reference
 ```
 
-## SPUR view
-
-```bash
-map-spur view --events session.jsonl --records record.json \
-  --agent-id agent.example.com --record-base-url https://records.example.com/r/ --out spur/
-```
-
-Writes a Content Telemetry 1.0 session document, the records as served (redacted where CT privacy requires it), and a findings report: citations MAP does not support, support that was never cited, contested sources. Measurements are never turned into CT claims. See the [mapping](bindings/content-telemetry/README.md).
-
 ## Develop
 
 ```bash
 pip install -e '.[dev]'
 python tools/build_fixtures.py           # regenerate fixtures from the scenarios
-CT_REPO=../telemetry pytest              # CT_REPO: a SPUR-Coalition/telemetry checkout, for CT conformance tests
+pytest                                   # set CT_REPO to a Content Telemetry checkout to run the export conformance tests
 ```
 
 Fixtures are generated from real text, so every hash, offset and rollup is computed. To add a case, add a scenario or a mutation to `tools/build_fixtures.py`. Don't hand-edit the JSON.
+
+## Checking the OpenTelemetry attributes
+
+`otel/attributes.yaml` is written in the OpenTelemetry semantic-conventions registry format (`file_format: definition/2`, the same as `open-telemetry/semantic-conventions-genai`), with `otel/manifest.yaml` beside it. Check it with [weaver](https://github.com/open-telemetry/weaver) v0.28.0 or later, from this folder:
+
+```sh
+weaver registry check -r ./otel --v2
+```
+
+Without a local weaver, use the container image:
+
+```sh
+docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/workspace" -w /workspace -e HOME=/tmp \
+  otel/weaver:v0.28.0 registry check -r ./otel --v2
+```
+
+The OTel project's shared naming policies (`--policy` with `opentelemetry-weaver-packages`) are written for OTel's own namespaces and may flag `act_ai.*`; run them separately if you want that report.
 
 ## Repository family
 
 | Repo | Role |
 |---|---|
 | `map-spec` (this) | Format, schemas, fixtures, validator |
-| `map-python` | SDK: builder, pluggable scorers, rollups, OTel emitter |
+| `python-sdk` (package `mactp`) | SDK: mandate, gate, Verifier, records, framework adapters; OTel emitter planned |
 | `map-integrations` | LangChain/LangGraph, LlamaIndex, MCP server |
 
 ## License

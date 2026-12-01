@@ -1,0 +1,8 @@
+# Weaver registry manifest for the MAP (act_ai.*) OpenTelemetry attributes.
+# Format per open-telemetry/weaver (crates/weaver_semconv/src/v2/manifest.rs, checked Dec 1, 2026).
+# No dependencies: the act_ai.* definitions do not reference gen_ai.* attributes by ref.
+file_format: definition_manifest/2.0
+description: >
+  OpenTelemetry attributes and events for MAP records (namespace act_ai.*, Accountable AI).
+schema_url: https://modelaccountabilityprotocol.io/schemas/otel/0.1.0
+stability: development

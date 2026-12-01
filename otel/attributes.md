@@ -1,41 +1,111 @@
 # OpenTelemetry attributes (draft)
 
-MAP attributes carry **MAP measurements**: support, unsupported and contested fractions, contribution, and the record reference. MAP lifecycle events (SPEC §11.2) are not given OTel attributes in v0.1. Their content-identity fields overlap with the Content Telemetry OpenTelemetry proposal (`proposal/opentelemetry-semantic-conventions`, status *discussing*), and MAP prefers to co-design those with that registry rather than ship a parallel set.
+MAP attributes put a searchable summary of a MAP record on OpenTelemetry spans: how well an output is supported by its sources, and who authorized an action. The signed record stays the receipt. Spans are sampled, batched and can be dropped, so nothing can be gated on telemetry alone.
 
-Machine-readable form: [`attributes.yaml`](attributes.yaml). All attributes are **experimental**.
+Machine-readable form: [`attributes.yaml`](attributes.yaml), in the OTel semantic-conventions registry format (`file_format: definition/2`). All attributes are **development** stability.
 
-## Span attributes
+## Namespace
 
-Set these on the span that produced the scored output (e.g. the `gen_ai` inference span), or on a child `map.score` span.
+Attributes use the `act_ai.*` namespace (**Accountable AI**). It covers MAP and the identifiers and mandates around it, so attributes are named by concept, not by protocol. `act_ai.map.version` is the only key that names a protocol. `act` here does not refer to any AI law.
+
+OTel naming guidance recommends a reverse-domain prefix for names used outside one company. If OpenTelemetry or Content Telemetry maintainers ask for one, `act_ai.*` becomes `ai.openaccountability.*`, a mechanical rename.
+
+## Reused OTel attributes
+
+MAP does not redefine what the GenAI semantic conventions already carry ([`semantic-conventions-genai`](https://github.com/open-telemetry/semantic-conventions-genai), checked Nov 25, 2026; all development stability). Use these on the same spans:
+
+| Need | OTel attribute |
+|---|---|
+| Model identity | `gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.response.model` (and `openai.response.system_fingerprint` where available) |
+| The scored output | `gen_ai.response.id`, plus span parentage |
+| Session | `gen_ai.conversation.id` |
+| Agent identity | `gen_ai.agent.id`, `gen_ai.agent.name`, `gen_ai.agent.version` |
+| The tool call an action record describes | `gen_ai.tool.name`, `gen_ai.tool.call.id` (join key between spans and MAP records) |
+| Handoff | `gen_ai.transfer.mode`, `gen_ai.transfer.target.name` |
+| Content stored elsewhere | `gen_ai.input.messages_ref`, `gen_ai.output.messages_ref`, `gen_ai.system_instructions_ref` |
+| Sources | `gen_ai.data_source.id`, `gen_ai.retrieval.documents`, `mcp.resource.uri` |
+| Cross-hop correlation | `mcp.session.id`, `a2a.task.id`, W3C Trace Context |
+
+## Record attributes
+
+Set on any span that a MAP record describes.
 
 | Attribute | Type | Description |
 |---|---|---|
-| `map.version` | string | `map_version` of the record, e.g. `0.1`. |
-| `map.record.id` | string | `record_id` (ULID). |
-| `map.record.uri` | string | Resolvable URI of the record, if published. |
-| `map.record.digest` | string | `sha256:…` JCS digest (the `record.digest` of measurement events). |
-| `map.granularity` | string | `response` \| `sentence`. |
-| `map.allocation_method` | string | e.g. `proportional-entailment/v0`. |
-| `map.scorer.name` | string | e.g. `map-baseline`. |
-| `map.scorer.version` | string | Scorer version. |
-| `map.model.id` | string | Provider model string (`model.id`). |
-| `map.model.mpid` | string | Reserved; unset in v0.1. |
-| `map.support` | double | `rollup.support`. |
-| `map.unsupported_fraction` | double | `rollup.unsupported_fraction`. |
-| `map.contested_fraction` | double | `rollup.contested_fraction`. |
-| `map.claim.count` | int | `rollup.claim_count`. |
-| `map.source.count` | int | `rollup.source_count`. |
-| `map.claim.unsupported.count` | int | Claims below τ_support and not contested. |
-| `map.claim.contested.count` | int | Contested claims. |
+| `act_ai.map.version` | string | `map_version` of the record, e.g. `0.1`. |
+| `act_ai.record.id` | string | `record_id` (ULID). |
+| `act_ai.record.uri` | string | Absolute URI of the record, if published. |
+| `act_ai.record.digest` | string | `sha256:…` digest of the record's JCS form (the `record.digest` of measurement events). |
+| `act_ai.model.mpid` | string | Reserved; unset until MPID exists. The provider model string is `gen_ai.response.model`. |
 
-## Event: `map.record`
+## Content attributes
 
-Opt-in. Carries the full record (or the redacted form) as the event body. It inherits the content-capture posture of `gen_ai.client.inference.operation.details`: off by default. Emit the redacted form to any collector not entitled to the text (SPEC §7). Under the Content Telemetry binding, a record paired with a `minimal` or `intent` turn MUST be redacted.
+Set on the span that produced the scored output (e.g. the `gen_ai` inference span), or on a child `act_ai.score` span.
+
+| Attribute | Type | Description |
+|---|---|---|
+| `act_ai.attribution.method` | string | `attribution.method`, e.g. `segment-entailment/v0`. |
+| `act_ai.aggregation.method` | string | `aggregation.method`, e.g. `segment-mean/v0`. |
+| `act_ai.segmentation.method` | string | `segmentation.method`: `response`, `paragraph`, `sentence`, `citation-scope` or `custom`. |
+| `act_ai.scorer.name` | string | e.g. `map-baseline`. |
+| `act_ai.scorer.version` | string | Scorer version. |
+| `act_ai.support` | double | Metric `support`. |
+| `act_ai.unsupported_fraction` | double | Metric `unsupported_fraction`. |
+| `act_ai.contested_fraction` | double | Metric `contested_fraction`. |
+| `act_ai.segment.count` | int | Metric `segment_count`. |
+| `act_ai.source.count` | int | Metric `source_count`. |
+| `act_ai.claim.count` | int | Metric `claim_count`; only when the record has claims. |
+| `act_ai.claim.unsupported.count` | int | Claims below τ_support and not contested; only with claims. |
+| `act_ai.claim.contested.count` | int | Contested claims; only with claims. |
+
+## Action attributes
+
+Set on the action's own span: `execute_tool` for a tool call, `invoke_agent` for a delegation. Argument values, authority edges, reasons and hard zeros stay in the signed record only.
+
+| Attribute | Type | Description |
+|---|---|---|
+| `act_ai.mandate.ref` | string | `mandate_ref`: content hash of the signed mandate. The mandate names the principal; principal identity is never put on spans. |
+| `act_ai.mandate.authenticated` | boolean | Whether the mandate's signature verified. |
+| `act_ai.action.tier` | enum | `read_only` \| `reversible` \| `consequential` \| `irreversible` (below). |
+| `act_ai.gate.decision` | enum | `allow` \| `block` \| `ask` \| `escalate` (below). |
+| `act_ai.gate.rule` | string | The gate rule that decided, e.g. `G4`. Free string until rule names settle. |
+| `act_ai.gate.resolution` | enum | `allow` \| `block`: how an `ask` or `escalate` was resolved. |
+| `act_ai.gate.resolved_by` | enum | `agent` \| `principal`: who resolved it. |
+| `act_ai.verifier.verdict` | enum | `authorized` \| `prohibited` \| `not_covered` \| `abstain`. |
+| `act_ai.verifier.model` | string | The Verifier's provider model string. |
+| `act_ai.verifier.mpid` | string | Reserved; unset until MPID exists. |
+| `act_ai.chain.confidence` | double | Accountability Chain confidence, 0 when any hard zero applies. |
+
+**Tiers** are defined by what it takes to undo the action. `read_only` changes nothing. `reversible` stays in the principal's own space, and the principal alone can undo it unnoticed. `consequential` reaches another party or system (a recipient, a payee, a web host), so undoing it needs them. `irreversible` cannot be undone by anyone. Tools the mandate does not list are `consequential` (fail closed).
+
+**Gate decisions.** `escalate` works like an exception: any calling agent whose mandate can decide the action resolves it; otherwise it passes up the chain, and the principal decides if it reaches the top unresolved. `ask` can be raised at any depth and goes straight to the principal; no agent in between may resolve it. Every `ask` and `escalate` records its `act_ai.gate.resolution` and `act_ai.gate.resolved_by`.
+
+## Events
+
+| Event | When | Attributes |
+|---|---|---|
+| `act_ai.record` | Opt-in, off by default (the same posture as `gen_ai.client.inference.operation.details`). Body: the full record, or its redacted form for any collector not entitled to the text (SPEC §7). Under the Content Telemetry binding, a record paired with a `minimal` or `intent` turn MUST be redacted. | `act_ai.record.id`, `act_ai.map.version`, `act_ai.record.digest` |
+| `act_ai.gate.decision` | On the parent span, whenever an action is blocked, asked or escalated, so the decision is visible even if the action's own span never starts. | `act_ai.record.id`, `act_ai.gate.decision`, `act_ai.gate.rule`, `act_ai.action.tier`, `act_ai.mandate.ref` |
+| `act_ai.gate.resolved` | Emitted by whoever resolves an `ask` or `escalate`. | `act_ai.record.id` (of the escalated action), `act_ai.gate.resolution`, `act_ai.gate.resolved_by` |
+
+MAP lifecycle events (SPEC §11.2) get no OTel attributes in this draft. Their content-identity fields overlap with the Content Telemetry OpenTelemetry proposal, and MAP prefers to co-design those with that registry.
 
 ## Propagation
 
-Carry a reference, never a payload. Use W3C Baggage member `map-ref={record_id}`. Do not use `tracestate`, which is too small.
+Carry a reference, never a payload. Use W3C Baggage member `act_ai.record_id={record_id}`. Do not use `tracestate`, which is too small.
 
-## Naming note
+## Changes from the earlier `map.*` draft
 
-`map.*` is an unprefixed namespace. OTel naming guidance recommends a reverse-domain prefix for non-semconv attributes, to avoid future clashes. Moving to `io.modelaccountabilityprotocol.map.*` is a mechanical rename if the OTel or CT maintainers ask for it.
+| Was | Now |
+|---|---|
+| `map.version` | `act_ai.map.version` |
+| `map.record.id` / `.uri` / `.digest` | `act_ai.record.id` / `.uri` / `.digest` |
+| `map.model.mpid` | `act_ai.model.mpid` |
+| `map.model.id` | removed: use `gen_ai.response.model` |
+| `map.granularity`, `map.allocation_method` | `act_ai.segmentation.method`, `act_ai.attribution.method`, `act_ai.aggregation.method` |
+| `map.support`, `map.unsupported_fraction`, `map.contested_fraction` | `act_ai.support`, `act_ai.unsupported_fraction`, `act_ai.contested_fraction` |
+| `map.claim.*`, `map.source.count` | `act_ai.claim.*`, `act_ai.source.count`; new `act_ai.segment.count` |
+| `map.scorer.name` / `.version` | `act_ai.scorer.name` / `.version` |
+| child span `map.score`, event `map.record` | `act_ai.score`, `act_ai.record` |
+| Baggage `map-ref` | `act_ai.record_id` |
+| (none) | action attributes and the `act_ai.gate.decision` and `act_ai.gate.resolved` events |

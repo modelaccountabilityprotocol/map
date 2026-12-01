@@ -9,3 +9,5 @@ dist/
 # Internal drafts built from non-public data are kept outside this repo. Ignored so a stray copy is never committed.
 drafts/
 .ct/
+# uv lockfile: CI installs with pip for now.
+uv.lock

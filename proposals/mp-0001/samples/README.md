@@ -85,7 +85,7 @@ Sample 05 shows why both numbers matter. One worker adds a sentence about helmet
 
 ## What the checker verifies
 
-`tools/build_samples.py` builds the samples and then checks the files on disk (768 checks, all passing as of November 17, 2026). `--check` runs the checks alone. It verifies that:
+`proposals/mp-0001/build_samples.py` builds the samples and then checks the files on disk (768 checks, all passing as of November 17, 2026). `--check` runs the checks alone. It verifies that:
 
 - every verification input resolves: its digest, each `input_ref`, each chunk as a slice of its source, and the output text;
 - every record digest, `step.prev`, `call_ref` and `record_ref` resolves to an earlier record with that digest;
@@ -123,7 +123,7 @@ Candidates to make optional: `excerpt_hash` on segments, and `content_hash` on d
 ## Rebuild
 
 ```
-python tools/build_samples.py
+python proposals/mp-0001/build_samples.py
 ```
 
 Needs the `cryptography` package. Hashes, digests, signatures, scores and graphs are computed, so edit the scenarios in the script, not the JSON.

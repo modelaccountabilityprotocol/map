@@ -6,6 +6,21 @@
 
 First draft of MAP-Core.
 
+**December 1, 2026 (OpenTelemetry attributes):**
+
+- Namespace `map.*` → `act_ai.*` (Accountable AI). Attributes are named by concept; `act_ai.map.version` is the only protocol-named key. Baggage `map-ref` → `act_ai.record_id`; event `map.record` → `act_ai.record`; child span `map.score` → `act_ai.score`.
+- `map.model.id` removed: use `gen_ai.response.model`. Other identity comes from the OTel GenAI conventions (`gen_ai.response.id`, `gen_ai.tool.call.id`, `gen_ai.conversation.id`, `gen_ai.agent.*`).
+- `map.granularity` and `map.allocation_method` replaced by `act_ai.segmentation.method`, `act_ai.attribution.method` and `act_ai.aggregation.method`; `act_ai.segment.count` added.
+- Action attributes added: `act_ai.mandate.ref`, `act_ai.mandate.authenticated`, `act_ai.action.tier` (`read_only | reversible | consequential | irreversible`), `act_ai.gate.decision` (`allow | block | ask | escalate`), `act_ai.gate.rule`, `act_ai.gate.resolution`, `act_ai.gate.resolved_by`, `act_ai.verifier.verdict` (`authorized | prohibited | not_covered | abstain`), `act_ai.verifier.model`, `act_ai.verifier.mpid`, `act_ai.chain.confidence`. Events `act_ai.gate.decision` and `act_ai.gate.resolved`.
+- `otel/attributes.yaml` now uses the OTel registry format (`file_format: definition/2`, `key:`, `stability: development`).
+- The record fields behind the action attributes (gate decision enum, verdict labels, resolution) arrive with MP-0001; records written before then carry the older labels.
+
+**December 1, 2026 (repository):**
+
+- The draft 0.2 one-record samples moved from `samples/` to `proposals/mp-0001/samples/`, with their builder and test. Proposals are not part of the released spec.
+- README: MAP described as the record of an agent's steps, with content evidence for generated answers and their citations. Content Telemetry is described as an export format; the SPUR view and publisher framing are no longer featured.
+- `uv.lock` is git-ignored; CI installs with pip.
+
 **November 16, 2026 (SPEC.md; schemas, validator and fixtures to follow except where noted):**
 
 - Base URL is `https://modelaccountabilityprotocol.io` (was `modelattributionprotocol.ai`); the protocol is the Model Accountability Protocol. Applied to SPEC.md, schema `$id`s, the CT evidence scheme, the validator, fixtures, OTel notes and package metadata. The CT id namespace changed with it, so derived CT UUIDs differ from earlier builds (spur-view fixtures regenerated).
@@ -27,5 +42,5 @@ First draft of MAP-Core.
 - Redacted form (SPEC §7) is a MAP feature; the CT privacy rule is the binding's (`MAP-CT-PRIVACY`, replacing `MAP-REDACTED-TEXT`).
 - Content Telemetry 1.0 binding and schema mapping (`bindings/content-telemetry/`), and the `map-spur` SPUR view tool, tested against CT's own conformance runner.
 - Inline `map_claim_ref` annotation.
-- OpenTelemetry `map.*` attributes (draft; to be coordinated with the CT OTel registry).
+- OpenTelemetry attributes (draft; to be coordinated with the CT OTel registry). Renamed from `map.*` to `act_ai.*` on December 1, 2026; see below.
 - `map-validate` CLI with stable error codes; validates `.jsonl` event streams (`MAP-REF-CONTENT`, event-level `MAP-ID-DUP`/`MAP-REF-DANGLING`, `MAP-BINDING`).

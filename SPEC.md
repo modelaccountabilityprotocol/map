@@ -344,7 +344,7 @@ A redacted record sets `redacted: true`. It omits `claims[].text`, `claims[].res
 
 ## 10. OpenTelemetry
 
-See [otel/attributes.md](otel/attributes.md). MAP attributes carry MAP measurements under the `map.*` prefix. `map.allocation_method` and `map.granularity` are replaced by `map.attribution.method`, `map.aggregation.method` and `map.segmentation.method`, and the rollup attributes now read the core metrics (§5.3).
+See [otel/attributes.md](otel/attributes.md) and the machine-readable [otel/attributes.yaml](otel/attributes.yaml). MAP attributes use the `act_ai.*` namespace (Accountable AI; it replaces the earlier `map.*` draft, Dec 1, 2026). They put a summary of a record on spans: the record reference, the core metrics (§5.3) and the attribution, aggregation and segmentation methods for content, and the mandate reference, tier, gate decision and its resolution, and Verifier verdict for actions. Model, response, tool-call, conversation and agent identity reuse the OpenTelemetry GenAI attributes (`gen_ai.*`) and are not redefined. Telemetry is sampled and can be dropped, so the record, not the span, is the receipt. Propagate a reference only: W3C Baggage `act_ai.record_id`.
 
 ## 11. Events
 
