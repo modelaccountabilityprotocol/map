@@ -39,6 +39,10 @@ def test_ct_evidence_digest_matches_record():
 
 def test_jcs_basics():
     assert jcs({"b": 1.0, "a": [True, None, 0.5, 1e-7]}) == '{"a":[true,null,0.5,1e-7],"b":1}'
+    # ECMAScript number layout (RFC 8785 §3.2.2.3), fixed Dec 2, 2026
+    for v, t in [(1e-5, "0.00001"), (1e-6, "0.000001"), (1e16, "10000000000000000"), (1e21, "1e+21"),
+                 (1e30, "1e+30"), (333333333.33333329, "333333333.3333333"), (2e-3, "0.002")]:
+        assert jcs(v) == t
 
 
 def test_cli_exit_codes(capsys):

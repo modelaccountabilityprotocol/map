@@ -114,6 +114,58 @@ attributes:
     type: boolean
     stability: development
     brief: Whether the mandate's signature verified when the action was decided.
+  - key: act_ai.mandate.auth_level
+    type: int
+    stability: development
+    brief: >
+      Signing level of the mandate: 0 unsigned, 1 an existing key, 2 an identity-based (keyless)
+      certificate, 3 an organization key.
+    note: >
+      The protocol sets no minimum level; a relying party may require one per action tier.
+    examples: [0, 1, 2]
+  - key: act_ai.mandate.granted_ref
+    type: string
+    stability: development
+    brief: On a delegating span, the content hash of the child mandate the step issued.
+    note: >
+      act_ai.mandate.ref is the mandate the delegating step ran under; act_ai.mandate.granted_ref is the
+      mandate it gave the delegate. The child may only narrow the parent.
+    examples: ["sha256:3f0c…"]
+  - key: act_ai.action.id
+    type: string
+    stability: development
+    brief: Id of the action within its record (the record's action.action_id).
+    note: >
+      Equal to gen_ai.tool.call.id when the provider gives one. Needed because a record can hold
+      several actions.
+    examples: ["call_9xYz", "a1"]
+  - key: act_ai.action.args_digest
+    type: string
+    stability: development
+    brief: SHA-256 of the authorized arguments (the record's args_hash), set by the enforcement point.
+    note: >
+      Lets a checker compare what ran with what was authorized without capturing argument values.
+    examples: ["sha256:91c2…"]
+  - key: act_ai.agent.role
+    type:
+      members:
+        - id: responsible
+          value: responsible
+          brief: Does the work (R).
+          stability: development
+        - id: accountable
+          value: accountable
+          brief: Plans and answers for the work; writes task mandates (A).
+          stability: development
+        - id: verifier
+          value: verifier
+          brief: Checks actions against the mandate and results against the request (V).
+          stability: development
+    stability: development
+    brief: The RAV role of the agent or model call the span describes.
+    note: >
+      Set on invoke_agent and inference spans so the Verifier's own inference span (and its
+      gen_ai.usage.* cost) can be found and checked against the Doer's provider.
   - key: act_ai.action.tier
     type:
       members:
@@ -217,6 +269,14 @@ attributes:
     stability: development
     brief: The provider's model string of the Verifier.
     examples: ["claude-haiku-5-5"]
+  - key: act_ai.verifier.provider.name
+    type: string
+    stability: development
+    brief: Provider of the Verifier model, with the values of gen_ai.provider.name.
+    note: >
+      With the Doer's gen_ai.provider.name on the same trace, shows whether the Verifier came from a
+      different provider (RAV rule 1). Model family becomes checkable once MPID exists.
+    examples: ["anthropic", "openai", "gcp.gemini"]
   - key: act_ai.verifier.mpid
     type: string
     stability: development
@@ -226,6 +286,13 @@ attributes:
     stability: development
     brief: Accountability Chain confidence of the action, in [0, 1]; 0 when any hard zero applies.
     examples: [0.0, 0.9]
+  - key: act_ai.chain.hard_zeros
+    type: string[]
+    stability: development
+    brief: The Accountability Chain links that are broken for this action, by name only.
+    note: >
+      Values: explain, justify, authenticate, record. Reasons stay in the signed record.
+    examples: [["authenticate"], ["justify", "authenticate"]]
 
 events:
   - name: act_ai.record
@@ -250,6 +317,8 @@ events:
     attributes:
       - ref: act_ai.record.id
         requirement_level: required
+      - ref: act_ai.action.id
+        requirement_level: required
       - ref: act_ai.gate.decision
         requirement_level: required
       - ref: act_ai.gate.rule
@@ -268,7 +337,38 @@ events:
       - ref: act_ai.record.id
         requirement_level: required
         note: The record id of the escalated action.
+      - ref: act_ai.action.id
+        requirement_level: required
+        note: The id of the escalated action within that record.
       - ref: act_ai.gate.resolution
         requirement_level: required
       - ref: act_ai.gate.resolved_by
         requirement_level: required
+
+metrics:
+  - name: act_ai.gate.decisions
+    brief: Engine decisions on proposed actions, counted whether or not their spans are sampled.
+    note: >
+      Spans can be dropped; counts can't hide an action.
+    unit: "{action}"
+    instrument: counter
+    requirement_level: recommended
+    stability: development
+    attributes:
+      - ref: act_ai.gate.decision
+        requirement_level: required
+      - ref: act_ai.action.tier
+        requirement_level: recommended
+      - ref: act_ai.gate.rule
+        requirement_level: recommended
+  - name: act_ai.verifier.verdicts
+    brief: Verifier verdicts on proposed actions.
+    unit: "{action}"
+    instrument: counter
+    requirement_level: recommended
+    stability: development
+    attributes:
+      - ref: act_ai.verifier.verdict
+        requirement_level: required
+      - ref: act_ai.action.tier
+        requirement_level: recommended

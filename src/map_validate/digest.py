@@ -17,6 +17,11 @@ def sha256_text(text: str) -> str:
 
 
 def _num(x: float | int) -> str:
+    """ECMAScript Number::toString layout (RFC 8785 §3.2.2.3): plain decimal from 1e-6 to 1e21.
+
+    Fixed Dec 2, 2026: the earlier version used Python's repr thresholds (1e-05, 1e+16), which differ.
+    Kept in step with ``mactp.shared.jcs``.
+    """
     if isinstance(x, bool):
         raise TypeError
     if isinstance(x, int):
@@ -25,14 +30,24 @@ def _num(x: float | int) -> str:
         raise ValueError("JCS forbids NaN/Infinity")
     if x == 0:
         return "0"
-    if x.is_integer() and abs(x) < 1e21:
-        return str(int(x))
-    s = repr(x)
-    if "e" in s:  # ES6 style: 1e-7, 1.5e+21
-        mant, exp = s.split("e")
-        sign = "-" if exp.startswith("-") else "+"
-        s = f"{mant}e{sign}{int(exp.lstrip('+-'))}"
-    return s
+    sign = "-" if x < 0 else ""
+    mant, _, exp = repr(abs(x)).partition("e")
+    int_part, _, frac = mant.partition(".")
+    alld = int_part + frac
+    digits = alld.lstrip("0")
+    n = len(int_part) + (int(exp) if exp else 0) - (len(alld) - len(digits))
+    digits = digits.rstrip("0") or "0"
+    k = len(digits)
+    if k <= n <= 21:
+        s = digits + "0" * (n - k)
+    elif 0 < n <= 21:
+        s = digits[:n] + "." + digits[n:]
+    elif -6 < n <= 0:
+        s = "0." + "0" * (-n) + digits
+    else:
+        e = n - 1
+        s = digits[0] + ("." + digits[1:] if k > 1 else "") + "e" + ("+" if e > 0 else "-") + str(abs(e))
+    return sign + s
 
 
 def jcs(value: Any) -> str:

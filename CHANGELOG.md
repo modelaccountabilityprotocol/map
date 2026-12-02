@@ -6,6 +6,14 @@
 
 First draft of MAP-Core.
 
+**December 2, 2026 (OpenTelemetry review):**
+
+- Added `act_ai.action.id` (required on both gate events), `act_ai.action.args_digest`, `act_ai.agent.role` (`responsible | accountable | verifier`), `act_ai.verifier.provider.name`, `act_ai.chain.hard_zeros` (link names only), `act_ai.mandate.auth_level` (signing level 0–3) and `act_ai.mandate.granted_ref` (the child mandate on a delegating span).
+- Metrics `act_ai.gate.decisions` and `act_ai.verifier.verdicts` (counters). Verdicts and support are also emitted as `gen_ai.evaluation.result` events.
+- §10: `act_ai.record.id` and `act_ai.mandate.ref` are required on `execute_tool` and delegating `invoke_agent` spans when MAP is in force. Records carry `action.tool_call_id`, the join key with `gen_ai.tool.call.id`.
+- `map-validate`: JCS numbers now follow the ECMAScript layout RFC 8785 requires (plain decimal from 1e-6 to 1e21); the earlier code used Python's thresholds, so e.g. `1e-05` and `1e+16` were wrong. No fixture digest changes.
+- Reuse table extended (`gen_ai.main_agent.id`, `a2a.message.id`, `gen_ai.skill.name`, `gen_ai.memory.record.id`, `gen_ai.prompt.name` / `.version`, `gen_ai.tool.definitions_ref`, `error.type`); propagation note: Baggage reaches third parties, mandates travel in the delegation message.
+
 **December 1, 2026 (OpenTelemetry attributes):**
 
 - Namespace `map.*` → `act_ai.*` (Accountable AI). Attributes are named by concept; `act_ai.map.version` is the only protocol-named key. Baggage `map-ref` → `act_ai.record_id`; event `map.record` → `act_ai.record`; child span `map.score` → `act_ai.score`.

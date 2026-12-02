@@ -24,7 +24,13 @@ MAP does not redefine what the GenAI semantic conventions already carry ([`seman
 | Handoff | `gen_ai.transfer.mode`, `gen_ai.transfer.target.name` |
 | Content stored elsewhere | `gen_ai.input.messages_ref`, `gen_ai.output.messages_ref`, `gen_ai.system_instructions_ref` |
 | Sources | `gen_ai.data_source.id`, `gen_ai.retrieval.documents`, `mcp.resource.uri` |
-| Cross-hop correlation | `mcp.session.id`, `a2a.task.id`, W3C Trace Context |
+| Cross-hop correlation | `mcp.session.id`, `a2a.task.id`, `a2a.message.id`, W3C Trace Context |
+| Root agent of a run | `gen_ai.main_agent.id` |
+| What the model was offered and told | `gen_ai.tool.definitions_ref`, `gen_ai.prompt.name`, `gen_ai.prompt.version` |
+| Skills and memory used as sources | `gen_ai.skill.name`, `gen_ai.memory.record.id` |
+| How the action came out (MAP records the decision, not the result) | `error.type` and the span's duration |
+
+**Joining spans and records.** A MAP-Action record carries the provider's tool-call id as `action.tool_call_id`. Join `gen_ai.tool.call.id` on the `execute_tool` span with `action.tool_call_id` in the record; this works for spans that a framework creates itself, without a MAP adapter. `act_ai.record.id` (with `act_ai.action.id`) on the span is the second route. For delegations over A2A, the record also carries `a2a.task.id` and `a2a.message.id`.
 
 ## Record attributes
 
@@ -66,6 +72,11 @@ Set on the action's own span: `execute_tool` for a tool call, `invoke_agent` for
 |---|---|---|
 | `act_ai.mandate.ref` | string | `mandate_ref`: content hash of the signed mandate. The mandate names the principal; principal identity is never put on spans. |
 | `act_ai.mandate.authenticated` | boolean | Whether the mandate's signature verified. |
+| `act_ai.mandate.auth_level` | int | Signing level: 0 unsigned, 1 an existing key, 2 an identity-based (keyless) certificate, 3 an organization key. |
+| `act_ai.mandate.granted_ref` | string | On a delegating `invoke_agent` span: the child mandate the step issued. `act_ai.mandate.ref` is the mandate it ran under. |
+| `act_ai.action.id` | string | `action.action_id`: the action within its record. Equals `gen_ai.tool.call.id` when the provider gives one. |
+| `act_ai.action.args_digest` | string | `action.args_hash`: SHA-256 of the authorized arguments, set by the enforcement point, so a checker can compare what ran with what was authorized without capturing values. |
+| `act_ai.agent.role` | enum | `responsible` \| `accountable` \| `verifier`: the RAV role. Also on `invoke_agent` and inference spans, so the Verifier's own inference span (and its `gen_ai.usage.*`) can be found. |
 | `act_ai.action.tier` | enum | `read_only` \| `reversible` \| `consequential` \| `irreversible` (below). |
 | `act_ai.gate.decision` | enum | `allow` \| `block` \| `ask` \| `escalate` (below). |
 | `act_ai.gate.rule` | string | The gate rule that decided, e.g. `G4`. Free string until rule names settle. |
@@ -73,8 +84,12 @@ Set on the action's own span: `execute_tool` for a tool call, `invoke_agent` for
 | `act_ai.gate.resolved_by` | enum | `agent` \| `principal`: who resolved it. |
 | `act_ai.verifier.verdict` | enum | `authorized` \| `prohibited` \| `not_covered` \| `abstain`. |
 | `act_ai.verifier.model` | string | The Verifier's provider model string. |
+| `act_ai.verifier.provider.name` | string | The Verifier's provider, with `gen_ai.provider.name` values. Against the Doer's `gen_ai.provider.name`, shows whether RAV rule 1 (a Verifier from another provider) held. |
 | `act_ai.verifier.mpid` | string | Reserved; unset until MPID exists. |
 | `act_ai.chain.confidence` | double | Accountability Chain confidence, 0 when any hard zero applies. |
+| `act_ai.chain.hard_zeros` | string[] | The broken links by name only: `explain`, `justify`, `authenticate`, `record`. Reasons stay in the record. |
+
+**Required when MAP is in force.** MAP is in force for a run when a mandate applies to it, shown by `act_ai.mandate.ref` on the run's root span. Then `act_ai.record.id` and `act_ai.mandate.ref` are **required** on every `execute_tool` span and every delegating `invoke_agent` span. A tool span without them is an unaccountable action: the missing-padlock signal.
 
 **Tiers** are defined by what it takes to undo the action. `read_only` changes nothing. `reversible` stays in the principal's own space, and the principal alone can undo it unnoticed. `consequential` reaches another party or system (a recipient, a payee, a web host), so undoing it needs them. `irreversible` cannot be undone by anyone. Tools the mandate does not list are `consequential` (fail closed).
 
@@ -85,14 +100,26 @@ Set on the action's own span: `execute_tool` for a tool call, `invoke_agent` for
 | Event | When | Attributes |
 |---|---|---|
 | `act_ai.record` | Opt-in, off by default (the same posture as `gen_ai.client.inference.operation.details`). Body: the full record, or its redacted form for any collector not entitled to the text (SPEC §7). Under the Content Telemetry binding, a record paired with a `minimal` or `intent` turn MUST be redacted. | `act_ai.record.id`, `act_ai.map.version`, `act_ai.record.digest` |
-| `act_ai.gate.decision` | On the parent span, whenever an action is blocked, asked or escalated, so the decision is visible even if the action's own span never starts. | `act_ai.record.id`, `act_ai.gate.decision`, `act_ai.gate.rule`, `act_ai.action.tier`, `act_ai.mandate.ref` |
-| `act_ai.gate.resolved` | Emitted by whoever resolves an `ask` or `escalate`. | `act_ai.record.id` (of the escalated action), `act_ai.gate.resolution`, `act_ai.gate.resolved_by` |
+| `act_ai.gate.decision` | On the parent span, whenever an action is blocked, asked or escalated, so the decision is visible even if the action's own span never starts. | `act_ai.record.id`, `act_ai.action.id`, `act_ai.gate.decision`, `act_ai.gate.rule`, `act_ai.action.tier`, `act_ai.mandate.ref` |
+| `act_ai.gate.resolved` | Emitted by whoever resolves an `ask` or `escalate`. | `act_ai.record.id` and `act_ai.action.id` (of the escalated action), `act_ai.gate.resolution`, `act_ai.gate.resolved_by` |
+| `gen_ai.evaluation.result` | Also emitted, beside the `act_ai.*` attributes, so tools that already show GenAI evaluations show MAP's. Parented to the evaluated span. | `gen_ai.evaluation.name` = `act_ai.verifier` (verification; `score.label` = the verdict), `act_ai.verifier.validation` (validation; `score.label` = `pass` \| `fail` \| `abstain`) or `act_ai.support` (`score.value` = support). `gen_ai.evaluation.explanation` only if policy allows the reason to be exported. |
+
+## Metrics
+
+Spans are sampled and can be dropped, so counts come from metrics, which are not sampled.
+
+| Metric | Instrument | Attributes |
+|---|---|---|
+| `act_ai.gate.decisions` | counter, `{action}` | `act_ai.gate.decision`, `act_ai.action.tier`, `act_ai.gate.rule` |
+| `act_ai.verifier.verdicts` | counter, `{action}` | `act_ai.verifier.verdict`, `act_ai.action.tier` |
 
 MAP lifecycle events (SPEC §11.2) get no OTel attributes in this draft. Their content-identity fields overlap with the Content Telemetry OpenTelemetry proposal, and MAP prefers to co-design those with that registry.
 
 ## Propagation
 
 Carry a reference, never a payload. Use W3C Baggage member `act_ai.record_id={record_id}`. Do not use `tracestate`, which is too small.
+
+Baggage reaches every downstream hop, including third-party MCP servers and A2A agents. A record id is low-risk, but it is visible to them. Mandates never travel in Baggage: they travel in the delegation message itself (A2A message metadata, MCP `_meta`), signed.
 
 ## Changes from the earlier `map.*` draft
 
@@ -109,3 +136,4 @@ Carry a reference, never a payload. Use W3C Baggage member `act_ai.record_id={re
 | child span `map.score`, event `map.record` | `act_ai.score`, `act_ai.record` |
 | Baggage `map-ref` | `act_ai.record_id` |
 | (none) | action attributes and the `act_ai.gate.decision` and `act_ai.gate.resolved` events |
+| (none, Dec 2, 2026) | `act_ai.mandate.auth_level`, `act_ai.mandate.granted_ref`, `act_ai.action.id`, `act_ai.action.args_digest`, `act_ai.agent.role`, `act_ai.verifier.provider.name`, `act_ai.chain.hard_zeros`; `gen_ai.evaluation.result` events; the two counters |

@@ -346,6 +346,8 @@ A redacted record sets `redacted: true`. It omits `claims[].text`, `claims[].res
 
 See [otel/attributes.md](otel/attributes.md) and the machine-readable [otel/attributes.yaml](otel/attributes.yaml). MAP attributes use the `act_ai.*` namespace (Accountable AI; it replaces the earlier `map.*` draft, Dec 1, 2026). They put a summary of a record on spans: the record reference, the core metrics (§5.3) and the attribution, aggregation and segmentation methods for content, and the mandate reference, tier, gate decision and its resolution, and Verifier verdict for actions. Model, response, tool-call, conversation and agent identity reuse the OpenTelemetry GenAI attributes (`gen_ai.*`) and are not redefined. Telemetry is sampled and can be dropped, so the record, not the span, is the receipt. Propagate a reference only: W3C Baggage `act_ai.record_id`.
 
+When a mandate applies to a run (`act_ai.mandate.ref` on the run's root span), `act_ai.record.id` and `act_ai.mandate.ref` are REQUIRED on every `execute_tool` span and every delegating `invoke_agent` span; a tool span without them is an unaccountable action. A MAP-Action record carries the provider's tool-call id (`action.tool_call_id`), so records join spans on `gen_ai.tool.call.id` even when the framework, not a MAP adapter, created the span. Decision and verdict counts are also emitted as metrics (`act_ai.gate.decisions`, `act_ai.verifier.verdicts`), and verdicts as `gen_ai.evaluation.result` events (Dec 2, 2026).
+
 ## 11. Events
 
 ### 11.1 Envelope
