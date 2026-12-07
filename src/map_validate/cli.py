@@ -30,13 +30,21 @@ def main(argv: list[str] | None = None) -> int:
         if len(argv) != 2:
             print("usage: map-validate digest FILE", file=sys.stderr)
             return 2
-        print(record_digest(_load(argv[1])))
+        doc = _load(argv[1])
+        if isinstance(doc, dict) and doc.get("map_version") == "0.2":
+            from .v02 import record_digest as digest_02
+            print(digest_02(doc))  # 0.2: without attestation.signature
+        else:
+            print(record_digest(doc))
         return 0
 
     ap = argparse.ArgumentParser(prog="map-validate", description="Validate MAP documents.")
     ap.add_argument("files", nargs="+", help="JSON files ('-' for stdin)")
     ap.add_argument("--kind", choices=sorted(KINDS), help="document kind (default: auto-detect)")
     ap.add_argument("--json", action="store_true", help="emit JSON results")
+    ap.add_argument("--mandates", help="0.2 logs: JSON list of structured mandates, for MAP-NARROW")
+    ap.add_argument("--incomplete", action="store_true",
+                    help="0.2 logs: the run is still in progress (skip MAP-OUTCOME-MISSING)")
     ap.add_argument("--version", action="version", version=f"map-validate {__version__}")
     args = ap.parse_args(argv)
 
@@ -45,7 +53,13 @@ def main(argv: list[str] | None = None) -> int:
         try:
             if path.endswith(".jsonl"):
                 with open(path, encoding="utf-8") as fh:
-                    findings = validate_stream([json.loads(l) for l in fh if l.strip()])
+                    docs = [json.loads(l) for l in fh if l.strip()]
+                if docs and docs[0].get("map_version") == "0.2":  # a 0.2 log: one run's records
+                    from .v02 import log_findings
+                    mandates = _load(args.mandates) if args.mandates else []
+                    findings = log_findings(docs, mandates, complete=not args.incomplete)
+                else:
+                    findings = validate_stream(docs)
             else:
                 findings = validate(_load(path), args.kind)
         except (OSError, json.JSONDecodeError) as exc:

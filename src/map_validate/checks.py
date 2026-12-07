@@ -18,12 +18,13 @@ from referencing import Registry, Resource
 from . import alloc
 from .digest import sha256_text
 
-SUPPORTED_VERSIONS = ("0.1",)
+SUPPORTED_VERSIONS = ("0.1", "0.2")  # 0.2 is the working draft (schemas/draft/)
 KINDS = {
     "record": "record.schema.json",
     "event": "event.schema.json",
     "claim-ref": "claim-ref.schema.json",
     "ct-evidence": "bindings/ct/evidence-entry.schema.json",
+    "mandate": "mandate.schema.json",  # 0.2 draft only
 }
 # Binding member schemas (SPEC §12): binding name -> schema file. The member
 # on a record, source, evidence edge or event is validated against
@@ -256,10 +257,18 @@ def _rollup_findings(rec: dict) -> list[Finding]:
 
 def validate(doc: dict, kind: str | None = None) -> list[Finding]:
     kind = kind or detect_kind(doc)
+    if kind == "mandate":
+        from . import v02
+        return v02.mandate_findings(doc)
     version = doc.get("map_version", "0.1") if isinstance(doc, dict) else "0.1"
     if version not in SUPPORTED_VERSIONS:
         return [Finding("MAP-VERSION", "/map_version", f"unsupported map_version {version!r}; "
                         f"this validator knows {', '.join(SUPPORTED_VERSIONS)}")]
+    if version == "0.2":
+        if kind != "record":
+            return [Finding("MAP-VERSION", "/map_version", f"0.2 defines records and mandates, not {kind}")]
+        from . import v02
+        return v02.record_findings(doc)
     f = schema_findings(doc, kind, version)
     if kind == "claim-ref" and not f and doc["start_index"] >= doc["end_index"]:
         f.append(Finding("MAP-OFFSET", "/", "start_index must be < end_index"))

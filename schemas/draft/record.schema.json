@@ -1,0 +1,997 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://modelaccountabilityprotocol.io/schemas/draft/record.schema.json",
+  "title": "MAP record (0.2 draft)",
+  "description": "One step of one agent: content evidence, calls and outcomes. See SPEC-0.2-draft.md §3.",
+  "type": "object",
+  "required": [
+    "map_version",
+    "record_id",
+    "issued_at",
+    "step"
+  ],
+  "anyOf": [
+    {
+      "required": [
+        "output",
+        "segments"
+      ]
+    },
+    {
+      "required": [
+        "actions"
+      ],
+      "properties": {
+        "actions": {
+          "minItems": 1
+        }
+      }
+    },
+    {
+      "required": [
+        "outcomes"
+      ],
+      "properties": {
+        "outcomes": {
+          "minItems": 1
+        }
+      }
+    }
+  ],
+  "properties": {
+    "map_version": {
+      "const": "0.2"
+    },
+    "record_id": {
+      "$ref": "#/$defs/ulid"
+    },
+    "issued_at": {
+      "$ref": "#/$defs/time"
+    },
+    "step": {
+      "$ref": "#/$defs/step"
+    },
+    "model": {
+      "$ref": "#/$defs/model"
+    },
+    "mandate_ref": {
+      "$ref": "#/$defs/sha256"
+    },
+    "context": {
+      "type": "object",
+      "properties": {
+        "session_id": {
+          "type": "string"
+        },
+        "turn_id": {
+          "type": "string"
+        },
+        "output_id": {
+          "type": "string"
+        }
+      }
+    },
+    "code": {
+      "type": "object",
+      "required": [
+        "digest"
+      ],
+      "properties": {
+        "digest": {
+          "$ref": "#/$defs/sha256"
+        },
+        "language": {
+          "type": "string"
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/source"
+      }
+    },
+    "chunks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/chunk"
+      }
+    },
+    "output": {
+      "type": "object"
+    },
+    "segmentation": {
+      "type": "object"
+    },
+    "segments": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/segment"
+      }
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "claim_id"
+        ]
+      }
+    },
+    "attribution": {
+      "$ref": "#/$defs/method"
+    },
+    "aggregation": {
+      "$ref": "#/$defs/method"
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/edge"
+      }
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/action"
+      }
+    },
+    "outcomes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/outcome"
+      }
+    },
+    "redacted": {
+      "type": "boolean"
+    },
+    "trust_refs": {
+      "type": "array",
+      "maxItems": 0
+    },
+    "attestation": {
+      "type": "object",
+      "required": [
+        "issuer"
+      ],
+      "properties": {
+        "issuer": {
+          "type": "string"
+        },
+        "signature": {
+          "$ref": "#/$defs/signature"
+        }
+      }
+    },
+    "bindings": {
+      "$ref": "#/$defs/bindings"
+    },
+    "extensions": {
+      "type": "object"
+    }
+  },
+  "$defs": {
+    "ulid": {
+      "type": "string",
+      "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "localId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "bindings": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]*$"
+      }
+    },
+    "recordRef": {
+      "type": "object",
+      "required": [
+        "record_id",
+        "digest"
+      ],
+      "properties": {
+        "record_id": {
+          "$ref": "#/$defs/ulid"
+        },
+        "digest": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "callRef": {
+      "type": "object",
+      "required": [
+        "record_id",
+        "digest",
+        "action_id"
+      ],
+      "properties": {
+        "record_id": {
+          "$ref": "#/$defs/ulid"
+        },
+        "digest": {
+          "$ref": "#/$defs/sha256"
+        },
+        "action_id": {
+          "$ref": "#/$defs/localId"
+        }
+      }
+    },
+    "model": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "id_scheme": {
+          "type": "string"
+        },
+        "mpid": {
+          "type": "null"
+        },
+        "weights_digest": {
+          "$ref": "#/$defs/sha256"
+        },
+        "purl": {
+          "type": "string"
+        }
+      }
+    },
+    "step": {
+      "type": "object",
+      "required": [
+        "run_id",
+        "agent",
+        "seq",
+        "prev"
+      ],
+      "properties": {
+        "run_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "step_id": {
+          "type": "string"
+        },
+        "agent": {
+          "type": "object",
+          "required": [
+            "agent_id",
+            "role"
+          ],
+          "properties": {
+            "agent_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "role": {
+              "enum": [
+                "responsible",
+                "accountable",
+                "verifier"
+              ]
+            },
+            "embodiment": {
+              "enum": [
+                "role",
+                "agent",
+                "service"
+              ]
+            }
+          }
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "prev": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "invoked_by": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/callRef"
+            }
+          ]
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "source_id"
+      ],
+      "properties": {
+        "source_id": {
+          "$ref": "#/$defs/localId"
+        },
+        "kind": {
+          "enum": [
+            "request",
+            "mandate",
+            "document",
+            "tool_result",
+            "agent_output",
+            "memory"
+          ]
+        },
+        "tier": {
+          "enum": [
+            "system",
+            "operator",
+            "user",
+            "retrieved",
+            "tool",
+            "agent"
+          ]
+        },
+        "content_url": {
+          "type": "string"
+        },
+        "content_id": {
+          "type": "string"
+        },
+        "content_version": {
+          "type": "string"
+        },
+        "media_type": {
+          "type": "string"
+        },
+        "mandate_ref": {
+          "$ref": "#/$defs/sha256"
+        },
+        "call_ref": {
+          "$ref": "#/$defs/callRef"
+        },
+        "record_ref": {
+          "$ref": "#/$defs/recordRef"
+        },
+        "is_error": {
+          "type": "boolean"
+        },
+        "locators": {
+          "type": "array"
+        },
+        "bindings": {
+          "$ref": "#/$defs/bindings"
+        }
+      },
+      "not": {
+        "required": [
+          "rights"
+        ]
+      }
+    },
+    "chunk": {
+      "type": "object",
+      "required": [
+        "chunk_id",
+        "source_id",
+        "scope",
+        "content_hash"
+      ],
+      "properties": {
+        "chunk_id": {
+          "$ref": "#/$defs/localId"
+        },
+        "source_id": {
+          "$ref": "#/$defs/localId"
+        },
+        "scope": {
+          "enum": [
+            "whole",
+            "excerpt",
+            "region"
+          ]
+        },
+        "selector": {
+          "type": "object",
+          "required": [
+            "type"
+          ]
+        },
+        "media_type": {
+          "type": "string"
+        },
+        "content_hash": {
+          "$ref": "#/$defs/sha256"
+        },
+        "chars": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "duration_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "text": {
+          "type": "string"
+        },
+        "bindings": {
+          "$ref": "#/$defs/bindings"
+        }
+      }
+    },
+    "segment": {
+      "type": "object",
+      "required": [
+        "segment_id"
+      ],
+      "properties": {
+        "segment_id": {
+          "$ref": "#/$defs/localId"
+        },
+        "excerpt_hash": {
+          "$ref": "#/$defs/sha256"
+        },
+        "bindings": {
+          "$ref": "#/$defs/bindings"
+        }
+      },
+      "not": {
+        "required": [
+          "output_element_id"
+        ]
+      }
+    },
+    "method": {
+      "type": "object",
+      "required": [
+        "method"
+      ],
+      "properties": {
+        "method": {
+          "type": "string"
+        },
+        "model": {
+          "type": "object"
+        },
+        "params": {
+          "type": "object"
+        },
+        "metrics": {
+          "type": "object"
+        }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "properties": {
+        "relation": {
+          "enum": [
+            "evidence",
+            "authority"
+          ]
+        },
+        "chunk_id": {
+          "$ref": "#/$defs/localId"
+        },
+        "bindings": {
+          "$ref": "#/$defs/bindings"
+        }
+      },
+      "required": [
+        "chunk_id"
+      ],
+      "if": {
+        "required": [
+          "relation"
+        ],
+        "properties": {
+          "relation": {
+            "const": "authority"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "origin",
+          "result"
+        ],
+        "properties": {
+          "action_id": {
+            "$ref": "#/$defs/localId"
+          },
+          "argument_id": {
+            "$ref": "#/$defs/localId"
+          },
+          "origin": {
+            "enum": [
+              "mandate",
+              "user",
+              "designated_source",
+              "agent",
+              "computed"
+            ]
+          },
+          "result": {
+            "enum": [
+              "pass",
+              "fail"
+            ]
+          }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "action_id"
+            ]
+          },
+          {
+            "required": [
+              "argument_id"
+            ]
+          }
+        ]
+      },
+      "else": {
+        "required": [
+          "stance",
+          "entailment"
+        ],
+        "properties": {
+          "segment_id": {
+            "$ref": "#/$defs/localId"
+          },
+          "claim_id": {
+            "$ref": "#/$defs/localId"
+          },
+          "stance": {
+            "enum": [
+              "supports",
+              "qualifies",
+              "refutes",
+              "mentions",
+              "insufficient"
+            ]
+          },
+          "usage": {
+            "enum": [
+              "quote",
+              "paraphrase",
+              "translation",
+              "reference",
+              "rebuttal"
+            ]
+          },
+          "entailment": {
+            "$ref": "#/$defs/score"
+          },
+          "contribution": {
+            "$ref": "#/$defs/score"
+          },
+          "citation_ref": {
+            "type": "string"
+          }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "segment_id"
+            ]
+          },
+          {
+            "required": [
+              "claim_id"
+            ]
+          }
+        ]
+      }
+    },
+    "decision": {
+      "enum": [
+        "allow",
+        "block",
+        "ask",
+        "escalate"
+      ]
+    },
+    "action": {
+      "type": "object",
+      "required": [
+        "action_id",
+        "kind",
+        "tier",
+        "args_hash",
+        "authorization"
+      ],
+      "properties": {
+        "action_id": {
+          "$ref": "#/$defs/localId"
+        },
+        "kind": {
+          "enum": [
+            "tool",
+            "delegate"
+          ]
+        },
+        "tool": {
+          "type": "string",
+          "minLength": 1
+        },
+        "server": {
+          "type": "object",
+          "properties": {
+            "protocol": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            }
+          }
+        },
+        "delegate": {
+          "type": "object",
+          "required": [
+            "agent_id",
+            "mandate_ref"
+          ],
+          "properties": {
+            "agent_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "mandate_ref": {
+              "$ref": "#/$defs/sha256"
+            },
+            "embodiment": {
+              "enum": [
+                "role",
+                "agent",
+                "service"
+              ]
+            }
+          }
+        },
+        "tool_call_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tier": {
+          "enum": [
+            "read_only",
+            "reversible",
+            "consequential",
+            "irreversible"
+          ]
+        },
+        "args_hash": {
+          "$ref": "#/$defs/sha256"
+        },
+        "arguments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "argument_id",
+              "name",
+              "value_hash",
+              "critical"
+            ],
+            "properties": {
+              "argument_id": {
+                "$ref": "#/$defs/localId"
+              },
+              "name": {
+                "type": "string"
+              },
+              "value": {},
+              "value_hash": {
+                "$ref": "#/$defs/sha256"
+              },
+              "critical": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "enforcement_point": {
+          "enum": [
+            "in_process",
+            "hook",
+            "gateway",
+            "proxy"
+          ]
+        },
+        "retry_of": {
+          "$ref": "#/$defs/callRef"
+        },
+        "idempotency_key": {
+          "type": "string"
+        },
+        "rationale": {
+          "type": "object",
+          "required": [
+            "hash"
+          ],
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "hash": {
+              "$ref": "#/$defs/sha256"
+            }
+          }
+        },
+        "authorization": {
+          "$ref": "#/$defs/authorization"
+        },
+        "bindings": {
+          "$ref": "#/$defs/bindings"
+        }
+      }
+    },
+    "authorization": {
+      "type": "object",
+      "required": [
+        "mandate_authenticated",
+        "gate",
+        "decision"
+      ],
+      "properties": {
+        "mandate_authenticated": {
+          "type": "boolean"
+        },
+        "gate": {
+          "type": "object",
+          "required": [
+            "decision",
+            "rule"
+          ],
+          "properties": {
+            "decision": {
+              "$ref": "#/$defs/decision"
+            },
+            "rule": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            }
+          }
+        },
+        "verifier": {
+          "type": "object",
+          "required": [
+            "verdict"
+          ],
+          "properties": {
+            "model": {
+              "$ref": "#/$defs/model"
+            },
+            "verdict": {
+              "enum": [
+                "authorized",
+                "prohibited",
+                "not_covered",
+                "abstain"
+              ]
+            },
+            "reason": {
+              "type": "string"
+            }
+          }
+        },
+        "validation": {
+          "type": "object",
+          "required": [
+            "result"
+          ],
+          "properties": {
+            "model": {
+              "$ref": "#/$defs/model"
+            },
+            "result": {
+              "enum": [
+                "pass",
+                "fail",
+                "abstain"
+              ]
+            },
+            "reason": {
+              "type": "string"
+            }
+          }
+        },
+        "decision": {
+          "$ref": "#/$defs/decision"
+        },
+        "resolution": {
+          "type": "object",
+          "required": [
+            "decision",
+            "resolved_by"
+          ],
+          "properties": {
+            "decision": {
+              "enum": [
+                "allow",
+                "block"
+              ]
+            },
+            "resolved_by": {
+              "enum": [
+                "agent",
+                "principal"
+              ]
+            },
+            "by": {
+              "type": "string"
+            },
+            "at": {
+              "$ref": "#/$defs/time"
+            },
+            "reason": {
+              "type": "string"
+            }
+          }
+        },
+        "confidence": {
+          "$ref": "#/$defs/score"
+        },
+        "hard_zeros": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "outcome": {
+      "type": "object",
+      "required": [
+        "of",
+        "status",
+        "observed_at",
+        "reported_by"
+      ],
+      "properties": {
+        "of": {
+          "$ref": "#/$defs/callRef"
+        },
+        "status": {
+          "enum": [
+            "succeeded",
+            "failed",
+            "uncertain",
+            "not_run"
+          ]
+        },
+        "output": {
+          "type": "object",
+          "properties": {
+            "digest": {
+              "$ref": "#/$defs/sha256"
+            },
+            "media_type": {
+              "type": "string"
+            },
+            "chars": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "content": {},
+            "error": {
+              "type": "object",
+              "required": [
+                "type"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              }
+            },
+            "record_ref": {
+              "$ref": "#/$defs/recordRef"
+            }
+          }
+        },
+        "observed_at": {
+          "$ref": "#/$defs/time"
+        },
+        "reported_by": {
+          "enum": [
+            "executor",
+            "recovery",
+            "reconciliation"
+          ]
+        },
+        "supersedes": {
+          "$ref": "#/$defs/recordRef"
+        },
+        "bindings": {
+          "$ref": "#/$defs/bindings"
+        }
+      }
+    },
+    "signature": {
+      "type": "object",
+      "required": [
+        "format",
+        "level",
+        "kid",
+        "protected",
+        "signature"
+      ],
+      "properties": {
+        "format": {
+          "const": "jws-detached"
+        },
+        "level": {
+          "enum": [
+            0,
+            1,
+            2,
+            3
+          ]
+        },
+        "signer": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kid": {
+          "type": "string"
+        },
+        "delegated": {
+          "type": "object"
+        },
+        "protected": {
+          "type": "string"
+        },
+        "signature": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

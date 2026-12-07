@@ -1,0 +1,18 @@
+{
+  "step-prev-null.json": "MAP-STEP",
+  "action-tool-missing.json": "MAP-ACTION-KIND",
+  "action-no-mandate.json": "MAP-ACTION-MANDATE",
+  "decision-gate-block-allowed.json": "MAP-DECISION",
+  "decision-unauthenticated.json": "MAP-DECISION",
+  "decision-ask-allowed.json": "MAP-DECISION",
+  "auth-edge-unknown.json": "MAP-AUTH-EDGE",
+  "provenance-missing.json": "MAP-PROVENANCE",
+  "provenance-computed.json": "MAP-PROVENANCE",
+  "outcome-self.json": "MAP-OUTCOME-SELF",
+  "schema-bad-status.json": "MAP-SCHEMA",
+  "schema-rights-in-core.json": "MAP-SCHEMA",
+  "schema-old-verdict.json": "MAP-SCHEMA",
+  "schema-empty-record.json": "MAP-SCHEMA",
+  "chunk-dangling-source.json": "MAP-REF-DANGLING",
+  "version-pre-release.json": "MAP-VERSION"
+}

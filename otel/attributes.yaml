@@ -189,6 +189,30 @@ attributes:
     brief: Risk tier of the action under the standing mandate.
     note: >
       Tools the mandate does not list are treated as consequential (fail closed).
+  - key: act_ai.action.outcome
+    type:
+      members:
+        - id: succeeded
+          value: succeeded
+          brief: The call returned without error.
+          stability: development
+        - id: failed
+          value: failed
+          brief: The callee confirmed that nothing happened.
+          stability: development
+        - id: uncertain
+          value: uncertain
+          brief: Whether the effect took place is unknown (timeout, crash, lost connection).
+          stability: development
+        - id: not_run
+          value: not_run
+          brief: Allowed, but never started.
+          stability: development
+    stability: development
+    brief: What came out of the call (MAP 0.2 draft, outcome status).
+    note: >
+      Set on the execute_tool or invoke_agent span when the call ends. Whether the result met the task is
+      the validation check's concern, not the outcome's.
   - key: act_ai.gate.decision
     type:
       members:
@@ -327,6 +351,20 @@ events:
         requirement_level: recommended
       - ref: act_ai.mandate.ref
         requirement_level: recommended
+  - name: act_ai.action.outcome
+    stability: development
+    requirement_level: recommended
+    brief: >
+      Emitted when a call's outcome is recorded (by the executor, by recovery after a restart, or by a
+      later reconciliation), linked to the call by its record id and action id. MAP 0.2 draft.
+    attributes:
+      - ref: act_ai.record.id
+        requirement_level: required
+        note: The record id of the call.
+      - ref: act_ai.action.id
+        requirement_level: required
+      - ref: act_ai.action.outcome
+        requirement_level: required
   - name: act_ai.gate.resolved
     stability: development
     requirement_level: recommended

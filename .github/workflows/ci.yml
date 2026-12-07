@@ -19,7 +19,12 @@ jobs:
       - name: Fixtures are up to date
         run: |
           python tools/build_fixtures.py
+          python tools/build_fixtures_draft.py
           git diff --exit-code fixtures/
       - run: pytest -q
       - name: All valid fixtures pass
         run: map-validate fixtures/0.1/valid/*.json
+      - name: 0.2 draft logs and mandates pass
+        run: |
+          for f in fixtures/draft/logs/valid/*.jsonl; do map-validate "$f" --mandates "${f%.jsonl}.mandates.json"; done
+          map-validate --kind mandate fixtures/draft/mandates/valid/*.json

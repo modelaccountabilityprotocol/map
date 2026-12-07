@@ -2,6 +2,16 @@
 
 **0.x versions may change in breaking ways.** Every breaking change bumps `map_version`. The validator keeps schemas and fixtures for every published version, so `map-validate` can check older records.
 
+## 0.2 — draft
+
+**December 7, 2026:** first full draft, on branch `spec/0.2-draft`. [`SPEC-0.2-draft.md`](SPEC-0.2-draft.md) (to replace SPEC.md at release), [`schemas/draft/`](schemas/draft/) (record and mandate), [`fixtures/draft/`](fixtures/draft/) (logs at levels 1–4, single records, mandates, phrasings). `map-validate` checks 0.2 records, `.jsonl` logs (`--mandates`, `--incomplete`) and mandates (`--kind mandate`). OTel: `act_ai.action.outcome` attribute and event.
+
+- One record per step (`step`, `actions`, `outcomes`); calls written before they run, outcomes after, as separate entries in the agent's chain. Outcome status `succeeded | failed | uncertain | not_run`; `retry_of`, `idempotency_key`, `supersedes`.
+- One hash chain per agent; links `next`, `invokes`, `result`, `data`; parents cite children by digest.
+- Mandates in the spec: MANDATE.md, the structured form, text-first derivation with cited sentences and fixed phrasings (`phrasing/v1`), constraints, levels, signatures, child mandates that narrow, amendments, escalation, budgets.
+- Conformance levels 1–4; mandates are must-understand (gate rule `G6`).
+- Content Telemetry leaves the core: events, `rights`, `output_element_id`, `presentation_ref`, `MAP-REF-CONTENT`, `MAP-CT-PRIVACY`. `contribution` is optional; `usage` stays.
+
 ## 0.1 — unreleased
 
 First draft of MAP-Core.

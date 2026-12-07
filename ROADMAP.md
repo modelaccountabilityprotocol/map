@@ -37,64 +37,66 @@ SDK support is planned per SDK, keyed to the levels below: Python in [python-sdk
 
 Everything below is written into the spec in this milestone, including features whose support comes later.
 
+**Dec 7:** drafted in [`SPEC-0.2-draft.md`](SPEC-0.2-draft.md), [`schemas/draft/`](schemas/draft/) and [`fixtures/draft/`](fixtures/draft/), with the validator in `src/map_validate/v02.py`. Ticked = written, not yet reviewed. Open points are in the draft's §16.
+
 **Where the draft lives**
 
-- [ ] Work on 0.2 in `schemas/draft/` and a draft spec, as MCP does with `schema/draft/`; `proposals/` keeps the discussion (MP-0001 and later), not the working schema. At release, `draft` becomes `schemas/0.2/`.
+- [x] Work on 0.2 in `schemas/draft/` and a draft spec, as MCP does with `schema/draft/`; `proposals/` keeps the discussion (MP-0001 and later), not the working schema. At release, `draft` becomes `schemas/0.2/`.
 
 **Spec**
 
-- [ ] Take SPUR / Content Telemetry out of the core: lifecycle and measurement events (§11), event schema and streams, `sources[].rights`, `output_element_id`, `presentation_ref`, `MAP-REF-CONTENT`, `MAP-CT-PRIVACY` move to the CT binding; `contribution` becomes optional, defined by the attribution method; `usage` stays in the core (agents report it when they can). Wording is neutral (the party relying on a record is a user or an agent); publisher and content-creator notions move to the binding. The core keeps the hooks a binding needs: `record_id` + record digest, `session_id` / `turn_id` / `output_id`, source `content_url` / `content_id` / `content_version`, chunk `content_hash`, `segment_id` + `excerpt_hash`, `citation_ref`, `bindings.{name}` members
-- [ ] Promote MP-0001 into SPEC.md 0.2: one record per step, `actions[]` with `authorization`, `sources` with `call_ref {record_id, digest, action_id}`, ULID `record_id`, `issued_at`
-- [ ] Step identity, present from level 1 with defaults: `step.run_id`, `step.agent.agent_id`, `step.agent.role`, `step.seq`, `step.prev`
-- [ ] Action fields: `kind` (`tool | delegate`), `delegate.agent_id`, `delegate.mandate_ref`, `tool_call_id`, `enforcement_point` (`in_process | hook | gateway | proxy`), `embodiment` (`role | agent | service`)
-- [ ] Decision vocabulary (from Dec 1): engine `allow | block | ask | escalate`; Verifier `authorized | prohibited | not_covered | abstain`; validation `pass | fail | abstain`; `resolution`, `resolved_by` (`agent | principal`)
-- [ ] **Calls and outcomes** (decided Dec 7): a *call* (inputs, argument provenance, gate, Verifier, `decision`) is written before it runs; its *outcome* (what came out) is written after, as a separate entry in the same agent's hash chain, same record envelope. Outcome `status`: `succeeded | failed | uncertain | not_run`; `output` (digest, media type, optional content, or the error); `observed_at`; `reported_by`: `executor | recovery | reconciliation`; `of: {record_id, digest, action_id}` links it to the call; `supersedes` for a later reconciliation (both stay in the chain). One outcome entry may carry several outcomes
-- [ ] Outcome rules: required for allowed `consequential` and `irreversible` calls before a log is complete, optional for `read_only` and `reversible`; none for blocked calls; `failed` only when the callee confirms no effect, timeouts and crashes are `uncertain`; on restart every allowed call without an outcome gets `uncertain` from recovery
-- [ ] Delegation outcomes: a delegate call's outcome is the child agent's final result, cited by digest; later steps that use a result cite the outcome (`call_ref` → outcome), for tools and agents alike
-- [ ] Retries: a retry is a new call with `retry_of` → the uncertain call; optional `idempotency_key` on the call; an uncertain consequential call consumes its authority (budget, limits); a retry is an `ask` unless a mandate line allows idempotent retries
-- [ ] Several calls under one step (code-driven harnesses): each call listed, with a digest of the code that made them. Provenance through computation (values computed in code) is reserved, not defined in 0.2
-- [ ] Validation: an outcome's `of` resolves to a call whose decision was `allow`; one current outcome per call; required outcomes present; `retry_of` points to an `uncertain` call. OTel: `act_ai.action.outcome`, event `act_ai.action.outcome`
-- [ ] Chain and DAG: one hash chain per agent (`next`); link types `invokes`, `result`, `data`, `next`; parents cite children by digest; verification starts at the root
-- [ ] MANDATE.md format: front matter plus text sections (Objective, Permitted, Prohibited, Requires approval, Acceptance test); levels (enterprise, project, user, task) that only narrow; risk tiers; critical arguments; forbid and ask lists; grants and constraints
-- [ ] Text-first mandates: the derived authority section, generated before the run and signed with the text; each derived grant cites its source sentence; a small grammar of fixed phrasings read without a model; text that cannot be derived is the Verifier's rubric
-- [ ] Mandate with no grants: the Verifier alone may allow read-only and reversible actions (recorded as Verifier only); consequential and irreversible actions are blocked
-- [ ] Which mandate text can vouch for a value (objective, acceptance test, explicit `equals` / `one_of` values) and which never can (Permitted, Prohibited lines)
-- [ ] Constraint kinds: `equals`, `one_of`, `max`, `from`; defined now, supported in the coding profile: `path_glob`, `command.prefix` (with the rules for `..`, symlinks and compound commands)
-- [ ] Signatures (from Dec 2): detached JWS over JCS, `kid` = JWK thumbprint, `signer` URI, levels 0–3, `delegated` header
-- [ ] Authority chain: child mandates signed by the delegating agent; narrowing rules (tools subset, constraints at least as strict, call budget within what the parent has left, data sources subset, prohibitions superset); an action is allowed only if every mandate in the chain allows it
-- [ ] Amendments: signed by the principal only, `parent_ref` = the current task mandate, may widen within the standing mandate; an approval is a proposal, not an amendment
-- [ ] Escalation: `escalate` passes up the chain to the first caller whose mandate covers the action, then to the principal; `ask` goes straight to the principal
-- [ ] Budgets split at delegation, so parallel branches share no counter
-- [ ] Conformance levels 1–4 and the unsupported-feature rule
-- [ ] Versioning: one log holds one `map_version`; readers may ignore unknown record fields; mandates are must-understand
+- [x] Take SPUR / Content Telemetry out of the core: lifecycle and measurement events (§11), event schema and streams, `sources[].rights`, `output_element_id`, `presentation_ref`, `MAP-REF-CONTENT`, `MAP-CT-PRIVACY` move to the CT binding; `contribution` becomes optional, defined by the attribution method; `usage` stays in the core (agents report it when they can). Wording is neutral (the party relying on a record is a user or an agent); publisher and content-creator notions move to the binding. The core keeps the hooks a binding needs: `record_id` + record digest, `session_id` / `turn_id` / `output_id`, source `content_url` / `content_id` / `content_version`, chunk `content_hash`, `segment_id` + `excerpt_hash`, `citation_ref`, `bindings.{name}` members
+- [x] Promote MP-0001 into SPEC.md 0.2: one record per step, `actions[]` with `authorization`, `sources` with `call_ref {record_id, digest, action_id}`, ULID `record_id`, `issued_at`
+- [x] Step identity, present from level 1 with defaults: `step.run_id`, `step.agent.agent_id`, `step.agent.role`, `step.seq`, `step.prev`
+- [x] Action fields: `kind` (`tool | delegate`), `delegate.agent_id`, `delegate.mandate_ref`, `tool_call_id`, `enforcement_point` (`in_process | hook | gateway | proxy`), `embodiment` (`role | agent | service`)
+- [x] Decision vocabulary (from Dec 1): engine `allow | block | ask | escalate`; Verifier `authorized | prohibited | not_covered | abstain`; validation `pass | fail | abstain`; `resolution`, `resolved_by` (`agent | principal`)
+- [x] **Calls and outcomes** (decided Dec 7): a *call* (inputs, argument provenance, gate, Verifier, `decision`) is written before it runs; its *outcome* (what came out) is written after, as a separate entry in the same agent's hash chain, same record envelope. Outcome `status`: `succeeded | failed | uncertain | not_run`; `output` (digest, media type, optional content, or the error); `observed_at`; `reported_by`: `executor | recovery | reconciliation`; `of: {record_id, digest, action_id}` links it to the call; `supersedes` for a later reconciliation (both stay in the chain). One outcome entry may carry several outcomes
+- [x] Outcome rules: required for allowed `consequential` and `irreversible` calls before a log is complete, optional for `read_only` and `reversible`; none for blocked calls; `failed` only when the callee confirms no effect, timeouts and crashes are `uncertain`; on restart every allowed call without an outcome gets `uncertain` from recovery
+- [x] Delegation outcomes: a delegate call's outcome is the child agent's final result, cited by digest; later steps that use a result cite the outcome (`call_ref` → outcome), for tools and agents alike
+- [x] Retries: a retry is a new call with `retry_of` → the uncertain call; optional `idempotency_key` on the call; an uncertain consequential call consumes its authority (budget, limits); a retry is an `ask` unless a mandate line allows idempotent retries
+- [x] Several calls under one step (code-driven harnesses): each call listed, with a digest of the code that made them. Provenance through computation (values computed in code) is reserved, not defined in 0.2
+- [x] Validation: an outcome's `of` resolves to a call whose decision was `allow`; one current outcome per call; required outcomes present; `retry_of` points to an `uncertain` call. OTel: `act_ai.action.outcome`, event `act_ai.action.outcome`
+- [x] Chain and DAG: one hash chain per agent (`next`); link types `invokes`, `result`, `data`, `next`; parents cite children by digest; verification starts at the root
+- [x] MANDATE.md format: front matter plus text sections (Objective, Permitted, Prohibited, Requires approval, Acceptance test); levels (enterprise, project, user, task) that only narrow; risk tiers; critical arguments; forbid and ask lists; grants and constraints
+- [x] Text-first mandates: the derived authority section, generated before the run and signed with the text; each derived grant cites its source sentence; a small grammar of fixed phrasings read without a model; text that cannot be derived is the Verifier's rubric
+- [x] Mandate with no grants: the Verifier alone may allow read-only and reversible actions (recorded as Verifier only); consequential and irreversible actions are blocked
+- [x] Which mandate text can vouch for a value (objective, acceptance test, explicit `equals` / `one_of` values) and which never can (Permitted, Prohibited lines)
+- [x] Constraint kinds: `equals`, `one_of`, `max`, `from`; defined now, supported in the coding profile: `path_glob`, `command.prefix` (with the rules for `..`, symlinks and compound commands)
+- [x] Signatures (from Dec 2): detached JWS over JCS, `kid` = JWK thumbprint, `signer` URI, levels 0–3, `delegated` header
+- [x] Authority chain: child mandates signed by the delegating agent; narrowing rules (tools subset, constraints at least as strict, call budget within what the parent has left, data sources subset, prohibitions superset); an action is allowed only if every mandate in the chain allows it
+- [x] Amendments: signed by the principal only, `parent_ref` = the current task mandate, may widen within the standing mandate; an approval is a proposal, not an amendment
+- [x] Escalation: `escalate` passes up the chain to the first caller whose mandate covers the action, then to the principal; `ask` goes straight to the principal
+- [x] Budgets split at delegation, so parallel branches share no counter
+- [x] Conformance levels 1–4 and the unsupported-feature rule
+- [x] Versioning: one log holds one `map_version`; readers may ignore unknown record fields; mandates are must-understand
 - [ ] Cedar as an equivalent encoding of the authority section (YAML is normative) *(open: see decisions)*
-- [ ] OTel: fields above mapped to `act_ai.*` where needed (`act_ai.mandate.granted_ref` exists)
+- [x] OTel: fields above mapped to `act_ai.*` where needed (`act_ai.mandate.granted_ref` exists)
 
 **Validator and fixtures**
 
-- [ ] JSON Schemas for the 0.2 record and for mandates (both parts)
-- [ ] Valid and invalid fixtures for every feature, per conformance level, including multi-agent bundles built from MP-0001 samples 04 and 05. SDKs copy these at a pinned commit and run them as their conformance tests.
-- [ ] Fixtures for the fixed phrasings: sentence in, expected grants out
-- [ ] Single-document checks for every feature: schema, required fields, vocabularies, hash forms, derived grants cite a sentence
+- [x] JSON Schemas for the 0.2 record and for mandates (both parts)
+- [x] Valid and invalid fixtures for every feature, per conformance level, including multi-agent bundles built from MP-0001 samples 04 and 05. SDKs copy these at a pinned commit and run them as their conformance tests.
+- [x] Fixtures for the fixed phrasings: sentence in, expected grants out
+- [x] Single-document checks for every feature: schema, required fields, vocabularies, hash forms, derived grants cite a sentence
 
 ## Level 1 (weeks 2–3)
 
-- [ ] Validator: per-agent hash chain check over a log
+- [x] Validator: per-agent hash chain check over a log *(done early with the draft, Dec 7)*
 - SDK: `mactp` 0.2.0 (core, CLI) and 0.2.1 (LangGraph, examples L2/L3)
 
 ## Level 2 (week 4)
 
-- [ ] Validator: parallel calls within one step
+- [x] Validator: parallel calls within one step *(done early with the draft, Dec 7)*
 - SDK: `mactp` 0.2.2 (amendments; examples L4, L5)
 
 ## Level 3 (week 5)
 
-- [ ] Validator: child mandate narrows its parent; digest links from parent to child
+- [x] Validator: child mandate narrows its parent; digest links from parent to child *(done early with the draft, Dec 7)*
 - SDK: `mactp` 0.2.3 (delegation; example L6)
 
 ## Level 4 (week 6)
 
-- [ ] Validator: DAG walk from the root
+- [x] Validator: DAG walk from the root *(done early with the draft, Dec 7)*
 - SDK: `mactp` 0.2.4
 
 ## Coding profile
@@ -136,3 +138,4 @@ Oldest first. Each line: date, decision, where it is written up.
 - *(open)* Who signs child mandates: the delegating agent's key (MP-0001 sample 05 does this) or the principal up front. Proposed: the agent.
 - *(open)* What the launch links as the spec: 0.1 with 0.2 marked as draft (proposed), or wait for 0.2.
 - **Dec 7, 2026** *(decided)* Calls and outcomes: the call (inputs and decisions) is written before it runs, the outcome (what came out, with `status` succeeded / failed / uncertain / not_run) after, as a separate entry in the agent's chain; same envelope, no separate event type. Delegate outcomes cite the child's result. Retries carry `retry_of`; an uncertain consequential call consumes its authority. Several calls per step with a code digest; provenance through computation reserved. From the Perdura review.
+- **Dec 7, 2026** *(decided)* The 0.2 draft writes `map_version: "0.2"`. Records the SDK wrote before it (`"0.2-draft"`, `profile: "MAP-Action"`, one action per record) are a pre-release format, not 0.2; the SDK adds a `"0.2"` serializer in 0.2.0 and keeps the old one for the experiments. SPEC-0.2-draft.md §12.

@@ -82,6 +82,7 @@ Set on the action's own span: `execute_tool` for a tool call, `invoke_agent` for
 | `act_ai.gate.rule` | string | The gate rule that decided, e.g. `G4`. Free string until rule names settle. |
 | `act_ai.gate.resolution` | enum | `allow` \| `block`: how an `ask` or `escalate` was resolved. |
 | `act_ai.gate.resolved_by` | enum | `agent` \| `principal`: who resolved it. |
+| `act_ai.action.outcome` | enum | `succeeded` \| `failed` \| `uncertain` \| `not_run`: what came out of the call (0.2 draft). `failed` only when the callee confirms nothing happened. |
 | `act_ai.verifier.verdict` | enum | `authorized` \| `prohibited` \| `not_covered` \| `abstain`. |
 | `act_ai.verifier.model` | string | The Verifier's provider model string. |
 | `act_ai.verifier.provider.name` | string | The Verifier's provider, with `gen_ai.provider.name` values. Against the Doer's `gen_ai.provider.name`, shows whether RAV rule 1 (a Verifier from another provider) held. |
@@ -102,6 +103,7 @@ Set on the action's own span: `execute_tool` for a tool call, `invoke_agent` for
 | `act_ai.record` | Opt-in, off by default (the same posture as `gen_ai.client.inference.operation.details`). Body: the full record, or its redacted form for any collector not entitled to the text (SPEC §7). Under the Content Telemetry binding, a record paired with a `minimal` or `intent` turn MUST be redacted. | `act_ai.record.id`, `act_ai.map.version`, `act_ai.record.digest` |
 | `act_ai.gate.decision` | On the parent span, whenever an action is blocked, asked or escalated, so the decision is visible even if the action's own span never starts. | `act_ai.record.id`, `act_ai.action.id`, `act_ai.gate.decision`, `act_ai.gate.rule`, `act_ai.action.tier`, `act_ai.mandate.ref` |
 | `act_ai.gate.resolved` | Emitted by whoever resolves an `ask` or `escalate`. | `act_ai.record.id` and `act_ai.action.id` (of the escalated action), `act_ai.gate.resolution`, `act_ai.gate.resolved_by` |
+| `act_ai.action.outcome` | When a call's outcome is recorded: by the executor, by recovery after a restart, or by a later reconciliation (0.2 draft). | `act_ai.record.id` and `act_ai.action.id` (of the call), `act_ai.action.outcome` |
 | `gen_ai.evaluation.result` | Also emitted, beside the `act_ai.*` attributes, so tools that already show GenAI evaluations show MAP's. Parented to the evaluated span. | `gen_ai.evaluation.name` = `act_ai.verifier` (verification; `score.label` = the verdict), `act_ai.verifier.validation` (validation; `score.label` = `pass` \| `fail` \| `abstain`) or `act_ai.support` (`score.value` = support). `gen_ai.evaluation.explanation` only if policy allows the reason to be exported. |
 
 ## Metrics
