@@ -11,6 +11,7 @@ MAP is the receipt for what an AI agent does. A MAP record describes one step: a
 - **OpenTelemetry:** [`act_ai.*` attributes](otel/attributes.md) for putting a record summary on spans.
 - **Export:** MAP records and events can be exported in a form compatible with Content Telemetry 1.0 ([mapping](bindings/content-telemetry/README.md)).
 - **Proposals:** [`proposals/`](proposals/): drafts not yet in the spec (MP-0001, one record for content and actions).
+- **Roadmap:** [ROADMAP.md](ROADMAP.md): what MAP 0.2 adds, the conformance levels and the validator work. Each SDK keeps its own roadmap against these levels.
 
 > **Status: v0.1 draft.** 0.x versions may break. Version 1.0 waits for two independent implementations.
 
