@@ -31,7 +31,7 @@ Outputs and sources may be text, media (image, audio, video) or structured data 
 
 MAP-Core is written for the people who build and use agents: developers checking grounding, users deciding whether to trust an answer, and the operators who settle with publishers. It makes its own choices. Where another specification already has a good answer (text offsets, hashing, privacy levels, selectors), MAP adopts it on purpose and states it here as a MAP rule, so that MAP does not depend on that specification.
 
-Other systems connect through **bindings** (§12). A binding maps MAP onto another format and may add namespaced members, but it never changes the meaning of a core field. The first binding is [Content Telemetry 1.0](bindings/content-telemetry/README.md) (SPUR Coalition), with a reference tool, `map-spur`, that produces the CT view of MAP data.
+Other systems connect through **bindings** (§12). A binding maps MAP onto another format and may add namespaced members, but it never changes the meaning of a core field. The first binding is [Content Telemetry 1.0](bindings/content-telemetry/README.md) (SPUR Coalition), with a reference tool, `mactp-ct` (in the MAP Python SDK; `map-spur` in `map-validate` until December 8, 2026), that produces the CT view of MAP data.
 
 Out of scope for v0.1: model persistent identifiers (MPID), trust credentials (MAP-Trust), agent action chains (MAP-Action), and compensation or settlement values. Fields for the first two are reserved (§3.4).
 
@@ -410,7 +410,7 @@ The verdict is the first rule that applies:
 | 4 | `refuted` | A refuting edge with entailment ≥ τ_contest exists. |
 | 5 | `unsupported` | Anything else: only `mentions`, `insufficient`, or weak refuting edges. |
 
-The reference derivation is `map_validate.spur.derive_measurements`.
+The reference derivation is `mactp.integrations.content_telemetry.derive_measurements` (was `map_validate.spur.derive_measurements` until December 8, 2026).
 
 ### 11.4 Streams
 
@@ -428,7 +428,7 @@ A binding MUST NOT change the meaning of a core field or make a core-optional fi
 
 | Binding | Document | Tool |
 |---|---|---|
-| `ct`: Content Telemetry 1.0 (SPUR Coalition) | [bindings/content-telemetry/README.md](bindings/content-telemetry/README.md) | `map-spur` |
+| `ct`: Content Telemetry 1.0 (SPUR Coalition) | [bindings/content-telemetry/README.md](bindings/content-telemetry/README.md) | `mactp-ct` (MAP Python SDK) |
 
 ## 13. Open issues
 

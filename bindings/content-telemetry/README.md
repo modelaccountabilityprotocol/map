@@ -1,6 +1,6 @@
 # Binding: Content Telemetry 1.0 — schema mapping
 
-*Binding name `ct`. Against Content Telemetry Specification 1.0 (SPUR Coalition `telemetry` repository, `main` @ 7da55f2). "CT §n" refers to a section of its `SPECIFICATION.md`; "section n" refers to this document. Reference tool: `map-spur` ([`src/map_validate/spur.py`](../../src/map_validate/spur.py)).*
+*Binding name `ct`. Against Content Telemetry Specification 1.0 (SPUR Coalition `telemetry` repository, `main` @ 7da55f2). "CT §n" refers to a section of its `SPECIFICATION.md`; "section n" refers to this document. Reference tool: `mactp-ct`, in the MAP Python SDK (`mactp.integrations.content_telemetry`; section 10).*
 
 This document maps MAP-Core records and events onto Content Telemetry (CT). It is the only place MAP refers to CT normatively. MAP-Core does not depend on it: remove this binding and every MAP record and event stays valid and means the same thing.
 
@@ -19,7 +19,7 @@ MAP is a superset at the event level and the classification level. The projectio
 
 ## 2. Projection rules
 
-The SPUR view (`map-spur view`) follows three rules:
+The SPUR view (`mactp-ct view`) follows three rules:
 
 1. **Claims stay claims.** Only lifecycle events become CT events. Measurement events never do, for two reasons. CT §4.4 puts detection outside its content event types. And although CT §5.3 lets implementations define namespaced extension types, CT's published `EventType` enum is closed and CT §11.1 says new types "require a schema extension", so a CT document carrying `map.*` event types fails CT's core schema. Measurements reach CT consumers as the MAP record referenced from `data.evidence`.
 2. **Nothing is invented.** A CT field is set only from a MAP field with the same meaning. When MAP cannot supply something, the CT field is left out and the report says why.
@@ -181,18 +181,20 @@ The level comes from the turn events that carry one (`turn_completed` wins over 
 
 ## 10. The tool
 
+The reference tool is `mactp-ct`, in the MAP Python SDK (`mactp.integrations.content_telemetry`, extra `mactp[ct]`). It was `map-spur` in `map-validate` until December 8, 2026; Content Telemetry is a binding, not core MAP, so the export moved to the SDK's integrations. It reads MAP 0.1 records and events; a version for 0.2 records (citations and `evidence_weights`, with the attribution extension for stance and contribution) is still to come.
+
 ```bash
-map-spur view --events session.jsonl --records rec/*.json \
+mactp-ct view --events session.jsonl --records rec/*.json \
   --agent-id agent.example.com --record-base-url https://records.example.com/r/ --out spur/
-map-spur view --records rec/*.json --assert-ingestion --out spur/   # records only
-map-spur derive --events session.jsonl --records rec/*.json         # MAP measurement events
+mactp-ct view --records rec/*.json --assert-ingestion --out spur/   # records only
+mactp-ct derive --events session.jsonl --records rec/*.json         # MAP measurement events
 ```
 
 `view` writes `ct/session-<uuid>.json` (a CT 1.0 session document), `records/<record_id>.json` (each record as served) and `findings.json`. The findings file holds the MAP measurement events and a report: derived ids, encoded URLs, skipped and unprojected events, privacy drops, other dropped fields (CT-prohibited `ip_hash`, a `provenance` inconsistent with `cached`), redacted records, and **findings**. Findings are citations that are not `consistent`, attributed chunks that were never cited (support without credit), and contested chunks.
 
 `--assert-ingestion` is for producers that have records but no event stream. It asserts that the producer is the agent, and that every chunk in each record entered the generation context. It emits one `content_grounded` per chunk and no citations, because a record does not say what the output displayed as a citation.
 
-The repository's tests validate the view against CT's own schemas and application-layer checks (`tests/validate.py` in the CT repository) when `CT_REPO` points at a checkout. Golden output for the fixture session is in [`fixtures/0.1/spur-view/`](../../fixtures/0.1/spur-view).
+The SDK's tests (`python-sdk/tests/test_content_telemetry.py`) validate the view against CT's own schemas and application-layer checks (`tests/validate.py` in the CT repository) when `CT_REPO` points at a checkout. Golden output for the fixture session is in `python-sdk/tests/fixtures/content_telemetry/view-golden/`.
 
 ## 11. Open items for the CT maintainers
 

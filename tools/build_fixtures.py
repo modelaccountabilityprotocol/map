@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from map_validate import alloc, spur  # noqa: E402
+from map_validate import alloc  # noqa: E402
 from map_validate.digest import record_digest, sha256_text  # noqa: E402
 
 OUT = ROOT / "fixtures" / "0.1"
@@ -168,7 +168,7 @@ CLAIM_REF = {"type": "map_claim_ref", "map_version": "0.1",
              "claim_ids": seg2["claim_ids"], "support": seg2["support"],
              "unsupported": seg2["unsupported_fraction"] > 0, "contested": seg2["contested_fraction"] > 0,
              "record_uri": f"https://records.example.com/r/{sentence['record_id']}"}
-CT_EVIDENCE = {"scheme": spur.CT_EVIDENCE_SCHEME,
+CT_EVIDENCE = {"scheme": "https://modelaccountabilityprotocol.io/map/0.1",  # the CT binding's evidence scheme
                "ref": f"https://records.example.com/r/{sentence['record_id']}",
                "digest": record_digest(sentence)}
 
@@ -308,9 +308,6 @@ INVALID_EVENTS = {
                                   emut(lambda es: es[1]["bindings"]["ct"].update(content_telemetry_id="abc"))),
 }
 
-VIEW_OPTS = spur.ViewOptions(agent_id="agent.example.com", record_base_url="https://records.example.com/r/")
-
-
 def dump(path: Path, obj) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(obj, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -339,17 +336,9 @@ def main() -> None:
         expected[name] = code
     dump(OUT / "events" / "invalid" / "expected.json", expected)
 
-    view = spur.build_view(EVENTS, [sentence], VIEW_OPTS)
-    vdir = OUT / "spur-view"
-    outputs = {vdir / "ct" / f"session-{sess['session_id']}.json": sess for sess in view.sessions}
-    outputs |= {vdir / "records" / f"{rid}.json": rec for rid, rec in view.records.items()}
-    outputs[vdir / "findings.json"] = view.findings()
-    for old in set(vdir.rglob("*.json")) - set(outputs):  # stale golden output
-        old.unlink()
-    for path, obj in outputs.items():
-        dump(path, obj)
+    # The CT (SPUR) view and its golden output moved to mactp.integrations.content_telemetry (Dec 8, 2026).
     print(f"wrote {len(VALID) + 2} valid and {len(INVALID)} invalid records, "
-          f"{len(EVENTS)} events, {len(INVALID_EVENTS)} invalid event streams and the SPUR view to {OUT}")
+          f"{len(EVENTS)} events and {len(INVALID_EVENTS)} invalid event streams to {OUT}")
 
 
 if __name__ == "__main__":
