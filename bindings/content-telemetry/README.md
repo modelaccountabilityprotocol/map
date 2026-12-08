@@ -181,9 +181,11 @@ The level comes from the turn events that carry one (`turn_completed` wins over 
 
 ## 10. The tool
 
-The reference tool is `mactp-ct`, in the MAP Python SDK (`mactp.integrations.content_telemetry`, extra `mactp[ct]`). It was `map-spur` in `map-validate` until December 8, 2026; Content Telemetry is a binding, not core MAP, so the export moved to the SDK's integrations. It reads MAP 0.1 records and events; a version for 0.2 records (citations and `evidence_weights`, with the attribution extension for stance and contribution) is still to come.
+The reference tool is `mactp-ct`, in the MAP Python SDK (`mactp.integrations.content_telemetry`, extra `mactp[ct]`). It was `map-spur` in `map-validate` until December 8, 2026; Content Telemetry is a binding, not core MAP, so the export moved to the SDK's integrations. It reads MAP 0.1 records with their events, and MAP 0.2 records (section 12), one version per run.
 
 ```bash
+mactp-ct view --records run.jsonl --agent-id agent.example.com \
+  --record-base-url https://records.example.com/r/ --out spur/                  # MAP 0.2 log
 mactp-ct view --events session.jsonl --records rec/*.json \
   --agent-id agent.example.com --record-base-url https://records.example.com/r/ --out spur/
 mactp-ct view --records rec/*.json --assert-ingestion --out spur/   # records only
@@ -195,6 +197,27 @@ mactp-ct derive --events session.jsonl --records rec/*.json         # MAP measur
 `--assert-ingestion` is for producers that have records but no event stream. It asserts that the producer is the agent, and that every chunk in each record entered the generation context. It emits one `content_grounded` per chunk and no citations, because a record does not say what the output displayed as a citation.
 
 The SDK's tests (`python-sdk/tests/test_content_telemetry.py`) validate the view against CT's own schemas and application-layer checks (`tests/validate.py` in the CT repository) when `CT_REPO` points at a checkout. Golden output for the fixture session is in `python-sdk/tests/fixtures/content_telemetry/view-golden/`.
+
+## 12. MAP 0.2 records
+
+*Added December 8, 2026, with the MAP 0.2 draft (SPEC-0.2-draft.md). Sections 2–9 describe MAP 0.1 events and records; this section says what changes for 0.2.*
+
+MAP 0.2 has no event stream in its core: a record already states what was in the step's context (`sources`, `chunks`) and what the output cites (`citations`). So the CT lifecycle events that a 0.1 producer had to emit come from the records themselves:
+
+| CT event | From a 0.2 record |
+|---|---|
+| `content_grounded` | One per chunk of a source whose `kind` is `document`, `tool_result`, `agent_output` or `memory` and whose `tier` is reported (default `retrieved` and `tool`, as in section 9). The request and the mandate are never reported. `data`: `scope: turn`, `content_hash`, `chars_ingested`, `media_type`, `content_version`. |
+| `content_cited` | One per entry of `citations`. `output_id` is `context.output_id`, else `output.output_ref`. `data.citation_type` from the citation's `usage` (section 5); `content_hash` from the cited chunk; `excerpt_hash` and `excerpt_chars` from the cited segment; `url_verified` from `citations[].bindings.ct`. |
+| `content_retrieved`, `content_presented`, `content_engaged`, `turn_started`, `turn_completed` | Not in a 0.2 record. A host that sees them may still pass them in, in the event format of section 3; they are projected as before. When the stream already cites an output, the stream's citations are used and the record's are not. |
+
+- **Session.** `context.session_id`, else the record's `step.run_id`. `bindings.ct.session_id` still overrides.
+- **Content identity.** CT needs `content_url` or `content_id` on content events. A source without either gets a derived `content_id`: `map:call:{record_id}:{action_id}` for a tool result (the call it came from), `map:record:{record_id}` for another agent's output, else `map:{record_id}:{source_id}`. The report lists each derived id.
+- **Evidence.** `data.evidence` uses the scheme `https://modelaccountabilityprotocol.io/map/0.2`; `digest` is the 0.2 record digest (JCS without `attestation.signature`) of the record as served.
+- **Privacy.** As section 8. A 0.2 record is served redacted (SPEC-0.2-draft §4.6: no chunk text, argument values, outcome content, rationale text, or claim text in the attribution extension) when the paired turn requires it or no level is known.
+- **Findings** (MAP-side, never projected): each `evidence_weights` entry; and, when the record carries the attribution extension, per run: citation verdicts (section 5's rules, using the run's edges for the citation: those naming its `citation_id`, else those on the cited chunk for the cited segment or its claims), content with contribution that was never cited, and content that refutes the output. Without the extension there are no verdicts: a 0.2 citation carries no stance.
+- One run of the tool takes records of one `map_version`.
+
+The SDK's tests check the 0.2 view against CT's conformance runner (CT @ 7da55f2) on the level 1 and level 4 fixture logs of `map-spec/fixtures/draft/`.
 
 ## 11. Open items for the CT maintainers
 

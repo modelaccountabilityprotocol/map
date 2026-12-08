@@ -637,6 +637,7 @@ A binding maps MAP onto another format, as in 0.1 §12: members under `bindings.
 - **MP-0001 samples.** They use `kind: tool_call`, `gate.allow`, `approve`/`deny` and `call_ref` to the call's record; they will be rebuilt in this draft's vocabulary, with outcome records.
 - **Mandate fields the reference SDK writes but this draft does not define:** `conditions`, `limits`, `task_in_data`, `budgeted`. Define them or drop them before release.
 - **`call_ref` when one record holds outcomes for calls from two records with the same `action_id`.** `action_id` is unique only within its record, so such a `call_ref` is ambiguous. Options: add the call's `record_id` to `call_ref`, or forbid it.
+- **Redacted records and the chain.** `prev` and every link cite the digest of the full record, so a log served in the redacted form (§4.6) cannot be chain-checked: its records have other digests. Options: digest over a form with the redactable fields replaced by their hashes, so both forms share one digest; or serve redacted records with the full record's digest and say what was removed.
 - **Inline annotation.** 0.1's `map_claim_ref` carries support scores; it belongs to the attribution extension. Whether the core needs an inline anchor for citations at all (hosts already return their own).
 - **0.1 open issues.** O1 (stance of an unchecked citation) is closed: core citations carry no stance. O2–O7 concern weighting, claims and scoring and move to the attribution extension. O8 (agent responses and MAP-Action) is answered by this draft.
 
