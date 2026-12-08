@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://modelaccountabilityprotocol.io/schemas/draft/record.schema.json",
   "title": "MAP record (0.2 draft)",
-  "description": "One step of one agent: content evidence, calls and outcomes. See SPEC-0.2-draft.md §3.",
+  "description": "One step of one agent: answer evidence (sources, citations, evidence weights), calls and outcomes. Claims and scores are in the attribution extension. See SPEC-0.2-draft.md §3-§6.",
   "type": "object",
   "required": [
     "map_version",
@@ -98,31 +98,36 @@
       }
     },
     "output": {
-      "type": "object"
+      "$ref": "#/$defs/output"
     },
     "segmentation": {
-      "type": "object"
+      "type": "object",
+      "required": [
+        "method"
+      ],
+      "properties": {
+        "method": {
+          "enum": [
+            "response",
+            "paragraph",
+            "sentence",
+            "citation-scope",
+            "custom"
+          ]
+        },
+        "by": {
+          "enum": [
+            "provider",
+            "producer"
+          ]
+        }
+      }
     },
     "segments": {
       "type": "array",
       "items": {
         "$ref": "#/$defs/segment"
       }
-    },
-    "claims": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "required": [
-          "claim_id"
-        ]
-      }
-    },
-    "attribution": {
-      "$ref": "#/$defs/method"
-    },
-    "aggregation": {
-      "$ref": "#/$defs/method"
     },
     "evidence": {
       "type": "array",
@@ -167,7 +172,22 @@
       "$ref": "#/$defs/bindings"
     },
     "extensions": {
-      "type": "object"
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^(x-)?[a-z][a-z0-9_-]*$"
+      }
+    },
+    "citations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/citation"
+      }
+    },
+    "evidence_weights": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/weights"
+      }
     }
   },
   "$defs": {
@@ -456,162 +476,80 @@
         "segment_id": {
           "$ref": "#/$defs/localId"
         },
+        "part_id": {
+          "$ref": "#/$defs/localId"
+        },
+        "selector": {
+          "type": "object",
+          "required": [
+            "type"
+          ]
+        },
+        "media_type": {
+          "type": "string"
+        },
         "excerpt_hash": {
           "$ref": "#/$defs/sha256"
+        },
+        "chars": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "duration_ms": {
+          "type": "integer",
+          "minimum": 0
         },
         "bindings": {
           "$ref": "#/$defs/bindings"
         }
       },
-      "not": {
-        "required": [
-          "output_element_id"
-        ]
-      }
-    },
-    "method": {
-      "type": "object",
-      "required": [
-        "method"
-      ],
-      "properties": {
-        "method": {
-          "type": "string"
-        },
-        "model": {
-          "type": "object"
-        },
-        "params": {
-          "type": "object"
-        },
-        "metrics": {
-          "type": "object"
-        }
-      }
+      "additionalProperties": false
     },
     "edge": {
       "type": "object",
+      "required": [
+        "relation",
+        "chunk_id",
+        "origin",
+        "result"
+      ],
       "properties": {
         "relation": {
-          "enum": [
-            "evidence",
-            "authority"
-          ]
+          "const": "authority"
         },
         "chunk_id": {
           "$ref": "#/$defs/localId"
         },
+        "action_id": {
+          "$ref": "#/$defs/localId"
+        },
+        "argument_id": {
+          "$ref": "#/$defs/localId"
+        },
+        "origin": {
+          "enum": [
+            "mandate",
+            "user",
+            "designated_source",
+            "agent",
+            "computed"
+          ]
+        },
+        "result": {
+          "enum": [
+            "pass",
+            "fail"
+          ]
+        },
         "bindings": {
           "$ref": "#/$defs/bindings"
         }
       },
-      "required": [
-        "chunk_id"
-      ],
-      "if": {
-        "required": [
-          "relation"
-        ],
-        "properties": {
-          "relation": {
-            "const": "authority"
-          }
-        }
-      },
-      "then": {
-        "required": [
-          "origin",
-          "result"
-        ],
-        "properties": {
-          "action_id": {
-            "$ref": "#/$defs/localId"
-          },
-          "argument_id": {
-            "$ref": "#/$defs/localId"
-          },
-          "origin": {
-            "enum": [
-              "mandate",
-              "user",
-              "designated_source",
-              "agent",
-              "computed"
-            ]
-          },
-          "result": {
-            "enum": [
-              "pass",
-              "fail"
-            ]
-          }
-        },
-        "oneOf": [
-          {
-            "required": [
-              "action_id"
-            ]
-          },
-          {
-            "required": [
-              "argument_id"
-            ]
-          }
-        ]
-      },
-      "else": {
-        "required": [
-          "stance",
-          "entailment"
-        ],
-        "properties": {
-          "segment_id": {
-            "$ref": "#/$defs/localId"
-          },
-          "claim_id": {
-            "$ref": "#/$defs/localId"
-          },
-          "stance": {
-            "enum": [
-              "supports",
-              "qualifies",
-              "refutes",
-              "mentions",
-              "insufficient"
-            ]
-          },
-          "usage": {
-            "enum": [
-              "quote",
-              "paraphrase",
-              "translation",
-              "reference",
-              "rebuttal"
-            ]
-          },
-          "entailment": {
-            "$ref": "#/$defs/score"
-          },
-          "contribution": {
-            "$ref": "#/$defs/score"
-          },
-          "citation_ref": {
-            "type": "string"
-          }
-        },
-        "oneOf": [
-          {
-            "required": [
-              "segment_id"
-            ]
-          },
-          {
-            "required": [
-              "claim_id"
-            ]
-          }
-        ]
-      }
+      "additionalProperties": false
     },
     "decision": {
       "enum": [
@@ -992,6 +930,169 @@
           "type": "string"
         }
       }
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "output_ref": {
+          "type": "string"
+        },
+        "content_hash": {
+          "$ref": "#/$defs/sha256"
+        },
+        "chars": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "duration_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "part_id",
+              "content_hash"
+            ],
+            "properties": {
+              "part_id": {
+                "$ref": "#/$defs/localId"
+              },
+              "media_type": {
+                "type": "string"
+              },
+              "content_hash": {
+                "$ref": "#/$defs/sha256"
+              },
+              "chars": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "duration_ms": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "citation": {
+      "type": "object",
+      "required": [
+        "citation_id",
+        "segment_id",
+        "source_id"
+      ],
+      "properties": {
+        "citation_id": {
+          "$ref": "#/$defs/localId"
+        },
+        "segment_id": {
+          "$ref": "#/$defs/localId"
+        },
+        "source_id": {
+          "$ref": "#/$defs/localId"
+        },
+        "chunk_id": {
+          "$ref": "#/$defs/localId"
+        },
+        "citation_ref": {
+          "type": "string"
+        },
+        "usage": {
+          "enum": [
+            "quote",
+            "paraphrase",
+            "translation",
+            "reference",
+            "rebuttal"
+          ]
+        },
+        "by": {
+          "enum": [
+            "model",
+            "producer"
+          ]
+        },
+        "bindings": {
+          "$ref": "#/$defs/bindings"
+        }
+      },
+      "additionalProperties": false
+    },
+    "weights": {
+      "type": "object",
+      "required": [
+        "method",
+        "by",
+        "sources"
+      ],
+      "properties": {
+        "method": {
+          "type": "string",
+          "minLength": 1
+        },
+        "definition_digest": {
+          "$ref": "#/$defs/sha256"
+        },
+        "by": {
+          "type": "object",
+          "required": [
+            "name"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            }
+          }
+        },
+        "params": {
+          "type": "object"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "source_id",
+              "weight"
+            ],
+            "properties": {
+              "source_id": {
+                "$ref": "#/$defs/localId"
+              },
+              "chunk_id": {
+                "$ref": "#/$defs/localId"
+              },
+              "weight": {
+                "$ref": "#/$defs/score"
+              },
+              "detail": {
+                "type": "object"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "metrics": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false
     }
   }
 }

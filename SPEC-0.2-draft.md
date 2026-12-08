@@ -1,6 +1,6 @@
 # MAP 0.2 (draft): the record of an agent's steps
 
-**Status:** working draft, December 7, 2026. Not released. When 0.2 is released, this text replaces `SPEC.md`, and `schemas/draft/` becomes `schemas/0.2/`. Decisions behind it are listed in [ROADMAP.md](ROADMAP.md). The worked samples are in [`proposals/mp-0001/samples/`](proposals/mp-0001/samples/); they still use the labels of November 16, 2026 (see §16).
+**Status:** working draft, December 7, 2026; answer evidence revised December 8, 2026. Not released. When 0.2 is released, this text replaces `SPEC.md`, and `schemas/draft/` becomes `schemas/0.2/`. Decisions behind it are listed in [ROADMAP.md](ROADMAP.md). The worked samples are in [`proposals/mp-0001/samples/`](proposals/mp-0001/samples/); they still use the labels of November 16, 2026 (see §16).
 
 The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are to be read as described in RFC 2119 and RFC 8174 when, and only when, they appear in all capitals.
 
@@ -10,7 +10,7 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are to be read as descr
 
 MAP records what an agent did, step by step, and why it was allowed to do it. One **record** covers one **step** of one agent. A record can hold:
 
-- **content evidence**: how well the step's output is supported by the content in its context (the MAP-Core material of 0.1, §4);
+- **answer evidence**: what was in the step's context, what its output cites, and how much each source weighed (§4);
 - **calls**: the tool calls and delegations the step proposed, with their arguments, where each critical argument came from, and the decisions taken on them (§5);
 - **outcomes**: what came out of calls made in earlier steps (§6).
 
@@ -18,7 +18,7 @@ Records written by one agent form a hash chain; chains of agents that delegate t
 
 **Parties.** The *principal* is the person or organization a mandate speaks for. An *agent* acts under a mandate; its role in a step is `responsible` (does the work), `accountable` (owns the result, usually by delegating) or `verifier` (judges). The *Verifier* is the model or service that judges a proposed call against the mandate's text. The *gate* is the deterministic check that enforces the mandate's structured part. A *reader* is a user or an agent relying on a record.
 
-**What is not in the core.** Content lifecycle and measurement events, rights metadata, and other Content Telemetry (SPUR) notions are not part of MAP 0.2; they belong to the Content Telemetry binding (§15). The core keeps the identifiers and hashes such a binding needs (§4.4). Compensation values, model persistent identifiers (MPID) and trust credentials (MAP-Trust) are out of scope; the last two have reserved fields (§3.3).
+**What is not in the core.** Content lifecycle and measurement events, rights metadata, and other Content Telemetry (SPUR) notions are not part of MAP 0.2; they belong to the Content Telemetry binding (§15). The core keeps the identifiers and hashes such a binding needs (§4.4). Claims, stance, entailment, contribution shares and support metrics are in the attribution extension (§15.2), not the core. Compensation values, model persistent identifiers (MPID) and trust credentials (MAP-Trust) are out of scope; the last two have reserved fields (§3.3).
 
 ## 2. Documents and encodings
 
@@ -27,7 +27,7 @@ Records written by one agent form a hash chain; chains of agents that delegate t
 | Record | [`schemas/draft/record.schema.json`](schemas/draft/record.schema.json) | One step of one agent (§3). |
 | Mandate | [`schemas/draft/mandate.schema.json`](schemas/draft/mandate.schema.json) | The structured form of a MANDATE.md (§8). |
 | Log | none (JSON Lines of records) | Every record of one run, in write order. |
-| Inline annotation | [`schemas/0.1/claim-ref.schema.json`](schemas/0.1/claim-ref.schema.json) | Unchanged from 0.1. |
+| Attribution extension | [`schemas/draft/extensions/attribution.schema.json`](schemas/draft/extensions/attribution.schema.json) | Claims and scores, outside the core (§15.2). |
 
 - JSON Schema draft 2020-12. Schema `$id`s live under `https://modelaccountabilityprotocol.io/schemas/{version}/`.
 - **Canonical form.** JSON values are canonicalized with JCS (RFC 8785).
@@ -47,19 +47,21 @@ Records written by one agent form a hash chain; chains of agents that delegate t
 | `step` | ✓ | Who wrote it and where it sits in the chain (§3.2). |
 | `model` | | The model that produced the step's output or proposed its calls (§3.3). Absent for steps with no model, such as an outcome written by recovery. |
 | `mandate_ref` | | The mandate the step acted under. REQUIRED when `actions` is non-empty. |
-| `context` | | Join keys `session_id`, `turn_id`, `output_id` (§4.4). |
+| `context` | | Join keys `session_id`, `turn_id`, `output_id` (§4.7). |
 | `code` | | For a step whose calls were made by code the model wrote: `{digest, language}` of that code (§5.7). |
 | `sources`, `chunks` | | What was in context (§4.1). Also used for call provenance (§5.2). |
-| `output`, `segmentation`, `segments`, `claims`, `attribution`, `aggregation` | | Content evidence (§4). |
-| `evidence` | | Edges: `evidence` relation for content, `authority` relation for calls (§4.2, §5.2). |
+| `output`, `segmentation`, `segments` | | What the step produced (§4.2). |
+| `citations` | | Which content the output cites (§4.3). |
+| `evidence_weights` | | How much each source weighed, by a named method (§4.4). |
+| `evidence` | | `authority` edges: where a call and its arguments got their authority (§5.2). |
 | `actions` | | Calls proposed in this step (§5). |
 | `outcomes` | | Outcomes of calls proposed in earlier records (§6). |
 | `trust_refs` | | Reserved. MUST be empty. |
 | `attestation` | | §3.4. |
-| `bindings` | | Binding members (§15). Also allowed on sources, chunks, segments, evidence edges, actions and outcomes. |
-| `extensions` | | Vendor data. Readers MUST ignore unknown keys. |
+| `bindings` | | Binding members (§15). Also allowed on sources, chunks, segments, citations, evidence edges, actions and outcomes. |
+| `extensions` | | Named extensions (§15.1), e.g. `extensions.attribution`. Readers MUST ignore unknown names. |
 
-A record MUST carry at least one of: content evidence (`output` with `segments`), `actions`, or `outcomes`. A record MAY carry all three: a step can answer, propose new calls and report outcomes of earlier calls at once. An outcome MUST NOT be in the same record as its call (§6.1).
+A record MUST carry at least one of: answer evidence (`output` with `segments`), `actions`, or `outcomes`. A record MAY carry all three: a step can answer, propose new calls and report outcomes of earlier calls at once. An outcome MUST NOT be in the same record as its call (§6.1).
 
 ### 3.2 Step
 
@@ -99,13 +101,15 @@ As in 0.1 §3.4. `model.id` is the provider's string. Open-weight models SHOULD 
 
 `attestation` is optional. An unsigned record sets `issuer` to `"self"` or to the writer's name. A signed record carries `issuer` (a URI, e.g. `did:web:…`) and `signature`: a detached JWS over the record's JCS form with `attestation.signature` removed, in the format of §9. The hash chain (§7) makes a log tamper-evident without record signatures; signatures add who wrote it.
 
-## 4. Content evidence
+## 4. Answer evidence
 
-Content evidence is the MAP-Core record of 0.1, carried into the step record. The following 0.1 sections apply unchanged except as listed here: §3.2 (collections), §3.3 (stance, usage, scores), §4 (selectors, hashes, sizes), §5 (attribution and aggregation methods), §7 (redacted form), §9 (inline annotation). *(Draft note: the text of those sections will be copied in, with the edits below, before release.)*
+When a step produces an output (an answer, a summary, a message), the record says what was in the step's context, what the output is, which content the output cites, and how much each source weighed. That is the evidence for the answer, and it is all the core asks for.
+
+**What is not in the core.** Claims extracted from the output, stance (supports, refutes …), entailment scores, per-source contribution shares and support metrics are measurements someone runs on an answer: a grounding check, or a share of value for compensation. They say nothing about whether the agent was allowed to act, and they need a scoring model the agent may not have. They are defined in the **attribution extension** (§15.2), which any producer can add; a record without it is complete. 0.1 had them in the core.
 
 ### 4.1 Sources and chunks
 
-A source has `source_id`, `kind`, `tier`, and where known `content_url` (an IRI), `content_id`, `content_version` and `media_type`.
+A **source** is something placed in the step's context. It has `source_id`, `kind`, `tier`, and where known `content_url` (an IRI), `content_id`, `content_version` and `media_type`. Provider-native citation or locator objects MAY be kept unchanged in `locators`; they are pointers, not identity.
 
 | `kind` | What it is |
 |---|---|
@@ -118,30 +122,100 @@ A source has `source_id`, `kind`, `tier`, and where known `content_url` (an IRI)
 
 `tier` says who put the source in context: `system`, `operator`, `user`, `retrieved` (default), `tool` or `agent`.
 
-**Changes from 0.1.** `sources[].rights` is removed from the core (it moves to the CT binding). Chunks are unchanged.
+A **chunk** is the part of a source that was in context: `chunk_id`, `source_id`, `scope` (`whole`, `excerpt` or `region`), a `selector` for `excerpt` and `region` (none for `whole`), `content_hash`, `media_type` (default `text/plain`), a size (`chars` for text, else `bytes`, plus `duration_ms` for audio and video) and optional `text`.
 
-### 4.2 Evidence edges
+**Selectors** are W3C Web Annotation selectors: `TextPositionSelector` (Unicode code points, no normalization), `DataPositionSelector` (bytes), `FragmentSelector` with Media Fragments (time, `xywh=`), RFC 6901 (JSON), RFC 7111 (CSV) or RFC 8118 (PDF pages), and `SvgSelector`. A reader that does not understand a selector MUST still accept the record.
 
-Content edges are 0.1 edges with `relation: "evidence"` (the default when `relation` is absent). Changes from 0.1:
+**Hashes.** `content_hash` covers the exact content placed in context (the chunk, not the whole document, when the agent chunked it). When the selected content cannot be extracted as exact bytes (an image region), the hash covers the whole part or source and the selector names the region. When `text` is present, the hash and `chars` MUST match it.
 
-- `contribution` is OPTIONAL. When present, its meaning and normalization are fixed by the attribution method, and 0.1's rules apply (non-supporting edges have 0; sums ≤ 1 over the method's scope). A method that does not allocate shares omits it.
-- `usage` stays in the core. An agent reports it when it can; a scorer may measure it.
+### 4.2 Output and segments
 
-### 4.3 Segments
+`output` describes what the step produced, never the content itself: `output_ref` (an opaque pointer), `content_hash`, a size, and `parts` (`part_id`, `media_type`, `content_hash`, size) when the output has more than one part.
 
-Unchanged from 0.1, except that `segments[].output_element_id` is removed from the core (it moves to the CT binding).
+A **segment** is a span of the output: `segment_id`, `part_id` (MAY be omitted with one part), `selector` into that part (none means the whole part), `media_type`, `excerpt_hash` and a size. Segments of one part MUST NOT overlap. `segmentation` says how the output was cut: `method` (`response`, `paragraph`, `sentence`, `citation-scope` or `custom`) and `by` (`provider` when the segments are the provider's citation spans, `producer` otherwise).
 
-### 4.4 Hooks for bindings
+### 4.3 Citations
 
-A binding attaches its own data (user feedback, presentation, rights) to MAP through these core identifiers and hashes, and needs nothing else:
+A **citation** says that a segment of the output points at a source, as the model or its host returned it:
+
+```json
+"citations": [
+  { "citation_id": "c1", "segment_id": "s2", "source_id": "transactions", "chunk_id": "transactions.c1",
+    "citation_ref": "toolu_01…#cit-0", "usage": "paraphrase", "by": "model" }
+]
+```
+
+| Field | Req | Notes |
+|---|---|---|
+| `citation_id` | ✓ | Unique within the record. |
+| `segment_id` | ✓ | The cited span of the output. |
+| `source_id` | ✓ | The source cited. |
+| `chunk_id` | | The chunk cited, when known. MUST belong to `source_id`. |
+| `citation_ref` | | The provider's or host's own id for the citation, passed through unchanged. |
+| `usage` | | How the output uses the content, when known: `quote`, `paraphrase`, `translation`, `reference` or `rebuttal`. |
+| `by` | | `model` (the model returned it; default) or `producer` (the record's writer added it). |
+
+A citation has no stance and no score. It records that the output points at the content, not that the content supports it; checking that is a measurement (§15.2).
+
+### 4.4 Evidence weights
+
+`evidence_weights` says how much each source weighed in the output, by a named method. A record MAY carry several entries, one per method.
+
+```json
+"evidence_weights": [{
+  "method": "citation-count/v1",
+  "by": { "name": "mactp", "version": "0.2.0" },
+  "params": {},
+  "sources": [ { "source_id": "transactions", "weight": 0.6667, "detail": { "citations": 2 } },
+               { "source_id": "bill", "weight": 0.3333, "detail": { "citations": 1 } } ],
+  "metrics": { "citation_count": 3, "cited_source_count": 2, "source_count": 4, "cited_fraction": 0.75 }
+}]
+```
+
+| Field | Req | Notes |
+|---|---|---|
+| `method` | ✓ | Which method computed the weights: a registered name `{name}/v{n}`, or an absolute URI. |
+| `definition_digest` | | Hash of the method's definition document. REQUIRED when `method` is a URI. |
+| `by` | ✓ | What computed them: `{name, version}`, plus the §3.3 model members when a model did. |
+| `params` | | Every parameter whose value differs from the method's default. |
+| `sources` | ✓ | One entry per weighted source: `source_id`, optional `chunk_id`, `weight` in [0, 1], optional `detail` (shape declared by the method). |
+| `metrics` | | Record-level numbers the method declares. |
+
+**How a weight is computed is fixed by the method, not by the record.** The record names the method and its parameters; the method's entry in the registry ([`methods/README.md`](methods/README.md)) defines the computation, its parameters and defaults, the `detail` and `metrics` it writes, and what its weights are normalized over. Rules for every method:
+
+- weights are in [0, 1], and within one entry they sum to at most 1;
+- a source appears at most once per entry, unless the method weighs chunks, in which case each (source, chunk) pair appears at most once;
+- an entry has one method; weights from different methods MUST NOT be added or compared as if they were one measure;
+- a validator recomputes the weights of methods with a reference implementation, and checks the rest only for these rules.
+
+An extension (§15) that measures sources its own way also writes its result here, as an entry under its own registered method, so a reader that does not know the extension still reads the weights.
+
+### 4.5 `citation-count/v1`
+
+The core method. It needs nothing beyond the citations, so any producer can compute it.
+
+- **Inputs:** `citations` and `segments`. A citation counts once; two citations with the same `segment_id` and `source_id` count once.
+- **Weight** of a source = citations of that source ÷ all citations. With no citations, `sources` is empty.
+- **`detail`**: `{citations}`, the source's count.
+- **`metrics`**: `citation_count`; `cited_source_count`; `source_count` (sources in the record whose `kind` is `document`, `tool_result`, `agent_output` or `memory`); `cited_fraction`, the share of the output in segments that have at least one citation (by `chars` when every segment is text, else by segment count).
+- **Parameters:** none.
+- Weights and `cited_fraction` are rounded to 4 decimal places; validators compare with tolerance 1e-3. Reference implementation: `citation_count_v1` in [`src/map_validate/v02.py`](src/map_validate/v02.py).
+
+### 4.6 Redacted form
+
+A redacted record sets `redacted: true` and omits `chunks[].text`, argument `value`s, outcome `output.content` and `rationale.text`. It keeps every selector and hash, so anyone holding the content can still check it.
+
+### 4.7 Hooks for bindings and extensions
+
+A binding or extension attaches its own data (user feedback, presentation, rights, scores) through these core identifiers and hashes, and needs nothing else:
 
 - `record_id` and the record digest;
 - `context.session_id`, `turn_id`, `output_id`;
 - source `content_url`, `content_id`, `content_version`;
 - chunk `content_hash`;
 - `segment_id` and segment `excerpt_hash`;
-- `evidence[].citation_ref`: an opaque id of the citation an edge verifies (a host-native citation id, or a binding's event id);
-- `bindings.{name}` members.
+- `citation_id` and `citation_ref`;
+- `bindings.{name}` and `extensions.{name}` members.
 
 ## 5. Calls
 
@@ -168,7 +242,7 @@ An entry in `actions` is a **call**: a tool call or a delegation the step propos
 
 ### 5.2 Argument provenance
 
-Each critical argument of an allowed call MUST trace to an origin the mandate allows. The trace is written as `authority` edges in `evidence`:
+Each critical argument of an allowed call MUST trace to an origin the mandate allows. The trace is written as edges in `evidence`, each with `relation: "authority"` (the only relation the core defines):
 
 ```json
 { "argument_id": "a1.amount", "chunk_id": "bill.amount", "relation": "authority", "origin": "designated_source", "result": "pass" }
@@ -487,7 +561,7 @@ Records: readers MAY ignore unknown fields. Mandates are must-understand: an imp
 
 ## 13. Validation
 
-`map-validate` checks a record against the schema, then these rules; given a `.jsonl` log of 0.2 records it also runs the log rules (`--mandates FILE` for `MAP-NARROW`, `--incomplete` for a run still in progress), and `--kind mandate` checks a mandate. The reference implementation is [`src/map_validate/v02.py`](src/map_validate/v02.py), with `phrasing/v1` in [`phrasing.py`](src/map_validate/phrasing.py). Fixtures for every rule and level are in [`fixtures/draft/`](fixtures/draft/), built by `tools/build_fixtures_draft.py`. Codes from 0.1 §8 still apply to content evidence, except `MAP-REF-CONTENT` and `MAP-CT-PRIVACY`, which move to the CT binding.
+`map-validate` checks a record against the schema, then these rules; given a `.jsonl` log of 0.2 records it also runs the log rules (`--mandates FILE` for `MAP-NARROW`, `--incomplete` for a run still in progress), and `--kind mandate` checks a mandate. The reference implementation is [`src/map_validate/v02.py`](src/map_validate/v02.py), with `phrasing/v1` in [`phrasing.py`](src/map_validate/phrasing.py). Fixtures for every rule and level are in [`fixtures/draft/`](fixtures/draft/), built by `tools/build_fixtures_draft.py`. 0.1's content codes for claims and scores (`MAP-EDGE-UNIT`, `MAP-ALLOC-*`, `MAP-METRICS` …) move to the attribution extension as `MAP-ATTR-*`; `MAP-REF-CONTENT` and `MAP-CT-PRIVACY` move to the CT binding.
 
 **Single record**
 
@@ -500,6 +574,13 @@ Records: readers MAY ignore unknown fields. Mandates are must-understand: an imp
 | `MAP-AUTH-EDGE` | An authority edge names both or neither of `action_id` and `argument_id`, or names one that does not exist. |
 | `MAP-PROVENANCE` | An allowed call has a critical argument with no passing authority edge. |
 | `MAP-OUTCOME-SELF` | An outcome's `of` names the record that holds it. |
+| `MAP-ID-DUP` | A duplicate id within a collection (sources, chunks, segments, citations, actions, arguments). |
+| `MAP-REF-DANGLING` | A chunk, citation or weight names a source, chunk or segment that does not exist, or a citation's chunk belongs to another source. |
+| `MAP-HASH` | A chunk's `text` does not match its `content_hash` or `chars`. |
+| `MAP-METHOD` | An `evidence_weights` method is neither registered nor an absolute URI, or a URI method has no `definition_digest`. |
+| `MAP-WEIGHTS` | Weights in one entry sum to more than 1, a source (or source and chunk) repeats in an entry, or two entries share a method. |
+| `MAP-RECOMPUTE` | A registered method's weights or metrics disagree with its reference implementation (§4.5). |
+| `MAP-EXTENSION` | A registered extension fails its schema or its own rules (codes `MAP-{NAME}-*`, e.g. `MAP-ATTR-ALLOC`). |
 
 **Log (several records)**
 
@@ -524,11 +605,28 @@ Records: readers MAY ignore unknown fields. Mandates are must-understand: an imp
 
 ## 14. OpenTelemetry
 
-As in 0.1 §10 and [`otel/attributes.md`](otel/attributes.md). Added for outcomes: attribute `act_ai.action.outcome` (`succeeded | failed | uncertain | not_run`) on the `execute_tool` or `invoke_agent` span, and event `act_ai.action.outcome` (record id and action id of the call, and the status). Both are in `otel/attributes.yaml`.
+As in 0.1 §10 and [`otel/attributes.md`](otel/attributes.md). Added for outcomes: attribute `act_ai.action.outcome` (`succeeded | failed | uncertain | not_run`) on the `execute_tool` or `invoke_agent` span, and event `act_ai.action.outcome` (record id and action id of the call, and the status). Added for answer evidence: `act_ai.citation.count`, `act_ai.cited_fraction` and `act_ai.evidence.method`. The support attributes (`act_ai.support`, `act_ai.unsupported_fraction`, `act_ai.contested_fraction`, `act_ai.claim.*`, `act_ai.attribution.method`, `act_ai.aggregation.method`) are set only by producers of the attribution extension. All are in `otel/attributes.yaml`.
 
-## 15. Bindings
+## 15. Extensions and bindings
 
-As in 0.1 §12. Content Telemetry 1.0 is a binding: its events (0.1 §11), `rights`, `output_element_id`, `presentation_ref` and the rules `MAP-REF-CONTENT` and `MAP-CT-PRIVACY` are defined in [`bindings/content-telemetry/`](bindings/content-telemetry/README.md), not in the core.
+### 15.1 Extensions
+
+An **extension** adds data to MAP that the core does not define, under `extensions.{name}` on the record. A registered extension has a document in [`extensions/{name}/`](extensions/) and a schema at `schemas/{version}/extensions/{name}.schema.json`. An extension:
+
+- MUST NOT change the meaning of a core field, or make an optional core field required;
+- refers to core content by its ids (`segment_id`, `chunk_id`, `source_id`, `citation_id`), never by copying it;
+- MAY register methods for `evidence_weights` (§4.4) and SHOULD write its per-source result there, so readers that do not know it still get the weights;
+- MAY define validation rules, with codes `MAP-{NAME}-*`.
+
+A record stays valid MAP if every extension is removed. Readers MUST ignore extensions they do not know; validators check the ones they know. Names are lowercase; vendor extensions that are not registered start with `x-` (e.g. `x-acme`).
+
+### 15.2 The attribution extension
+
+[`extensions/attribution/`](extensions/attribution/README.md) carries what 0.1 had in its core: claims, the stance and entailment of each (segment or claim, chunk) pair, contribution shares, the support metrics (`support`, `unsupported_fraction`, `contested_fraction`), and the methods that compute them (`proportional-entailment/v0`, `segment-entailment/v0`, `segment-mean/v0`). Each attribution run writes an `evidence_weights` entry under its method name, with each source's summed contribution as its weight. Use it for grounding checks and for compensation; the core does not need it.
+
+### 15.3 Bindings
+
+A binding maps MAP onto another format, as in 0.1 §12: members under `bindings.{name}`, its own rules and tools. Content Telemetry 1.0 is a binding: its events (0.1 §11), `rights`, `output_element_id`, `presentation_ref` and the rules `MAP-REF-CONTENT` and `MAP-CT-PRIVACY` are defined in [`bindings/content-telemetry/`](bindings/content-telemetry/README.md), not in the core.
 
 ## 16. Open issues
 
@@ -539,12 +637,14 @@ As in 0.1 §12. Content Telemetry 1.0 is a binding: its events (0.1 §11), `righ
 - **MP-0001 samples.** They use `kind: tool_call`, `gate.allow`, `approve`/`deny` and `call_ref` to the call's record; they will be rebuilt in this draft's vocabulary, with outcome records.
 - **Mandate fields the reference SDK writes but this draft does not define:** `conditions`, `limits`, `task_in_data`, `budgeted`. Define them or drop them before release.
 - **`call_ref` when one record holds outcomes for calls from two records with the same `action_id`.** `action_id` is unique only within its record, so such a `call_ref` is ambiguous. Options: add the call's `record_id` to `call_ref`, or forbid it.
-- 0.1 open issues O1–O7 still apply to content evidence. O8 (agent responses and MAP-Action) is answered by this draft.
+- **Inline annotation.** 0.1's `map_claim_ref` carries support scores; it belongs to the attribution extension. Whether the core needs an inline anchor for citations at all (hosts already return their own).
+- **0.1 open issues.** O1 (stance of an unchecked citation) is closed: core citations carry no stance. O2–O7 concern weighting, claims and scoring and move to the attribution extension. O8 (agent responses and MAP-Action) is answered by this draft.
 
 ## Appendix A. Changes from 0.1
 
 - One record per step, with `step`, `actions`, `outcomes` (MP-0001, and the calls-and-outcomes decision of December 7, 2026).
 - Mandates, signatures, the authority chain and conformance levels are now in the spec.
 - Content Telemetry leaves the core: events (§11 of 0.1), `rights`, `output_element_id`, `presentation_ref`, `MAP-REF-CONTENT`, `MAP-CT-PRIVACY`.
-- `contribution` is optional; `usage` stays.
+- Answer evidence is citations plus `evidence_weights` by a named method (`citation-count/v1` in the core). Claims, stance, entailment, contribution and the support metrics move to the attribution extension (December 8, 2026). `usage` stays, on citations.
+- Named extensions (`extensions.{name}`) beside bindings.
 - `kind` on sources; tier `agent`.

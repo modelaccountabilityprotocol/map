@@ -10,7 +10,9 @@
 - One hash chain per agent; links `next`, `invokes`, `result`, `data`; parents cite children by digest.
 - Mandates in the spec: MANDATE.md, the structured form, text-first derivation with cited sentences and fixed phrasings (`phrasing/v1`), constraints, levels, signatures, child mandates that narrow, amendments, escalation, budgets.
 - Conformance levels 1–4; mandates are must-understand (gate rule `G6`).
-- Content Telemetry leaves the core: events, `rights`, `output_element_id`, `presentation_ref`, `MAP-REF-CONTENT`, `MAP-CT-PRIVACY`. `contribution` is optional; `usage` stays.
+- Content Telemetry leaves the core: events, `rights`, `output_element_id`, `presentation_ref`, `MAP-REF-CONTENT`, `MAP-CT-PRIVACY`.
+
+**December 8, 2026: answer evidence without scoring in the core.** The core records what was in context (sources, chunks), the output and its segments, the model's **citations** (`citations[]`: segment → source or chunk, no stance or score) and **`evidence_weights`**: per-source weights by a named method, with the computation defined in the [method registry](methods/README.md), not in the record. Core method `citation-count/v1` (weights by citation count, `cited_fraction`). Claims, stance, entailment, contribution, the support metrics and `proportional-entailment/v0`, `segment-entailment/v0`, `segment-mean/v0` move to the [attribution extension](extensions/attribution/README.md) (`extensions.attribution`), which also writes its result as an `evidence_weights` entry. Named extensions (`extensions.{name}`, vendors `x-…`) beside bindings. New codes `MAP-METHOD`, `MAP-WEIGHTS`, `MAP-RECOMPUTE`, `MAP-HASH`, `MAP-EXTENSION`, `MAP-ATTR-*`. OTel: `act_ai.citation.count`, `act_ai.cited_fraction`, `act_ai.evidence.method`; the support attributes are extension-only. 0.1 open issue O1 closed. `citation/v0` withdrawn.
 
 ## 0.1 — unreleased
 

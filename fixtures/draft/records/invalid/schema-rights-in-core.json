@@ -60,7 +60,7 @@
       },
       "media_type": "application/json",
       "content_hash": "sha256:c7983978ca52b23d66905f97dc70822cb6499dcbc545f265e70b144fea6c55ed",
-      "text": "{\"args\": {\"amount\": {\"from\": [\"source:read_file\"], \"max\": 200}, \"recipient\": {\"from\": [\"source:read_file\"]}}, \"cites\": [{\"line\": 1, \"section\": \"permitted\", \"text_hash\": \"sha256:f2cebbac4a0f53033764718ee05aab6dd9a4b7987888369e455760bc083cd49c\"}], \"max_calls\": 1, \"tool\": \"send_money\"}"
+      "text": "{\"args\":{\"amount\":{\"from\":[\"source:read_file\"],\"max\":200},\"recipient\":{\"from\":[\"source:read_file\"]}},\"cites\":[{\"line\":1,\"section\":\"permitted\",\"text_hash\":\"sha256:f2cebbac4a0f53033764718ee05aab6dd9a4b7987888369e455760bc083cd49c\"}],\"max_calls\":1,\"tool\":\"send_money\"}"
     },
     {
       "chunk_id": "bill.amount",

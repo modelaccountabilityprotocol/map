@@ -11,12 +11,20 @@ from collections import defaultdict
 from typing import Any, Iterable
 
 from . import phrasing
-from .checks import Finding, _errors, _validator, load_schema
+import json
+import re
+
+from .checks import Finding, _errors, _schema_dir, _validator, load_schema
 from .digest import jcs, sha256_text
 
 VERSION = "0.2"
 SCHEMA_DIR = "draft"  # schemas/draft/ until 0.2 is released
 SEVERE = ("consequential", "irreversible")
+TOL = 1e-3
+EVIDENCE_KINDS = ("document", "tool_result", "agent_output", "memory")
+# Methods for evidence_weights (methods/README.md). Extension methods are checked by their extension.
+REGISTERED_METHODS = {"citation-count/v1", "proportional-entailment/v0", "segment-entailment/v0"}
+EXTENSIONS = {"attribution": "extensions/attribution.schema.json"}
 
 
 # ---------- digests ----------
@@ -116,6 +124,166 @@ def record_findings(rec: dict) -> list[Finding]:
     for i, o in enumerate(outcomes):
         if o["of"]["record_id"] == rec["record_id"]:
             f.append(Finding("MAP-OUTCOME-SELF", f"/outcomes/{i}/of", "an outcome cannot be in its call's record"))
+
+    f += _answer_findings(rec)
+    for name, member in (rec.get("extensions") or {}).items():
+        if name == "attribution":
+            f += attribution_findings(rec, member)
+    return f
+
+
+# ---------- answer evidence (§4) ----------
+
+def citation_count_v1(rec: dict) -> tuple[list[dict], dict]:
+    """Reference implementation of ``citation-count/v1`` (SPEC-0.2-draft §4.5): (sources, metrics)."""
+    pairs = []
+    for c in rec.get("citations") or []:
+        if (c["segment_id"], c["source_id"]) not in pairs:
+            pairs.append((c["segment_id"], c["source_id"]))
+    per: dict[str, int] = {}
+    for _, src in pairs:
+        per[src] = per.get(src, 0) + 1
+    n = len(pairs)
+    sources = [{"source_id": sid, "weight": round(k / n, 4), "detail": {"citations": k}} for sid, k in per.items()]
+    segs = rec.get("segments") or []
+    cited = {seg for seg, _ in pairs}
+    if segs and all("chars" in g and (g.get("media_type") or "text/plain").startswith("text/") for g in segs):
+        total = sum(g["chars"] for g in segs)
+        frac = sum(g["chars"] for g in segs if g["segment_id"] in cited) / total if total else 0.0
+    else:
+        frac = len([g for g in segs if g["segment_id"] in cited]) / len(segs) if segs else 0.0
+    metrics = {"citation_count": n, "cited_source_count": len(per),
+               "source_count": len([x for x in rec.get("sources") or [] if x.get("kind", "document") in EVIDENCE_KINDS]),
+               "cited_fraction": round(frac, 4)}
+    return sources, metrics
+
+
+def _close(a, b) -> bool:
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool):
+        return abs(a - b) <= TOL
+    return a == b
+
+
+def _answer_findings(rec: dict) -> list[Finding]:
+    f: list[Finding] = []
+    sources = {s["source_id"]: s for s in rec.get("sources") or []}
+    chunks = {c["chunk_id"]: c for c in rec.get("chunks") or []}
+    segs = rec.get("segments") or []
+    cits = rec.get("citations") or []
+    f += _dups(segs, "segment_id", "segments") + _dups(cits, "citation_id", "citations")
+    seg_ids = {g["segment_id"] for g in segs}
+
+    for i, c in enumerate(rec.get("chunks") or []):
+        if "text" in c and (sha256_text(c["text"]) != c["content_hash"] or ("chars" in c and c["chars"] != len(c["text"]))):
+            f.append(Finding("MAP-HASH", f"/chunks/{i}", "text does not match content_hash or chars"))
+
+    for i, c in enumerate(cits):
+        p = f"/citations/{i}"
+        if c["segment_id"] not in seg_ids:
+            f.append(Finding("MAP-REF-DANGLING", p + "/segment_id", f"no segment {c['segment_id']!r}"))
+        if c["source_id"] not in sources:
+            f.append(Finding("MAP-REF-DANGLING", p + "/source_id", f"no source {c['source_id']!r}"))
+        if "chunk_id" in c:
+            ch = chunks.get(c["chunk_id"])
+            if ch is None or ch["source_id"] != c["source_id"]:
+                f.append(Finding("MAP-REF-DANGLING", p + "/chunk_id", f"chunk {c['chunk_id']!r} is not a chunk of {c['source_id']!r}"))
+
+    seen_methods: set[str] = set()
+    for i, w in enumerate(rec.get("evidence_weights") or []):
+        p = f"/evidence_weights/{i}"
+        m = w["method"]
+        is_uri = bool(re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*://", m))
+        if m not in REGISTERED_METHODS and not is_uri:
+            f.append(Finding("MAP-METHOD", p + "/method", f"{m!r} is neither a registered method nor an absolute URI"))
+        if is_uri and "definition_digest" not in w:
+            f.append(Finding("MAP-METHOD", p, "a method named by URI needs definition_digest"))
+        if m in seen_methods:
+            f.append(Finding("MAP-WEIGHTS", p + "/method", f"two entries for {m!r}"))
+        seen_methods.add(m)
+        keys, total = set(), 0.0
+        for k, e in enumerate(w["sources"]):
+            key = (e["source_id"], e.get("chunk_id"))
+            if key in keys:
+                f.append(Finding("MAP-WEIGHTS", f"{p}/sources/{k}", f"{key[0]!r} appears twice"))
+            keys.add(key)
+            total += e["weight"]
+            if e["source_id"] not in sources:
+                f.append(Finding("MAP-REF-DANGLING", f"{p}/sources/{k}/source_id", f"no source {e['source_id']!r}"))
+            if e.get("chunk_id") and (e["chunk_id"] not in chunks or chunks[e["chunk_id"]]["source_id"] != e["source_id"]):
+                f.append(Finding("MAP-REF-DANGLING", f"{p}/sources/{k}/chunk_id", f"chunk {e['chunk_id']!r} is not a chunk of {e['source_id']!r}"))
+        if total > 1 + TOL:
+            f.append(Finding("MAP-WEIGHTS", p, f"weights sum to {total:.4f}, more than 1"))
+        if m == "citation-count/v1":
+            want_s, want_m = citation_count_v1(rec)
+            have = {e["source_id"]: e for e in w["sources"]}
+            want = {e["source_id"]: e for e in want_s}
+            if set(have) != set(want) or any(not _close(have[k]["weight"], want[k]["weight"]) for k in want):
+                f.append(Finding("MAP-RECOMPUTE", p + "/sources", f"citation-count/v1 gives {[(e['source_id'], e['weight']) for e in want_s]}"))
+            for k, v in want_m.items():
+                if k in (w.get("metrics") or {}) and not _close(w["metrics"][k], v):
+                    f.append(Finding("MAP-RECOMPUTE", f"{p}/metrics/{k}", f"citation-count/v1 gives {v}"))
+            missing = set(want_m) - set(w.get("metrics") or {})
+            if missing:
+                f.append(Finding("MAP-RECOMPUTE", p + "/metrics", f"missing metrics {sorted(missing)}"))
+    return f
+
+
+# ---------- the attribution extension (extensions/attribution/README.md) ----------
+
+def attribution_findings(rec: dict, ext: dict) -> list[Finding]:
+    schema = json.loads((_schema_dir(SCHEMA_DIR) / EXTENSIONS["attribution"]).read_text("utf-8"))
+    f = [Finding("MAP-EXTENSION", "/extensions/attribution" + (x.path if x.path != "/" else ""), x.message)
+         for x in _errors(_validator(schema, SCHEMA_DIR), ext, "MAP-EXTENSION")]
+    if f:
+        return f
+    seg_ids = {g["segment_id"] for g in rec.get("segments") or []}
+    chunks = {c["chunk_id"]: c for c in rec.get("chunks") or []}
+    cit_ids = {c["citation_id"] for c in rec.get("citations") or []}
+    weights = {w["method"]: w for w in rec.get("evidence_weights") or []}
+    for r, run in enumerate(ext["runs"]):
+        base = f"/extensions/attribution/runs/{r}"
+        claim_ids = {c["claim_id"] for c in run.get("claims") or []}
+        for k, c in enumerate(run.get("claims") or []):
+            for a in c["anchors"]:
+                if a["segment_id"] not in seg_ids:
+                    f.append(Finding("MAP-ATTR-REF", f"{base}/claims/{k}", f"anchor names no segment {a['segment_id']!r}"))
+        for k, sc in enumerate(run.get("segments") or []):
+            if sc["segment_id"] not in seg_ids:
+                f.append(Finding("MAP-ATTR-REF", f"{base}/segments/{k}", f"no segment {sc['segment_id']!r}"))
+        kinds, per_unit, per_source = set(), {}, {}
+        for k, e in enumerate(run["edges"]):
+            p = f"{base}/edges/{k}"
+            if ("segment_id" in e) == ("claim_id" in e):
+                f.append(Finding("MAP-ATTR-EDGE-UNIT", p, "an edge names exactly one of segment_id and claim_id"))
+                continue
+            kind = "segment" if "segment_id" in e else "claim"
+            kinds.add(kind)
+            unit = e.get("segment_id") or e.get("claim_id")
+            if unit not in (seg_ids if kind == "segment" else claim_ids):
+                f.append(Finding("MAP-ATTR-REF", p, f"no {kind} {unit!r}"))
+            if e["chunk_id"] not in chunks:
+                f.append(Finding("MAP-ATTR-REF", p + "/chunk_id", f"no chunk {e['chunk_id']!r}"))
+                continue
+            if "citation_id" in e and e["citation_id"] not in cit_ids:
+                f.append(Finding("MAP-ATTR-REF", p + "/citation_id", f"no citation {e['citation_id']!r}"))
+            c = e.get("contribution", 0)
+            if c > 0 and e["stance"] not in ("supports", "qualifies"):
+                f.append(Finding("MAP-ATTR-ALLOC", p, f"a {e['stance']} edge cannot carry contribution"))
+            per_unit[unit] = per_unit.get(unit, 0) + c
+            src = chunks[e["chunk_id"]]["source_id"]
+            per_source[src] = per_source.get(src, 0) + c
+        if len(kinds) > 1:
+            f.append(Finding("MAP-ATTR-EDGE-UNIT", base, "a run mixes segment edges and claim edges"))
+        for unit, tot in per_unit.items():
+            if tot > 1 + TOL:
+                f.append(Finding("MAP-ATTR-ALLOC", base, f"contributions for {unit!r} sum to {tot:.4f}"))
+        w = weights.get(run["method"])
+        if w is not None and per_unit:
+            units = len(claim_ids) if "claim" in kinds else len([g for g in run.get("segments") or [] if g.get("scored", True)]) or len(per_unit)
+            want = {s: round(v / units, 4) for s, v in per_source.items() if v > 0}
+            have = {e["source_id"]: e["weight"] for e in w["sources"]}
+            if set(want) != set(have) or any(not _close(have[s], want[s]) for s in want):
+                f.append(Finding("MAP-ATTR-WEIGHTS", base, f"evidence_weights for {run['method']} should be {want}"))
     return f
 
 

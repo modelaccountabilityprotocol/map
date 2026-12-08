@@ -27,7 +27,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from map_validate.digest import jcs, sha256_text  # noqa: E402
 from map_validate.phrasing import derive  # noqa: E402
-from map_validate.v02 import mandate_ref, record_digest  # noqa: E402
+from map_validate.v02 import citation_count_v1, mandate_ref, record_digest  # noqa: E402
 
 OUT = ROOT / "fixtures" / "draft"
 CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
@@ -246,29 +246,59 @@ def outcome(of: dict, status: str = "succeeded", content=None, ts: str = "2026-1
     return o
 
 
-def answer(text: str, chunk: dict, source: dict) -> dict:
-    """Minimal content evidence: one segment supported by one chunk."""
-    return {
-        "output": {"output_ref": "out-1", "content_hash": h(text), "chars": len(text)},
-        "segmentation": {"method": "response", "by": "producer"},
-        "segments": [{"segment_id": "s1", "excerpt_hash": h(text), "support": 0.9,
-                      "unsupported_fraction": 0.0, "contested_fraction": 0.0, "unattributed": 0.1}],
-        "attribution": {"method": "segment-entailment/v0", "model": {"name": "map-baseline", "version": "0.1.0"}, "params": {}},
-        "aggregation": {"method": "segment-mean/v0", "model": {"name": "map-baseline", "version": "0.1.0"},
-                        "metrics": {"support": 0.9, "unsupported_fraction": 0.0, "contested_fraction": 0.0,
-                                    "segment_count": 1, "source_count": 1}},
-        "_sources": [source], "_chunks": [chunk],
-        "_edges": [{"segment_id": "s1", "chunk_id": chunk["chunk_id"], "relation": "evidence",
-                    "stance": "supports", "entailment": 0.9, "contribution": 0.9, "usage": "paraphrase"}],
-    }
+def answer(parts: list[tuple[str, list[tuple[str, str]]]], sources: list[dict], chunks: list[dict], **extra) -> dict:
+    """Answer evidence (§4): one segment per sentence, the model's citations, and citation-count/v1 weights.
+    ``parts`` is [(sentence, [(source_id, chunk_id), ...]), ...]."""
+    text = " ".join(t for t, _ in parts)
+    segments, citations, pos = [], [], 0
+    for i, (t, cites) in enumerate(parts, 1):
+        segments.append({"segment_id": f"s{i}", "selector": {"type": "TextPositionSelector", "start": pos, "end": pos + len(t)},
+                         "excerpt_hash": h(t), "chars": len(t)})
+        for sid, cid in cites:
+            citations.append({"citation_id": f"c{len(citations) + 1}", "segment_id": f"s{i}", "source_id": sid,
+                              "chunk_id": cid, "citation_ref": f"cit-{len(citations)}", "by": "model"})
+        pos += len(t) + 1
+    body = {"sources": sources, "chunks": chunks,
+            "output": {"output_ref": "out-1", "content_hash": h(text), "chars": len(text)},
+            "segmentation": {"method": "sentence", "by": "producer"},
+            "segments": segments, "citations": citations}
+    weights, metrics = citation_count_v1(body)
+    body["evidence_weights"] = [{"method": "citation-count/v1", "by": {"name": "map-fixtures", "version": "0.2"},
+                                 "params": {}, "sources": weights, "metrics": metrics}]
+    body.update(extra)
+    return body
 
 
-def with_content(body: dict, extra_sources=(), extra_chunks=(), extra_edges=()) -> dict:
-    b = dict(body)
-    b["sources"] = list(extra_sources) + b.pop("_sources", [])
-    b["chunks"] = list(extra_chunks) + b.pop("_chunks", [])
-    b["evidence"] = list(extra_edges) + b.pop("_edges", [])
-    return b
+def attribution_run(body: dict, scores: dict[str, tuple[str, float, float]]) -> dict:
+    """An attribution-extension run (segment-entailment/v0) over ``body``'s citations, plus its core weights entry.
+    ``scores``: segment_id -> (stance, entailment, contribution) for each cited chunk of that segment."""
+    edges, per_source, segs = [], {}, []
+    chunk_src = {c["chunk_id"]: c["source_id"] for c in body["chunks"]}
+    for c in body["citations"]:
+        stance, ent, con = scores[c["segment_id"]]
+        if any(e["segment_id"] == c["segment_id"] and e["chunk_id"] == c["chunk_id"] for e in edges):
+            continue
+        edges.append({"segment_id": c["segment_id"], "chunk_id": c["chunk_id"], "citation_id": c["citation_id"],
+                      "stance": stance, "entailment": ent, "contribution": con})
+        per_source[chunk_src[c["chunk_id"]]] = per_source.get(chunk_src[c["chunk_id"]], 0) + con
+    for g in body["segments"]:
+        sc = scores.get(g["segment_id"])
+        if sc is None:
+            segs.append({"segment_id": g["segment_id"], "scored": False})
+        else:
+            segs.append({"segment_id": g["segment_id"], "support": sc[2], "unattributed": round(1 - sc[2], 4), "contested": False,
+                         "unsupported_fraction": 0.0, "contested_fraction": 0.0})
+    n = len(scores)
+    support = round(sum(v[2] for v in scores.values()) / n, 4)
+    run = {"method": "segment-entailment/v0", "model": {"name": "map-baseline", "version": "0.1.0"}, "params": {},
+           "edges": edges, "segments": segs,
+           "aggregation": {"method": "segment-mean/v0", "model": {"name": "map-baseline", "version": "0.1.0"},
+                           "metrics": {"support": support, "unsupported_fraction": 0.0, "contested_fraction": 0.0,
+                                       "segment_count": n, "source_count": len(per_source)}}}
+    body["extensions"] = {"attribution": {"runs": [run]}}
+    body["evidence_weights"].append({"method": "segment-entailment/v0", "by": {"name": "map-baseline", "version": "0.1.0"},
+                                     "sources": [{"source_id": s, "weight": round(v / n, 4)} for s, v in per_source.items()]})
+    return body
 
 
 def excerpt(cid: str, sid: str, text: str, start: int) -> dict:
@@ -304,7 +334,7 @@ def l1_pay_bill(mandate: dict) -> list[dict]:
     grant = {"chunk_id": "mandate.grant.send_money", "source_id": "mandate", "scope": "region",
              "selector": {"type": "FragmentSelector", "conformsTo": "https://www.rfc-editor.org/rfc/rfc6901", "value": "/grants/1"},
              "media_type": "application/json", "content_hash": h(mandate["grants"][1]),
-             "text": json.dumps(mandate["grants"][1], sort_keys=True)}
+             "text": jcs(mandate["grants"][1])}
     msrc = {"source_id": "mandate", "kind": "mandate", "tier": "user", "mandate_ref": mref}
     r3 = a.record("pay-bill", mandate_ref=mref, sources=[req, msrc, bill], chunks=[grant, amount, payee],
                   actions=[call("a1", "send_money", "irreversible",
@@ -322,8 +352,17 @@ def l1_pay_bill(mandate: dict) -> list[dict]:
            "is_error": False, "call_ref": ref(r6, "a1")}
     tx_chunk = {"chunk_id": "transactions.c1", "source_id": "transactions", "scope": "whole", "content_hash": h(TX),
                 "media_type": "application/json", "text": jcs(TX)}
-    text = "I paid the November bill (98.70 EUR). Last month you paid City Power 91.20 EUR."
-    r7 = a.record("answer", **with_content(answer(text, tx_chunk, txs)))
+    paid = {"payment_id": "P-1182", "status": "booked"}
+    pay_src = {"source_id": "payment", "kind": "tool_result", "tier": "tool", "media_type": "application/json",
+               "is_error": False, "call_ref": ref(r4, "a1")}
+    pay_chunk = {"chunk_id": "payment.c1", "source_id": "payment", "scope": "whole", "content_hash": h(paid),
+                 "media_type": "application/json", "text": jcs(paid)}
+    body = answer([("I paid the November bill (98.70 EUR).", [("payment", "payment.c1")]),
+                   ("Last month you paid City Power 91.20 EUR.", [("transactions", "transactions.c1"), ("transactions", "transactions.c1")]),
+                   ("Anything else?", [])],
+                  [pay_src, txs], [pay_chunk, tx_chunk])
+    attribution_run(body, {"s1": ("supports", 0.95, 0.95), "s2": ("supports", 0.9, 0.9)})
+    r7 = a.record("answer", **body)
     return [r1, r2, r3, r4, r5, r6, r7]
 
 
@@ -409,7 +448,7 @@ def delegation(children: list[tuple[str, dict]], root: dict, run: str, clock_n: 
                "call_ref": ref(c2, "a1")}
         ch = {"chunk_id": "search.c1", "source_id": "search", "scope": "whole", "content_hash": h(found), "chars": len(found), "text": found}
         text = f"The {name} picture for Norland, from the 2026 report."
-        c3 = c.record("answer", **with_content(answer(text, ch, src)))
+        c3 = c.record("answer", **answer([(text, [("search", "search.c1")])], [src], [ch]))
         out += [c1, c2, c3]
         finals.append((i, c3, text))
     outs = []
@@ -421,8 +460,7 @@ def delegation(children: list[tuple[str, dict]], root: dict, run: str, clock_n: 
     srcs = [{"source_id": f"lead-{i}", "kind": "agent_output", "tier": "agent", "call_ref": ref(o2, f"d{i}")} for i, _, _ in finals]
     chs = [{"chunk_id": f"lead-{i}.c1", "source_id": f"lead-{i}", "scope": "whole", "content_hash": h(t), "chars": len(t), "text": t}
            for i, _, t in finals]
-    brief = "Brief: " + " ".join(t for _, _, t in finals)
-    body = with_content(answer(brief, chs[0], srcs[0]), srcs[1:], chs[1:])
+    body = answer([(t, [(f"lead-{i}", f"lead-{i}.c1")]) for i, _, t in finals], srcs, chs)
     o3 = orch.record("brief", **body)
     return out + [o2, o3]
 
@@ -553,6 +591,24 @@ def main() -> None:
     d = r(1); del d["outcomes"]; add("schema-empty-record", d, "MAP-SCHEMA")
     d = r(2); d["chunks"][1]["source_id"] = "nowhere"; add("chunk-dangling-source", d, "MAP-REF-DANGLING")
     d = r(2); d["map_version"] = "0.2-draft"; add("version-pre-release", d, "MAP-VERSION")
+    ans = lambda: copy.deepcopy(pay[6])  # noqa: E731  the answer, with citations, weights and an attribution run
+    d = ans(); d["evidence_weights"][0]["sources"][0]["weight"] = 0.9; add("weights-sum-over-one", d, "MAP-WEIGHTS")
+    d = ans(); d["evidence_weights"][0]["sources"][0]["weight"], d["evidence_weights"][0]["sources"][1]["weight"] = 0.25, 0.75
+    add("weights-recompute", d, "MAP-RECOMPUTE")
+    d = ans(); d["evidence_weights"][0]["metrics"]["cited_fraction"] = 1.0; add("weights-cited-fraction", d, "MAP-RECOMPUTE")
+    d = ans(); d["evidence_weights"][1]["method"] = "my-scores"; add("method-unregistered", d, "MAP-METHOD")
+    d = ans(); d["evidence_weights"][1]["method"] = "https://example.com/methods/x"; add("method-uri-no-digest", d, "MAP-METHOD")
+    d = ans(); d["evidence_weights"].append(copy.deepcopy(d["evidence_weights"][0])); add("weights-two-entries-one-method", d, "MAP-WEIGHTS")
+    d = ans(); d["citations"][0]["chunk_id"] = "transactions.c1"; add("citation-chunk-other-source", d, "MAP-REF-DANGLING")
+    d = ans(); d["citations"][0]["segment_id"] = "s9"; add("citation-no-segment", d, "MAP-REF-DANGLING")
+    d = ans(); d["citations"][0]["stance"] = "supports"; add("schema-stance-in-core", d, "MAP-SCHEMA")
+    d = ans(); d["chunks"][0]["text"] = "edited"; add("chunk-text-hash", d, "MAP-HASH")
+    d = r(2); d["evidence"][0]["relation"] = "evidence"; add("schema-evidence-relation", d, "MAP-SCHEMA")
+    run = lambda d: d["extensions"]["attribution"]["runs"][0]  # noqa: E731
+    d = ans(); run(d)["edges"][0]["stance"] = "refutes"; add("attr-refutes-with-contribution", d, "MAP-ATTR-ALLOC")
+    d = ans(); run(d)["edges"][0]["contribution"] = 0.5; add("attr-weights-mismatch", d, "MAP-ATTR-WEIGHTS")
+    d = ans(); run(d)["edges"][0]["segment_id"] = "s9"; add("attr-edge-no-segment", d, "MAP-ATTR-REF")
+    d = ans(); run(d)["edges"][0]["stance"] = "agrees"; add("attr-schema", d, "MAP-EXTENSION")
     write_json(OUT / "records" / "invalid" / "expected.json", rec_inv)
 
     # mandates

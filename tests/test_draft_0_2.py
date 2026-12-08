@@ -113,3 +113,30 @@ def test_cli_log_and_mandate(capsys):
     assert main([str(FIX / "logs" / "invalid" / "outcome-missing.jsonl"), "--incomplete"]) == 0
     assert main(["--kind", "mandate", str(FIX / "mandates" / "valid" / "pay-electricity-text-first.json")]) == 0
     capsys.readouterr()
+
+
+def test_citation_count_v1_by_hand():
+    """The pay-bill answer: s1 cites the payment, s2 cites the transactions twice (counted once), s3 cites nothing."""
+    from map_validate.v02 import citation_count_v1
+    ans = load_log(FIX / "logs" / "valid" / "l1-pay-bill.jsonl")[-1]
+    sources, metrics = citation_count_v1(ans)
+    assert {s["source_id"]: s["weight"] for s in sources} == {"payment": 0.5, "transactions": 0.5}
+    chars = [g["chars"] for g in ans["segments"]]
+    assert metrics == {"citation_count": 2, "cited_source_count": 2, "source_count": 2,
+                       "cited_fraction": round((chars[0] + chars[1]) / sum(chars), 4)}
+    assert len(ans["citations"]) == 3
+
+
+def test_attribution_is_optional():
+    """Removing the attribution extension and its weights entry leaves a valid record."""
+    ans = load_log(FIX / "logs" / "valid" / "l1-pay-bill.jsonl")[-1]
+    assert "attribution" in ans["extensions"]
+    del ans["extensions"]
+    ans["evidence_weights"] = [w for w in ans["evidence_weights"] if w["method"] == "citation-count/v1"]
+    assert validate(ans) == []
+
+
+def test_unknown_extension_is_ignored():
+    ans = load_log(FIX / "logs" / "valid" / "l1-pay-bill.jsonl")[-1]
+    ans["extensions"]["x-acme"] = {"anything": [1, 2, 3]}
+    assert validate(ans) == []

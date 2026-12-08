@@ -11,13 +11,13 @@
       "embodiment": "agent"
     },
     "seq": 4,
-    "prev": "sha256:1a2b6ac933a7f814f6d46c71b26d8f9914b6c8c2ba3433025981eb186449ba1c"
+    "prev": "sha256:49a314e4ae1a7bab461f98f14c1683e251c95499f5ab8df62243311ac9ecbd2e"
   },
   "outcomes": [
     {
       "of": {
         "record_id": "01M8N8KKH000000000000000ZC",
-        "digest": "sha256:1a2b6ac933a7f814f6d46c71b26d8f9914b6c8c2ba3433025981eb186449ba1c",
+        "digest": "sha256:49a314e4ae1a7bab461f98f14c1683e251c95499f5ab8df62243311ac9ecbd2e",
         "action_id": "a1"
       },
       "status": "succeeded",

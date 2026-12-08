@@ -55,7 +55,10 @@ Set on the span that produced the scored output (e.g. the `gen_ai` inference spa
 | `act_ai.segmentation.method` | string | `segmentation.method`: `response`, `paragraph`, `sentence`, `citation-scope` or `custom`. |
 | `act_ai.scorer.name` | string | e.g. `map-baseline`. |
 | `act_ai.scorer.version` | string | Scorer version. |
-| `act_ai.support` | double | Metric `support`. |
+| `act_ai.citation.count` | int | Citations counted by `citation-count/v1` (one per segment and source). 0.2 draft. |
+| `act_ai.cited_fraction` | double | Share of the output in cited segments (`citation-count/v1`). 0.2 draft. |
+| `act_ai.evidence.method` | string[] | Methods of the record's `evidence_weights` entries. 0.2 draft. |
+| `act_ai.support` | double | Metric `support`. In 0.2, set only with the attribution extension, as are `act_ai.unsupported_fraction`, `act_ai.contested_fraction`, `act_ai.claim.*`, `act_ai.attribution.method` and `act_ai.aggregation.method`. |
 | `act_ai.unsupported_fraction` | double | Metric `unsupported_fraction`. |
 | `act_ai.contested_fraction` | double | Metric `contested_fraction`. |
 | `act_ai.segment.count` | int | Metric `segment_count`. |

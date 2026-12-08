@@ -14,5 +14,20 @@
   "schema-old-verdict.json": "MAP-SCHEMA",
   "schema-empty-record.json": "MAP-SCHEMA",
   "chunk-dangling-source.json": "MAP-REF-DANGLING",
-  "version-pre-release.json": "MAP-VERSION"
+  "version-pre-release.json": "MAP-VERSION",
+  "weights-sum-over-one.json": "MAP-WEIGHTS",
+  "weights-recompute.json": "MAP-RECOMPUTE",
+  "weights-cited-fraction.json": "MAP-RECOMPUTE",
+  "method-unregistered.json": "MAP-METHOD",
+  "method-uri-no-digest.json": "MAP-METHOD",
+  "weights-two-entries-one-method.json": "MAP-WEIGHTS",
+  "citation-chunk-other-source.json": "MAP-REF-DANGLING",
+  "citation-no-segment.json": "MAP-REF-DANGLING",
+  "schema-stance-in-core.json": "MAP-SCHEMA",
+  "chunk-text-hash.json": "MAP-HASH",
+  "schema-evidence-relation.json": "MAP-SCHEMA",
+  "attr-refutes-with-contribution.json": "MAP-ATTR-ALLOC",
+  "attr-weights-mismatch.json": "MAP-ATTR-WEIGHTS",
+  "attr-edge-no-segment.json": "MAP-ATTR-REF",
+  "attr-schema.json": "MAP-EXTENSION"
 }

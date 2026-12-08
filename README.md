@@ -16,7 +16,7 @@ Site: [modelaccountabilityprotocol.io](https://modelaccountabilityprotocol.io) (
 | Version | What it covers | State |
 |---|---|---|
 | **0.1** | Content records: an answer scored against its sources; events; Content Telemetry export | Draft. [SPEC.md](SPEC.md) was revised Nov 16, 2026 (claims optional; segment, citation and claim levels); the schemas, validator and fixtures still use the earlier field names (`granularity`, `allocation_method`, `rollup`) and are being brought in line. Events, rights fields and Content Telemetry (SPUR) leave the core in 0.2 and become the CT binding (decided Dec 7, 2026). |
-| **0.2** | One record per step for content and actions; MANDATE.md; the authority chain across delegation; conformance levels | In progress. The worked draft is [MP-0001](proposals/mp-0001/); the plan is [ROADMAP.md](ROADMAP.md). |
+| **0.2** | One record per step: calls and their outcomes, and the evidence for an answer (what was in context, what it cites, how much each source weighed); MANDATE.md; the authority chain across delegation; conformance levels. Claims and scoring move to an optional [attribution extension](extensions/attribution/README.md) | In progress, on branch `spec/0.2-draft`: [SPEC-0.2-draft.md](SPEC-0.2-draft.md), [`schemas/draft/`](schemas/draft/), [`fixtures/draft/`](fixtures/draft/), [method registry](methods/README.md). The plan is [ROADMAP.md](ROADMAP.md). |
 
 0.x versions may break. 1.0 waits for two independent implementations.
 

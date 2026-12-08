@@ -41,11 +41,15 @@ attributes:
     stability: development
     brief: The attribution method that produced the evidence edges (SPEC §5.2).
     examples: ["proportional-entailment/v0", "segment-entailment/v0", "citation/v0"]
+    note: >
+      Attribution extension (MAP 0.2 draft): set only when the record carries extensions.attribution.
   - key: act_ai.aggregation.method
     type: string
     stability: development
     brief: The method that rolled edges up into the record metrics (SPEC §5.3).
     examples: ["segment-mean/v0"]
+    note: >
+      Attribution extension (MAP 0.2 draft): set only when the record carries extensions.attribution.
   - key: act_ai.segmentation.method
     type: string
     stability: development
@@ -61,21 +65,42 @@ attributes:
     stability: development
     brief: Version of the scorer that produced the record.
     examples: ["0.1.0"]
+  - key: act_ai.citation.count
+    type: int
+    stability: development
+    brief: Citations counted by citation-count/v1 (one per segment and source).
+    examples: [3]
+  - key: act_ai.cited_fraction
+    type: double
+    stability: development
+    brief: Share of the output in segments with at least one citation, in [0, 1] (citation-count/v1).
+    examples: [0.85]
+  - key: act_ai.evidence.method
+    type: string[]
+    stability: development
+    brief: Methods of the record's evidence_weights entries.
+    examples: [["citation-count/v1"]]
   - key: act_ai.support
     type: double
     stability: development
     brief: Record metric support, in [0, 1].
     examples: [0.82]
+    note: >
+      Attribution extension (MAP 0.2 draft): set only when the record carries extensions.attribution.
   - key: act_ai.unsupported_fraction
     type: double
     stability: development
     brief: Record metric unsupported_fraction, in [0, 1].
     examples: [0.1]
+    note: >
+      Attribution extension (MAP 0.2 draft): set only when the record carries extensions.attribution.
   - key: act_ai.contested_fraction
     type: double
     stability: development
     brief: Record metric contested_fraction, in [0, 1].
     examples: [0.0]
+    note: >
+      Attribution extension (MAP 0.2 draft): set only when the record carries extensions.attribution.
   - key: act_ai.segment.count
     type: int
     stability: development
@@ -91,16 +116,22 @@ attributes:
     stability: development
     brief: Record metric claim_count. Set only when the record has claims.
     examples: [12]
+    note: >
+      Attribution extension (MAP 0.2 draft): set only when the record carries extensions.attribution.
   - key: act_ai.claim.unsupported.count
     type: int
     stability: development
     brief: Claims below the support threshold and not contested. Set only when the record has claims.
     examples: [1]
+    note: >
+      Attribution extension (MAP 0.2 draft): set only when the record carries extensions.attribution.
   - key: act_ai.claim.contested.count
     type: int
     stability: development
     brief: Contested claims. Set only when the record has claims.
     examples: [0]
+    note: >
+      Attribution extension (MAP 0.2 draft): set only when the record carries extensions.attribution.
 
   # ---------- action: who authorized it ----------
   - key: act_ai.mandate.ref
