@@ -3,9 +3,91 @@
   --sl-color-accent-low: #10302a;
   --sl-color-accent: #2f9a78;
   --sl-color-accent-high: #bfe8d9;
+  --map-tabs-height: 2.75rem;
+  /* Fonts shared with openaccountability.ai: Inter for text, Inter Tight for
+     headings, JetBrains Mono for code. */
+  --sl-font: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --sl-font-mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --map-font-display: 'Inter Tight Variable', 'Inter Variable', system-ui, sans-serif;
+}
+.sl-markdown-content :is(h1, h2, h3, h4),
+h1#_top,
+.site-title {
+  font-family: var(--map-font-display);
+  letter-spacing: -0.015em;
 }
 :root[data-theme='light'] {
   --sl-color-accent-low: #d6ede4;
   --sl-color-accent: #0b6b4f;
   --sl-color-accent-high: #08402f;
+}
+
+/* Header with a tab row, like modelcontextprotocol.io (desktop only). */
+@media (min-width: 50rem) {
+  :root {
+    --sl-nav-height: calc(4rem + var(--map-tabs-height));
+  }
+  header.header {
+    padding-block: 0 !important;
+  }
+  .map-header {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .map-header-top {
+    flex: 1;
+    display: flex;
+    align-items: center;
+  }
+  .map-header-top > * {
+    width: 100%;
+  }
+  /* The sidebar's own topic list is redundant with the tabs on desktop. */
+  .starlight-sidebar-topics {
+    display: none;
+  }
+}
+.map-tabs {
+  display: none;
+}
+@media (min-width: 50rem) {
+  .map-tabs {
+    display: flex;
+    gap: 1.75rem;
+    height: var(--map-tabs-height);
+    align-items: stretch;
+    font-size: var(--sl-text-sm);
+  }
+  .map-tabs a {
+    display: flex;
+    align-items: center;
+    color: var(--sl-color-gray-3);
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+  }
+  .map-tabs a:hover {
+    color: var(--sl-color-white);
+  }
+  .map-tabs a[aria-current='page'] {
+    color: var(--sl-color-text-accent);
+    border-bottom-color: var(--sl-color-text-accent);
+    font-weight: 600;
+  }
+  .map-tabs-ext {
+    margin-inline-start: auto;
+  }
+}
+/* Plainer, denser docs look. */
+.sl-markdown-content table {
+  font-size: var(--sl-text-sm);
+}
+.site-title img {
+  height: 1.75rem !important;
+  width: auto;
+}
+.site-title {
+  font-size: var(--sl-text-lg);
+  color: var(--sl-color-white);
+  font-weight: 600;
 }
