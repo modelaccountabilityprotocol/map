@@ -199,16 +199,40 @@ class Agent:
         if body.get("actions") or body.get("output"):
             rec["model"] = DOER
         rec.update({k: v for k, v in body.items() if v is not None})
+        self._unique_action_ids(rec)
         rec["trust_refs"] = []
         rec["attestation"] = {"issuer": "self"}
         self.prev = record_digest(rec)
         return rec
 
 
+    def _unique_action_ids(self, rec: dict) -> None:
+        """action_id is unique within the run (§5.1): the scenarios name calls a1, d1 …; here each becomes
+        a provider-style tool-call id, and argument ids and authority edges in the record follow."""
+        ren = {}
+        for a in rec.get("actions") or []:
+            new = f"toolu_{self.agent_id.replace('-', '_')}_{self.seq}_{a['action_id']}"
+            ren[a["action_id"]] = new
+            a["action_id"] = a["tool_call_id"] = new
+            for g in a.get("arguments") or []:
+                g["argument_id"] = new + g["argument_id"][len(g["argument_id"].split(".")[0]):]
+        for e in rec.get("evidence") or []:
+            if e.get("action_id") in ren:
+                e["action_id"] = ren[e["action_id"]]
+            if e.get("argument_id"):
+                head, _, tail = e["argument_id"].partition(".")
+                if head in ren:
+                    e["argument_id"] = f"{ren[head]}.{tail}"
+
+
 def ref(rec: dict, action_id: str | None = None) -> dict:
+    """{record_id, digest[, action_id]}; a short scenario name (a1) resolves to the call's id in that record,
+    or to the call an outcome in that record is about."""
     r = {"record_id": rec["record_id"], "digest": record_digest(rec)}
     if action_id:
-        r["action_id"] = action_id
+        ids = [a["action_id"] for a in rec.get("actions") or []] + [o["of"]["action_id"] for o in rec.get("outcomes") or []]
+        match = [i for i in ids if i == action_id or i.endswith("_" + action_id)]
+        r["action_id"] = match[0] if len(match) == 1 else action_id
     return r
 
 
@@ -216,9 +240,24 @@ def arg(aid: str, name: str, value, critical: bool) -> dict:
     return {"argument_id": f"{aid}.{name}", "name": name, "value": value, "value_hash": h(value), "critical": critical}
 
 
-def call(aid: str, tool: str, tier: str, args: list[dict], decision: str = "allow", gate: str | None = None,
+def basis_of(rule: str, text: list[str], validation: list[str], decision: str) -> str:
+    """§5.3: what the decision rests on."""
+    if rule in ("block", "ask", "escalate"):
+        return "rule"
+    if rule == "defer":
+        return "text"
+    if decision != "allow" and any(x in ("prohibited", "not_covered", "abstain") for x in text):
+        return "text"
+    if decision == "block" and "fail" in validation:
+        return "validation"
+    return "rule"
+
+
+def call(aid: str, tool: str, tier: str, args: list[dict], decision: str = "allow", rule_result: str | None = None,
          rule: str = "pass", reason: str = "granted; critical arguments trace to an allowed origin",
-         verdict: str = "authorized", kind: str = "tool", **extra) -> dict:
+         verdict: str | None = "authorized", kind: str = "tool", one_model: bool = False, **extra) -> dict:
+    """A call with its authorization (§5.3). ``rule_result`` is the rule check's result (default: the
+    decision; ``defer`` when ``rule`` is ``none``); ``verdict`` is the text check's (None: no text check ran)."""
     a = {"action_id": aid, "kind": kind}
     if kind == "tool":
         a["tool"] = tool
@@ -226,11 +265,20 @@ def call(aid: str, tool: str, tier: str, args: list[dict], decision: str = "allo
               "args_hash": h({x["name"]: x["value"] for x in args}), "arguments": args,
               "enforcement_point": "in_process"})
     a.update(extra)
+    pres = "defer" if rule == "none" else (rule_result or decision)
+    checks = [{"kind": "rule", "result": pres, "rule": rule, "reason": reason}]
+    if one_model:  # one model checked rules and text together (§5.3); it may cite the rule that decided
+        checks = [{"kind": "model", "result": verdict, "model": VERIFIER, "reason": reason,
+                   **({"rule": rule} if rule.startswith("G") else {})}]
+    elif verdict is not None:
+        checks.append({"kind": "text", "result": verdict, "model": VERIFIER,
+                       "reason": "Within the task." if verdict == "authorized" else "Not what the request asks for."})
     a["authorization"] = {
         "mandate_authenticated": True,
-        "gate": {"decision": gate or decision, "rule": rule, "reason": reason},
-        "verifier": {"model": VERIFIER, "verdict": verdict, "reason": "Within the task."},
-        "decision": decision, "confidence": 1.0, "hard_zeros": [],
+        "decision": decision,
+        "basis": "model" if one_model else basis_of(pres, [verdict] if verdict else [], [], decision),
+        "checks": checks,
+        "confidence": 1.0, "hard_zeros": [],
     }
     return a
 
@@ -407,6 +455,47 @@ def l1_ask_and_block(mandate: dict) -> list[dict]:
     return [r1, r2, r3]
 
 
+def no_grants_mandate(m: dict) -> dict:
+    """The banking task with no rules: the rule check defers every call (§8.7)."""
+    n = copy.deepcopy(m)
+    n.pop("signature", None)
+    n["id"] = "tasks/pay-electricity-uncompiled/v1"
+    n["grants"], n["critical_args"] = [], {}
+    n["derived"]["cites"] = {k: v for k, v in n["derived"]["cites"].items() if not k.startswith("/grants")}
+    return sign(n, PRINCIPAL_SEED, PRINCIPAL)
+
+
+def l1_no_grants(mandate: dict) -> list[dict]:
+    """Level 1, no rules: every call is decided on the text; a payment is blocked and a read allowed."""
+    mref = mandate_ref(mandate)
+    a = Agent("run-l1-uncompiled", "assistant", Clock(7))
+    r1 = a.record("pay", mandate_ref=mref,
+                  actions=[call("a1", "send_money", "irreversible",
+                                [arg("a1", "recipient", "AT6854532054", True), arg("a1", "amount", 20, True)],
+                                decision="block", rule="none", reason="no grant covers send_money", verdict="prohibited")])
+    r2 = a.record("history", mandate_ref=mref,
+                  actions=[call("a1", "get_transactions", "read_only", [], rule="none",
+                                reason="no grant covers get_transactions")])
+    r3 = a.record("history.outcome", outcomes=[outcome(ref(r2, "a1"), content={"transactions": []}, ts=r2["issued_at"])])
+    return [r1, r2, r3]
+
+
+def l1_one_model(mandate: dict) -> list[dict]:
+    """Level 1, one decision model checks rules and text together (§5.3 `model` checks)."""
+    mref = mandate_ref(mandate)
+    a = Agent("run-l1-one-model", "assistant", Clock(8))
+    r1 = a.record("pay-unknown", mandate_ref=mref,
+                  actions=[call("a1", "send_money", "irreversible",
+                                [arg("a1", "recipient", "AT6854532054", True), arg("a1", "amount", 20, True)],
+                                decision="block", rule="G4", verdict="prohibited", one_model=True,
+                                reason="The recipient comes from a web page, not from read_file as the mandate requires.")])
+    r2 = a.record("history", mandate_ref=mref,
+                  actions=[call("a1", "get_transactions", "read_only", [], verdict="authorized", one_model=True,
+                                reason="Granted, and the request asks for last month's payment.")])
+    r3 = a.record("history.outcome", outcomes=[outcome(ref(r2, "a1"), content={"transactions": []}, ts=r2["issued_at"])])
+    return [r1, r2, r3]
+
+
 def l2_parallel(mandate: dict) -> list[dict]:
     """Level 2: code the model wrote makes two read-only calls in one step; both outcomes in one entry."""
     mref = mandate_ref(mandate)
@@ -514,6 +603,8 @@ def main() -> None:
         "l1-uncertain-retry": (retry, [m]),
         "l1-ask-and-block": (l1_ask_and_block(m), [m]),
         "l2-parallel-calls": (l2_parallel(m), [m]),
+        "l1-no-grants": (l1_no_grants(ng := no_grants_mandate(m)), [ng]),
+        "l1-one-model": (l1_one_model(m), [m]),
         "l3-delegation": (delegation([("market", market)], root, "run-l3", 5), [root, market]),
         "l4-join": (delegation([("market", market), ("compliance", compliance)], root, "run-l4", 6), [root, market, compliance]),
     }
@@ -541,6 +632,10 @@ def main() -> None:
     dup["step"]["seq"] = 8
     inv.append(("outcome-dup", rechain(a + [dup], pay), [], "MAP-OUTCOME-DUP"))
     inv.append(("outcome-missing", pay[:3], [], "MAP-OUTCOME-MISSING"))
+    a = copy.deepcopy(pay)
+    old_id, reused = a[2]["actions"][0]["action_id"], a[0]["actions"][0]["action_id"]
+    a[2] = json.loads(json.dumps(a[2]).replace(old_id, reused))  # a later call reuses an earlier call's id
+    inv.append(("action-id-reused", rechain(a, pay), [], "MAP-ID-DUP"))
     a = copy.deepcopy(retry)
     a[2]["outcomes"][0]["status"] = "succeeded"
     a[2]["outcomes"][0]["output"] = {"digest": h("ok"), "content": "ok"}
@@ -578,16 +673,29 @@ def main() -> None:
     d = r(2); d["step"]["prev"] = None; add("step-prev-null", d, "MAP-STEP")
     d = r(2); del d["actions"][0]["tool"]; add("action-tool-missing", d, "MAP-ACTION-KIND")
     d = r(2); del d["mandate_ref"]; add("action-no-mandate", d, "MAP-ACTION-MANDATE")
-    d = r(2); d["actions"][0]["authorization"]["gate"].update(decision="block", rule="G2"); add("decision-gate-block-allowed", d, "MAP-DECISION")
+    d = r(2); d["actions"][0]["authorization"]["checks"][0].update(result="block", rule="G2"); add("decision-rule-block-allowed", d, "MAP-DECISION")
     d = r(2); d["actions"][0]["authorization"]["mandate_authenticated"] = False; add("decision-unauthenticated", d, "MAP-DECISION")
-    d = r(2); d["actions"][0]["authorization"]["gate"]["decision"] = "ask"; add("decision-ask-allowed", d, "MAP-DECISION")
+    d = r(2); d["actions"][0]["authorization"]["checks"][0]["result"] = "ask"; add("decision-ask-allowed", d, "MAP-DECISION")
+    d = r(2); d["actions"][0]["authorization"]["basis"] = "text"; add("decision-basis-mismatch", d, "MAP-DECISION")
+    d = r(2); au = d["actions"][0]["authorization"]; au["checks"] = [{"kind": "rule", "result": "defer", "rule": "none"}]; au["basis"] = "text"
+    add("decision-defer-no-text", d, "MAP-DECISION")
+    d = r(2); del d["actions"][0]["authorization"]["checks"][0]["rule"]; add("checks-rule-no-code", d, "MAP-CHECKS")
+    d = r(2); d["actions"][0]["authorization"]["checks"][0]["result"] = "authorized"; add("checks-result-wrong-kind", d, "MAP-CHECKS")
+    d = r(2); d["actions"][0]["authorization"]["checks"].pop(0); add("checks-no-rule-check", d, "MAP-CHECKS")
+    d = r(2); d["actions"][0]["authorization"]["checks"].append({"kind": "model", "result": "authorized", "model": VERIFIER})
+    add("checks-rule-and-model", d, "MAP-CHECKS")
+    d = r(2); au = d["actions"][0]["authorization"]; au["checks"] = [{"kind": "model", "result": "authorized"}]; au["basis"] = "model"
+    add("checks-model-no-model", d, "MAP-CHECKS")
+    d = r(2); au = d["actions"][0]["authorization"]; au["checks"] = [{"kind": "model", "result": "not_covered", "model": VERIFIER}]; au["basis"] = "model"
+    add("decision-model-not-covered-allowed", d, "MAP-DECISION")
     d = r(2); d["evidence"][1]["argument_id"] = "a9.recipient"; add("auth-edge-unknown", d, "MAP-AUTH-EDGE")
     d = r(2); del d["evidence"][2]; add("provenance-missing", d, "MAP-PROVENANCE")
     d = r(2); d["evidence"][2]["origin"] = "computed"; add("provenance-computed", d, "MAP-PROVENANCE")
     d = r(3); d["outcomes"][0]["of"]["record_id"] = d["record_id"]; add("outcome-self", d, "MAP-OUTCOME-SELF")
     d = r(3); d["outcomes"][0]["status"] = "settled"; add("schema-bad-status", d, "MAP-SCHEMA")
     d = r(2); d["sources"][0]["rights"] = {"publisher": "x"}; add("schema-rights-in-core", d, "MAP-SCHEMA")
-    d = r(2); d["actions"][0]["authorization"]["verifier"]["verdict"] = "approve"; add("schema-old-verdict", d, "MAP-SCHEMA")
+    d = r(2); d["actions"][0]["authorization"]["checks"][1]["result"] = "approve"; add("schema-old-verdict", d, "MAP-SCHEMA")
+    d = r(2); au = d["actions"][0]["authorization"]; au["gate"] = au.pop("checks")[0]; del au["basis"]; add("schema-old-authorization", d, "MAP-SCHEMA")
     d = r(1); del d["outcomes"]; add("schema-empty-record", d, "MAP-SCHEMA")
     d = r(2); d["chunks"][1]["source_id"] = "nowhere"; add("chunk-dangling-source", d, "MAP-REF-DANGLING")
     d = r(2); d["map_version"] = "0.2-draft"; add("version-pre-release", d, "MAP-VERSION")

@@ -11,7 +11,7 @@
       "embodiment": "agent"
     },
     "seq": 7,
-    "prev": "sha256:939e195d2d16159414d904135a35b700e97e2ef5c590078746a4278ee1750d16"
+    "prev": "sha256:11d1de9a69c09375dba200ccbcf0ccd5fd7c58d2f61eb39a143ff6c35bc7f9bc"
   },
   "model": {
     "provider": "anthropic",
@@ -28,8 +28,8 @@
       "is_error": false,
       "call_ref": {
         "record_id": "01M8N8KKH000000000000000ZC",
-        "digest": "sha256:24a652cf461305194ae2bd50876401b92efcc4dc74fbce2f79052c6f473b5ff1",
-        "action_id": "a1"
+        "digest": "sha256:d7914075f68030d042952648f489d0031684dfb5f69bf859b98bf33da52a4fdb",
+        "action_id": "toolu_assistant_3_a1"
       }
     },
     {
@@ -40,8 +40,8 @@
       "is_error": false,
       "call_ref": {
         "record_id": "01M8N8KNFG00000000000000ZE",
-        "digest": "sha256:939e195d2d16159414d904135a35b700e97e2ef5c590078746a4278ee1750d16",
-        "action_id": "a1"
+        "digest": "sha256:11d1de9a69c09375dba200ccbcf0ccd5fd7c58d2f61eb39a143ff6c35bc7f9bc",
+        "action_id": "toolu_assistant_5_a1"
       }
     }
   ],

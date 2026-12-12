@@ -12,6 +12,14 @@
 - Conformance levels 1–4; mandates are must-understand (gate rule `G6`).
 - Content Telemetry leaves the core: events, `rights`, `output_element_id`, `presentation_ref`, `MAP-REF-CONTENT`, `MAP-CT-PRIVACY`.
 
+**December 9–12, 2026: one Verifier decision; calls without a grant; ids, redaction, limits.**
+- `authorization` records one `decision`, its `basis` (`rule | text | model | validation`) and the `checks` it rests on; the sibling `gate` / `verifier` / `validation` blocks are gone. A mandate states authority as rules and as text; the Verifier enforces both (§1.1, §5.3).
+- A call no grant covers defers to the text, with or without grants in the mandate; `not_covered` and `abstain` escalate up the hierarchy, `prohibited` blocks. `G1` retired (§8.7).
+- `action_id` is unique within the run (provider tool-call id, else ULID/UUID); closes the `call_ref` ambiguity (§5.1). Log check `MAP-ID-DUP`.
+- Redaction at write time: a recorder policy, which a standing mandate may tighten (`record.omit`), decides what is inline; records list `omitted`; digests cover the record as written, so redacted logs chain-check (§4.6).
+- Mandate fields `limits` (caps summed across calls, `G2`), `budgeted` and `record` (§8.2, §8.5).
+- Decided, to do: one OTel namespace `act_ai.authorization.*`; spec split into record, mandate and accountable step with a record-only profile; a guide on writing MANDATE.md and on mandate hierarchies.
+
 **December 8, 2026: Content Telemetry for 0.2 records.** Binding README section 12: `content_grounded` and `content_cited` come from a 0.2 record's sources, chunks and citations, so no event stream is needed; derived content ids for sources without one; evidence scheme `…/map/0.2`; findings from `evidence_weights` and, when present, the attribution extension. Implemented in `mactp-ct`. Draft §16 gains an open issue: a redacted log cannot be chain-checked.
 
 **December 8, 2026: the Content Telemetry export leaves `map-validate`.** `map_validate.spur`, `map_validate.spur_cli` and the `map-spur` command moved to the MAP Python SDK as `mactp.integrations.content_telemetry` and `mactp-ct` (extra `mactp[ct]`), with their tests and the golden view output (`fixtures/0.1/spur-view/` removed here). Output is unchanged (checked byte for byte on the fixture session). `map-validate` keeps validating 0.1 events and the CT binding's members and evidence entries; the binding document and its schemas stay in `bindings/content-telemetry/` and `schemas/0.1/bindings/ct/`.

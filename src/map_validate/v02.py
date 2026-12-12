@@ -115,7 +115,7 @@ def record_findings(rec: dict) -> list[Finding]:
         if act["kind"] == "delegate" and not act.get("delegate"):
             f.append(Finding("MAP-ACTION-KIND", p, "a delegate call must name the agent and child mandate"))
         f += _decision_findings(act, p)
-        if (act["authorization"].get("decision") == "allow"):
+        if act["authorization"].get("decision") == "allow" and act["authorization"].get("basis") == "rule":
             for j, a in enumerate(act.get("arguments") or []):
                 if a["critical"] and a["argument_id"] not in passing:
                     f.append(Finding("MAP-PROVENANCE", f"{p}/arguments/{j}",
@@ -287,26 +287,82 @@ def attribution_findings(rec: dict, ext: dict) -> list[Finding]:
     return f
 
 
+RULE_RESULTS = ("allow", "block", "ask", "escalate", "defer")
+TEXT_RESULTS = ("authorized", "prohibited", "not_covered", "abstain")
+VALIDATION_RESULTS = ("pass", "fail", "abstain")
+CHECK_RESULTS = {"rule": RULE_RESULTS, "text": TEXT_RESULTS, "model": TEXT_RESULTS, "validation": VALIDATION_RESULTS}
+
+
+def _expected_basis(rule: str | None, text: list[str], validation: list[str], dec: str) -> str:
+    """§5.3 Basis: what the decision rests on. ``rule`` is None when one model checked rules and text
+    together; ``text`` then holds that model check's result."""
+    if rule is None:
+        if dec == "block" and "fail" in validation and text == ["authorized"]:
+            return "validation"
+        return "model"
+    if rule in ("block", "ask", "escalate"):
+        return "rule"
+    if rule == "defer":
+        return "text"
+    if dec != "allow" and any(x in ("prohibited", "not_covered", "abstain") for x in text):
+        return "text"
+    if dec == "block" and "fail" in validation:
+        return "validation"
+    return "rule"
+
+
 def _decision_findings(act: dict, p: str) -> list[Finding]:
     a = act["authorization"]
-    gate, dec = a["gate"]["decision"], a["decision"]
-    verdict = (a.get("verifier") or {}).get("verdict")
+    dec, checks = a["decision"], a["checks"]
     out = []
 
     def bad(msg: str) -> None:
         out.append(Finding("MAP-DECISION", f"{p}/authorization", msg))
 
+    # MAP-CHECKS: each check is well formed for its kind; exactly one rule check
+    for k, c in enumerate(checks):
+        cp = f"{p}/authorization/checks/{k}"
+        if c["result"] not in CHECK_RESULTS[c["kind"]]:
+            out.append(Finding("MAP-CHECKS", cp, f"{c['result']!r} is not a result of a {c['kind']} check"))
+        if c["kind"] == "rule" and not c.get("rule"):
+            out.append(Finding("MAP-CHECKS", cp, "a rule check names the rule that decided"))
+        if c["kind"] in ("text", "model", "validation") and not c.get("model"):
+            out.append(Finding("MAP-CHECKS", cp, f"a {c['kind']} check names its model"))
+    rules = [c["result"] for c in checks if c["kind"] == "rule"]
+    models = [c["result"] for c in checks if c["kind"] == "model"]
+    texts = [c["result"] for c in checks if c["kind"] == "text"]
+    if not ((len(rules) == 1 and not models) or (len(models) == 1 and not rules and not texts)):
+        out.append(Finding("MAP-CHECKS", f"{p}/authorization/checks",
+                           "either exactly one rule check (with any text checks) or exactly one model check"))
+    if out:
+        return out
+    rule = rules[0] if rules else None
+    text = texts or models
+    validation = [c["result"] for c in checks if c["kind"] == "validation"]
+
     if dec != "block":
-        if gate == "block":
-            bad("the gate blocked, so the decision must be block")
-        if verdict == "prohibited":
-            bad("the Verifier found the call prohibited, so the decision must be block")
+        if rule == "block":
+            bad("the rules blocked the call, so the decision must be block")
+        if "prohibited" in text:
+            bad("the call was found prohibited, so the decision must be block")
+        if "fail" in validation:
+            bad("validation failed, so the decision must be block")
         if not a["mandate_authenticated"] and act["tier"] in SEVERE:
             bad(f"an unauthenticated mandate cannot allow this {act['tier']} call")
-    if dec == "allow" and gate in ("ask", "escalate"):
-        bad(f"the gate said {gate}; the call waits for a resolution")
-    if dec == "allow" and act["tier"] in SEVERE and gate != "allow":
-        bad(f"this {act['tier']} call needs the gate's allow")
+    if dec == "allow":
+        if rule in ("ask", "escalate"):
+            bad(f"the rules said {rule}; the call waits for a resolution")
+        if "not_covered" in text:
+            bad("the call was found not covered; it waits for a resolution")
+        if "abstain" in text:
+            bad("the check abstained, so the call cannot be allowed")
+        if rule is None and text != ["authorized"]:
+            bad("with a model check, only an authorized call can be allowed")
+        if rule == "defer" and act["tier"] != "read_only" and "authorized" not in text:
+            bad("the rules deferred, so allowing this call needs an authorized text check")
+    want = _expected_basis(rule, text, validation, dec)
+    if a["basis"] != want:
+        bad(f"basis should be {want!r} for these checks")
     if "resolution" in a and dec not in ("ask", "escalate"):
         bad("only an ask or escalate is resolved")
     return out
@@ -340,6 +396,13 @@ def log_findings(records: list[dict], mandates: Iterable[dict] = (), complete: b
             f.append(Finding("MAP-ID-DUP", f"/{i}/record_id", f"duplicate record_id {r['record_id']}"))
         pos[r["record_id"]] = i
         digest[r["record_id"]] = record_digest(r)
+    seen_actions: dict[str, int] = {}  # §5.1: action_id is unique within the run
+    for i, r in enumerate(records):
+        for k, a in enumerate(r.get("actions") or []):
+            if a["action_id"] in seen_actions:
+                f.append(Finding("MAP-ID-DUP", f"/{i}/actions/{k}/action_id",
+                                 f"action_id {a['action_id']!r} already used in record {seen_actions[a['action_id']]}; it must be unique within the run"))
+            seen_actions.setdefault(a["action_id"], i)
 
     # §7.1 one chain per agent
     last: dict[str, dict] = {}

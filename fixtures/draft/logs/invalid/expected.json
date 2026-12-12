@@ -5,6 +5,7 @@
   "outcome-of-blocked.jsonl": "MAP-OUTCOME-OF",
   "outcome-dup.jsonl": "MAP-OUTCOME-DUP",
   "outcome-missing.jsonl": "MAP-OUTCOME-MISSING",
+  "action-id-reused.jsonl": "MAP-ID-DUP",
   "retry-of-succeeded.jsonl": "MAP-RETRY",
   "cite-no-outcome.jsonl": "MAP-CITE-NO-OUTCOME",
   "narrow-wider-child.jsonl": "MAP-NARROW",

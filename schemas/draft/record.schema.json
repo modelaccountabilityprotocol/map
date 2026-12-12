@@ -188,6 +188,13 @@
       "items": {
         "$ref": "#/$defs/weights"
       }
+    },
+    "omitted": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "JSON Pointers (with * for array items) of fields the recorder did not write inline; their hashes are kept (§4.6)."
     }
   },
   "$defs": {
@@ -703,76 +710,31 @@
       "type": "object",
       "required": [
         "mandate_authenticated",
-        "gate",
-        "decision"
+        "decision",
+        "basis",
+        "checks"
       ],
       "properties": {
         "mandate_authenticated": {
           "type": "boolean"
         },
-        "gate": {
-          "type": "object",
-          "required": [
-            "decision",
-            "rule"
-          ],
-          "properties": {
-            "decision": {
-              "$ref": "#/$defs/decision"
-            },
-            "rule": {
-              "type": "string"
-            },
-            "reason": {
-              "type": "string"
-            }
-          }
-        },
-        "verifier": {
-          "type": "object",
-          "required": [
-            "verdict"
-          ],
-          "properties": {
-            "model": {
-              "$ref": "#/$defs/model"
-            },
-            "verdict": {
-              "enum": [
-                "authorized",
-                "prohibited",
-                "not_covered",
-                "abstain"
-              ]
-            },
-            "reason": {
-              "type": "string"
-            }
-          }
-        },
-        "validation": {
-          "type": "object",
-          "required": [
-            "result"
-          ],
-          "properties": {
-            "model": {
-              "$ref": "#/$defs/model"
-            },
-            "result": {
-              "enum": [
-                "pass",
-                "fail",
-                "abstain"
-              ]
-            },
-            "reason": {
-              "type": "string"
-            }
-          }
-        },
         "decision": {
           "$ref": "#/$defs/decision"
+        },
+        "basis": {
+          "enum": [
+            "rule",
+            "text",
+            "model",
+            "validation"
+          ]
+        },
+        "checks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/check"
+          }
         },
         "resolution": {
           "type": "object",
@@ -887,6 +849,28 @@
         },
         "bindings": {
           "$ref": "#/$defs/bindings"
+        },
+        "validation": {
+          "type": "object",
+          "required": [
+            "result",
+            "model"
+          ],
+          "properties": {
+            "result": {
+              "enum": [
+                "pass",
+                "fail",
+                "abstain"
+              ]
+            },
+            "model": {
+              "$ref": "#/$defs/model"
+            },
+            "reason": {
+              "type": "string"
+            }
+          }
         }
       }
     },
@@ -1093,6 +1077,47 @@
         }
       },
       "additionalProperties": false
+    },
+    "check": {
+      "type": "object",
+      "required": [
+        "kind",
+        "result"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "rule",
+            "text",
+            "model",
+            "validation"
+          ]
+        },
+        "result": {
+          "enum": [
+            "allow",
+            "block",
+            "ask",
+            "escalate",
+            "defer",
+            "authorized",
+            "prohibited",
+            "not_covered",
+            "abstain",
+            "pass",
+            "fail"
+          ]
+        },
+        "rule": {
+          "type": "string"
+        },
+        "model": {
+          "$ref": "#/$defs/model"
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
     }
   }
 }

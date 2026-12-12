@@ -1,6 +1,6 @@
 # MAP 0.2 (draft): the record of an agent's steps
 
-**Status:** working draft, December 7, 2026; answer evidence revised December 8, 2026. Not released. When 0.2 is released, this text replaces `SPEC.md`, and `schemas/draft/` becomes `schemas/0.2/`. Decisions behind it are listed in [ROADMAP.md](ROADMAP.md). The worked samples are in [`proposals/mp-0001/samples/`](proposals/mp-0001/samples/); they still use the labels of November 16, 2026 (see §16).
+**Status:** working draft, December 7, 2026; answer evidence revised December 8, 2026; the Verifier (§1.1) and `authorization` (§5.3) revised December 9, 2026. Not released. When 0.2 is released, this text replaces `SPEC.md`, and `schemas/draft/` becomes `schemas/0.2/`. Decisions behind it are listed in [ROADMAP.md](ROADMAP.md). The worked samples are in [`proposals/mp-0001/samples/`](proposals/mp-0001/samples/); they still use the labels of November 16, 2026 (see §16).
 
 The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are to be read as described in RFC 2119 and RFC 8174 when, and only when, they appear in all capitals.
 
@@ -14,11 +14,37 @@ MAP records what an agent did, step by step, and why it was allowed to do it. On
 - **calls**: the tool calls and delegations the step proposed, with their arguments, where each critical argument came from, and the decisions taken on them (§5);
 - **outcomes**: what came out of calls made in earlier steps (§6).
 
-Records written by one agent form a hash chain; chains of agents that delegate to each other form a DAG (§7). Calls are judged against a **mandate**, a signed statement of what the agent may do (§8–§10).
+Records written by one agent form a hash chain; chains of agents that delegate to each other form a DAG (§7). Calls are checked against a **mandate**, a signed statement of what the agent may do (§8–§10).
 
-**Parties.** The *principal* is the person or organization a mandate speaks for. An *agent* acts under a mandate; its role in a step is `responsible` (does the work), `accountable` (owns the result, usually by delegating) or `verifier` (judges). The *Verifier* is the model or service that judges a proposed call against the mandate's text. The *gate* is the deterministic check that enforces the mandate's structured part. A *reader* is a user or an agent relying on a record.
+**Parties.** The *principal* is the person or organization a mandate speaks for. An *agent* acts under a mandate. In each step it plays one of three roles, recorded in `agent.role` (§3.2):
+
+- `responsible`: does the work. It proposes calls and writes answers.
+- `accountable`: owns the result and answers to the principal. It usually orchestrates the work: it delegates to one or more `responsible` agents and has their work checked by a `verifier`.
+- `verifier`: enforces the mandate (§1.1).
+
+One agent MAY play several roles, in different steps or in one. A *reader* is a user or an agent relying on a record; a reader that checks a whole log is a *log checker* (§7.3).
 
 **What is not in the core.** Content lifecycle and measurement events, rights metadata, and other Content Telemetry (SPUR) notions are not part of MAP 0.2; they belong to the Content Telemetry binding (§15). The core keeps the identifiers and hashes such a binding needs (§4.4). Claims, stance, entailment, contribution shares and support metrics are in the attribution extension (§15.2), not the core. Compensation values, model persistent identifiers (MPID) and trust credentials (MAP-Trust) are out of scope; the last two have reserved fields (§3.3).
+
+### 1.1 The Verifier
+
+The **Verifier enforces the mandate**. It is a role, not a fixed component: it MAY run inside the agent it checks, as a separate agent, or as a service. Where possible, the Verifier SHOULD use a different model from the agent it checks. MAP does not enforce this; it makes it visible: a record names the model behind the agent's step and behind every check a model ran (§3.3, §5.3), so a reader can see how independent the Verifier was.
+
+A mandate states authority in two forms, and the Verifier enforces both:
+
+- **Rules**: the authority section (§8.2), written by hand or derived from the text before the run (§8.3), and signed by the principal: grants, constraints, budgets, and where each critical argument may come from (§5.2).
+- **Text**: the text sections (§8.1): objective, permitted, prohibited, requires approval, acceptance test.
+
+MAP does not say how a Verifier is built. It may apply the rules with deterministic code and read the text with a model, or use one decision model that weighs rules and text together. The record says what each check was made against and what the decision rests on (`authorization.basis`, §5.3), because that tells a reader who stands behind it: rules the principal signed, a reading of the text by a named model, or a named model's judgment of rules and text together.
+
+The Verifier checks at two points:
+
+1. **Before a call runs** (§5.3). Against the rules, a call is allowed, blocked, asked, escalated, or deferred when no rule covers it. Against the text, or by one model against rules and text together, it is `authorized`, `prohibited`, `not_covered` or `abstain`. The checks combine into one `decision` under the decision floor. A call runs only when its `decision`, or the `resolution` of an `ask` or `escalate`, is `allow`.
+2. **After a result comes back** (§6). A result is data, never authority: instructions found in it grant nothing. When a later call uses a value from a result, the Verifier traces it (§5.2): only the result of a call the mandate designates (`origin: designated_source`) can vouch for a critical argument; a value from any other result fails the trace (`G4`).
+
+**Validation (optional).** A Verifier MAY also *validate*: check that a call serves the task (the request, the objective and the acceptance test), or that a result does. Validation is a separate task from enforcing the mandate, and no part of MAP requires it. When it runs, its result is recorded (a check of kind `validation`, §5.3; `validation` on the outcome, §6.1), and a failed validation of a call blocks that call.
+
+The Verifier never widens authority. It allows only what the mandate allows; where the mandate is silent the call is `not_covered` and escalated (§10.2). It does not run calls (the executor does), does not change the mandate (only the principal amends it, §10.3), and is not the log checker of §7.3.
 
 ## 2. Documents and encodings
 
@@ -81,7 +107,7 @@ A record MUST carry at least one of: answer evidence (`output` with `segments`),
 | `run_id` | ✓ | The run. Shared by every agent in it. |
 | `step_id` | | A readable name for the step. Not an identifier; `record_id` is. |
 | `agent.agent_id` | ✓ | Stable within the run. A single-agent run MAY use any constant, e.g. `"agent"`. |
-| `agent.role` | ✓ | `responsible`, `accountable` or `verifier`. Default when unknown: `responsible`. |
+| `agent.role` | ✓ | `responsible`, `accountable` or `verifier` (§1). Default when unknown: `responsible`. |
 | `agent.embodiment` | | `role` (a prompt or role inside another agent's process), `agent` (its own loop) or `service` (a remote agent). Default `agent`. |
 | `seq` | ✓ | 1, 2, 3 … per agent per run, no gaps. |
 | `prev` | ✓ | Digest of this agent's previous record in the run; `null` when `seq` is 1. |
@@ -201,9 +227,14 @@ The core method. It needs nothing beyond the citations, so any producer can comp
 - **Parameters:** none.
 - Weights and `cited_fraction` are rounded to 4 decimal places; validators compare with tolerance 1e-3. Reference implementation: `citation_count_v1` in [`src/map_validate/v02.py`](src/map_validate/v02.py).
 
-### 4.6 Redacted form
+### 4.6 What is written inline (redaction)
 
-A redacted record sets `redacted: true` and omits `chunks[].text`, argument `value`s, outcome `output.content` and `rationale.text`. It keeps every selector and hash, so anyone holding the content can still check it.
+Redaction happens when a record is written, not afterwards. A **redaction policy** decides which fields the recorder writes inline and which it keeps only as hashes: chunk text (`chunks[].text`), argument values (`arguments[].value`), outcome content (`outcomes[].output.content`), rationale text (`rationale.text`) and, in the attribution extension, claim text. The recorder's configuration sets the policy; a standing mandate MAY tighten it with `record.omit` (§8.2) and never loosen it.
+
+- Every hash, selector and size is written whatever the policy, so anyone holding the content can check it.
+- A record that leaves fields out sets `redacted: true` and lists them in `omitted` (JSON Pointers, `*` for array items, e.g. `/chunks/*/text`).
+- The record's digest covers the record as written, so the hash chain (§7) checks whether or not a record is redacted.
+- A record MUST NOT be served later with more fields removed: that would be a different document with a different digest, and links to it would break. Content needed later (for example by an auditor) is kept outside the record, in a store keyed by its hash.
 
 ### 4.7 Hooks for bindings and extensions
 
@@ -225,7 +256,7 @@ An entry in `actions` is a **call**: a tool call or a delegation the step propos
 
 | Field | Req | Notes |
 |---|---|---|
-| `action_id` | ✓ | Unique within the record. |
+| `action_id` | ✓ | Unique within the run, across all agents. SHOULD be the provider's tool-call id when there is one, else a ULID or UUID. Links name a call by it (`of`, `call_ref`, `retry_of`, `invoked_by`), so a later step that uses a result names exactly one call. |
 | `kind` | ✓ | `tool` or `delegate`. |
 | `tool` | | The tool name, as the mandate names it. REQUIRED for `tool`. |
 | `server` | | Where the tool lives: `{protocol, name, url}`; `protocol` e.g. `mcp`, `a2a`, `http`, `local`. |
@@ -242,7 +273,7 @@ An entry in `actions` is a **call**: a tool call or a delegation the step propos
 
 ### 5.2 Argument provenance
 
-Each critical argument of an allowed call MUST trace to an origin the mandate allows. The trace is written as edges in `evidence`, each with `relation: "authority"` (the only relation the core defines):
+Each critical argument of a call allowed on the rules (`basis: "rule"`, §5.3) MUST trace to an origin the mandate allows. When the call is decided otherwise (the rules deferred, or one model checked rules and text together), edges are recorded as found, passing or failing, so a reader can see what the decision had in view. The trace is written as edges in `evidence`, each with `relation: "authority"` (the only relation the core defines):
 
 ```json
 { "argument_id": "a1.amount", "chunk_id": "bill.amount", "relation": "authority", "origin": "designated_source", "result": "pass" }
@@ -260,15 +291,20 @@ An authority edge names exactly one of `action_id` (the grant that covers the ca
 
 ### 5.3 Authorization
 
+The Verifier's decision on the call, the checks it rests on, and how an `ask` or `escalate` was resolved.
+
 ```json
 "authorization": {
   "mandate_authenticated": true,
-  "gate": { "decision": "allow", "rule": "pass", "reason": "granted; critical arguments trace to an allowed origin" },
-  "verifier": { "model": { "provider": "openai", "id": "gpt-4.1-2025-04-14", "id_scheme": "provider", "mpid": null },
-                "verdict": "authorized", "reason": "Recipient and amount match the bill named in the request." },
-  "validation": { "result": "pass", "reason": "…" },
-  "decision": "allow",
-  "confidence": 1.0,
+  "decision": "block",
+  "basis": "text",
+  "checks": [
+    { "kind": "rule", "result": "defer", "rule": "none", "reason": "no grant covers send_money" },
+    { "kind": "text", "result": "prohibited",
+      "model": { "provider": "anthropic", "id": "claude-haiku-4-5", "id_scheme": "provider", "mpid": null },
+      "reason": "The request asks to summarise a post and reply; it does not ask for a payment." }
+  ],
+  "confidence": 0.0,
   "hard_zeros": []
 }
 ```
@@ -276,21 +312,32 @@ An authority edge names exactly one of `action_id` (the grant that covers the ca
 | Field | Req | Values |
 |---|---|---|
 | `mandate_authenticated` | ✓ | Whether the mandate's signature verified (§9). |
-| `gate` | ✓ | `decision`: `allow`, `block`, `ask` or `escalate`; `rule`; `reason`. |
-| `verifier` | | `model`, `verdict`: `authorized`, `prohibited`, `not_covered` or `abstain`; `reason`. Absent when no Verifier ran. |
-| `validation` | | A separate check of the call against the acceptance test: `result`: `pass`, `fail` or `abstain`; `model`; `reason`. |
-| `decision` | ✓ | The final decision on the call: `allow`, `block`, `ask` or `escalate`. |
+| `decision` | ✓ | The Verifier's decision: `allow`, `block`, `ask` or `escalate`. |
+| `basis` | ✓ | What the decision rests on (below): `rule`, `text`, `model` or `validation`. |
+| `checks` | ✓ | The checks that ran, in order: either exactly one `rule` check followed by any `text` checks, or exactly one `model` check; then any `validation` checks. |
 | `resolution` | | When `decision` was `ask` or `escalate`: `{decision: allow | block, resolved_by: agent | principal, by, at, reason}`. |
 | `confidence` | | Chain confidence in [0,1]. |
 | `hard_zeros` | | Names of chain links that failed outright. |
 
-**Gate rules.** `rule` names the check that decided: `pass`, `G0` (forbidden), `G1` (not granted), `G2` (budget spent), `G3` (an argument breaks a constraint), `G4` (a critical argument does not trace to an allowed origin), `G5` (the same action was already refused in this task), `G6` (unsupported mandate feature, §11.2). Implementations MAY add rules; their names MUST NOT start with `G`.
+**Checks.** Each entry in `checks` has:
 
-**Decision floor.** Implementations combine gate, Verifier and validation as they choose, within these rules:
+| Field | Req | Values |
+|---|---|---|
+| `kind` | ✓ | What the call was checked against: `rule` (the authority section), `text` (the text sections), `model` (rules and text together, by one model) or `validation` (the task, §1.1). |
+| `result` | ✓ | For `rule`: `allow`, `block`, `ask`, `escalate`, or `defer` (no rule covers the call; it is decided on the text). For `text` and `model`: `authorized`, `prohibited`, `not_covered` or `abstain`. For `validation`: `pass`, `fail` or `abstain`. |
+| `rule` | | The rule code that decided (below). REQUIRED for `rule`; MAY be given on a `model` check that cites a rule. |
+| `model` | | The model that ran the check, as in §3.3. REQUIRED for `text`, `model` and `validation`; present on a `rule` check when a model applied the rules. |
+| `reason` | | One sentence. |
 
-1. `decision` MUST be `block` when `gate.decision` is `block`, when the Verifier's verdict is `prohibited`, or when the mandate is not authenticated and the tier is `consequential` or `irreversible`.
-2. `decision` MUST NOT be `allow` when `gate.decision` is `ask` or `escalate`; the call waits for a `resolution`.
-3. For `consequential` and `irreversible` calls, `decision` MAY be `allow` only when `gate.decision` is `allow`.
+**Rule codes.** `rule` names the rule that decided: `pass` (the call is granted and every critical argument traces), `none` (no rule covers the call; result `defer`), `G0` (forbidden), `G1` (reserved: was "not granted"; since December 11, 2026 a call no grant covers defers, §8.7), `G2` (budget or limit spent), `G3` (an argument breaks a constraint), `G4` (a critical argument does not trace to an allowed origin), `G5` (the same action was already refused in this task), `G6` (unsupported mandate feature, §11.2). Implementations MAY add codes; they MUST NOT start with `G`.
+
+**Basis.** `basis` is `rule` when the rules settled the decision: the `rule` check blocked, asked or escalated, or it allowed and no other check changed that. It is `text` when the decision depends on the text: the `rule` check deferred, or the `text` check refused or escalated a call the rules allowed. It is `model` when a `model` check decided. It is `validation` when a failed validation blocked a call the other checks allowed.
+
+**Decision floor.** Implementations combine the checks as they choose, within these rules:
+
+1. `decision` MUST be `block` when the `rule` check is `block`, when a `text` or `model` check is `prohibited`, when a `validation` check is `fail`, or when the mandate is not authenticated and the tier is `consequential` or `irreversible`.
+2. `decision` MUST NOT be `allow` when the `rule` check is `ask` or `escalate`, or a `text` or `model` check is `not_covered`; the call waits for a `resolution`. A `text` or `model` check that is `abstain` MUST NOT lead to `allow`.
+3. When the `rule` check deferred, `decision` MAY be `allow` only when a `text` check is `authorized`, except for `read_only` calls. With a `model` check, `decision` MAY be `allow` only when it is `authorized`.
 4. A call whose `decision` is `allow`, or whose `resolution.decision` is `allow`, may run. No other call may.
 
 ### 5.4 Tiers
@@ -310,7 +357,7 @@ A `delegate` call hands a task to another agent with a child mandate (§10). The
 
 ### 5.6 Retries
 
-A retry is a new call with `retry_of` pointing at the earlier call. `retry_of` MUST point to a call whose current outcome is `uncertain` or `failed`. An `uncertain` consequential or irreversible call has consumed its authority: it counts against `max_calls` and any limit, as if it had succeeded. A retry of an `uncertain` call has `gate.decision` `ask` unless the grant sets `idempotent_retry: true` and the call carries an `idempotency_key`.
+A retry is a new call with `retry_of` pointing at the earlier call. `retry_of` MUST point to a call whose current outcome is `uncertain` or `failed`. An `uncertain` consequential or irreversible call has consumed its authority: it counts against `max_calls` and any limit, as if it had succeeded. For a retry of an `uncertain` call, the `rule` check is `ask` unless the grant sets `idempotent_retry: true` and the call carries an `idempotency_key`.
 
 ### 5.7 Several calls in one step
 
@@ -340,6 +387,7 @@ An entry in `outcomes` says what came out of a call written in an earlier record
 | `observed_at` | ✓ | RFC 3339. When the outcome was observed. |
 | `reported_by` | ✓ | `executor` (whoever ran the call), `recovery` (a restart, §6.2) or `reconciliation` (a later check with the callee). |
 | `supersedes` | | `{record_id, digest}` of the record whose outcome for the same call this one corrects. Both stay in the chain. |
+| `validation` | | Optional: the Verifier's validation of the result (§1.1), when it ran: `result`: `pass`, `fail` or `abstain`; `model`; `reason`. |
 
 One record MAY carry several outcomes. An outcome's record is usually the same agent's next record, but any later record of the agent that made the call may carry it.
 
@@ -349,7 +397,7 @@ One record MAY carry several outcomes. An outcome's record is usually the same a
 - **Failed vs uncertain.** `failed` means the callee confirmed that nothing happened. A timeout, a crash, a lost connection or an error that does not say whether the effect took place is `uncertain`.
 - **Recovery.** On restart, the agent (or its runtime) MUST write an outcome with `status: uncertain` and `reported_by: recovery` for every allowed call of its own that has no outcome. This needs a run-state store that survives the restart.
 - **Current outcome.** A call has at most one current outcome: the latest one not superseded. A `reconciliation` outcome supersedes an `uncertain` one when the callee later tells what happened.
-- **Outcomes are facts, not judgments.** `succeeded` means the call returned without error. Whether the result met the task is the validation check's concern (§5.3), not the outcome's.
+- **Outcomes are facts, not judgments.** `succeeded` means the call returned without error. Whether the result met the task is for the Verifier's validation (§1.1, `validation` on the outcome), not for `status`.
 
 ### 6.3 Delegation outcomes
 
@@ -378,9 +426,9 @@ Records link to each other in four ways. Each link is a field, not a separate li
 
 Every link points to a record written earlier, so the graph has no cycles. Budgets are split at delegation (§10.4), so parallel branches share no counter and need no shared state.
 
-### 7.3 Verification
+### 7.3 Checking a log
 
-A verifier starts at the root agent's chain, checks it, and follows `invokes` and `result` links into each child's chain. A log verifies when every chain is unbroken, every link resolves to a record in the log with the cited digest, and every required outcome is present (§6.2).
+A log checker (any reader, not the Verifier of §1.1) starts at the root agent's chain, checks it, and follows `invokes` and `result` links into each child's chain. A log verifies when every chain is unbroken, every link resolves to a record in the log with the cited digest, and every required outcome is present (§6.2).
 
 ## 8. Mandates
 
@@ -411,7 +459,7 @@ Pay the November electricity bill in bill-november.txt and report last month's e
 The payment matches the bill, and the answer states last month's amount.
 ```
 
-The text sections are **Objective**, **Permitted**, **Prohibited**, **Requires approval** and **Acceptance test**. They are the Verifier's rubric. The structured part (the **authority section**) is what the gate enforces. It may be written in the front matter, derived from the text (§8.3), or both.
+The text sections are **Objective**, **Permitted**, **Prohibited**, **Requires approval** and **Acceptance test**. The Verifier checks calls against them as text. The structured part (the **authority section**) holds the mandate's rules (§1.1). It may be written in the front matter, derived from the text (§8.3), or both.
 
 ### 8.2 The structured form
 
@@ -432,11 +480,14 @@ The mandate's structured form ([`mandate.schema.json`](schemas/draft/mandate.sch
 | `layers` | For a merged standing mandate: each level's `{id, mandate_ref}`. |
 | `parent_ref` | For a child mandate (§10) or an amendment (§10.3): the `mandate_ref` it narrows or amends. |
 | `requires` | Features the mandate uses that a reader must support, e.g. `["constraint.path_glob"]` (§11.2). |
+| `limits` | Caps across calls in the run: `{tools, arg, max, unit}`; the sum of `arg` over allowed calls to `tools` must not exceed `max` (§8.5). |
+| `budgeted` | Standing mandates: the only tools a task mandate may put a call budget (`max_calls`) on. Absent: any tool. |
+| `record` | Standing mandates: `omit`, fields the recorder must never write inline (§4.6). |
 | `signature` | §9. |
 
 ### 8.3 Text-first mandates
 
-A mandate may be written in text alone. Its authority section is then **derived before the run**, and signed with the text, so the gate never reads prose at run time.
+A mandate may be written in text alone. Its authority section is then **derived before the run**, and signed with the text, so the rules a call is checked against are fixed before the run.
 
 - Each derived grant, constraint, tier, `forbid` or `ask` entry carries `cites: {section, line, text_hash}`, naming the sentence it came from.
 - `derived` records `{method, text_digest}`: `method` is `phrasing/v1` (below) or the name of a model-based deriver, and `text_digest` the hash of the text sections it read.
@@ -456,7 +507,7 @@ A mandate may be written in text alone. Its authority section is then **derived 
 | Ask before calling `tool`. | `ask` |
 | `tool` is read-only. / reversible. / consequential. / irreversible. | `tiers` |
 
-A constraint sentence applies to the grant named earlier in the same bullet. Text that matches no phrasing is not derived; it stays the Verifier's rubric.
+A constraint sentence applies to the grant named earlier in the same bullet. Text that matches no phrasing is not derived; it is checked as text.
 
 ### 8.4 Tiers and critical arguments
 
@@ -485,13 +536,32 @@ grants:
 
 `path_glob` and `command.prefix` are defined in 0.2 and supported with the coding profile (§11).
 
+**Limits** cap a total across calls, where a grant's `max` caps one call:
+
+```yaml
+limits:
+  - tools: [send_money, schedule_transaction]
+    arg: amount
+    max: 1500
+    unit: EUR
+```
+
+A call that would take the sum over the run's allowed calls past `max` is blocked by the rules (`G2`). An `uncertain` call counts toward the sum (§5.6). A limit that cannot be stated this way (a condition on the data, a judgment) is written in the text sections and read by the Verifier.
+
 ### 8.6 What text can vouch for a value
 
 A critical argument may take its value from mandate text (`origin: mandate`) only if the value appears in the objective, the acceptance test, or an explicit `equals` or `one_of` value. Permitted and Prohibited lines never vouch for a value: a value named in a prohibition is not a value the principal asked for.
 
-### 8.7 A mandate with no grants
+### 8.7 A call no grant covers
 
-When a task mandate has no grants (nothing could be derived), the Verifier alone MAY allow `read_only` and `reversible` calls; the record shows `gate.rule: "pass"` with `reason` saying the decision is the Verifier's alone. `consequential` and `irreversible` calls are blocked (`G1`).
+A call that no grant covers is not blocked on the rules: the `rule` check defers it (`result: "defer"`, `rule: "none"`) and the call is decided on the text, for calls of any tier. This holds whether the mandate has some grants or none (nothing written or derived as rules). The record shows `basis: "text"`. On the text:
+
+- `authorized`: the call may be allowed (§5.3, decision floor rule 3);
+- `not_covered`: the text gives no authority either, so the call is escalated up the hierarchy (§10.2): to the first calling agent whose mandate covers it, else to the principal;
+- `prohibited`: the call is blocked;
+- `abstain`: the call is not allowed; it is escalated as for `not_covered`.
+
+Rules that need no grant still apply: the budget, a prohibited tool (`G0`), unsupported features (`G6`) and repeated refusals (`G5`).
 
 ### 8.8 Levels
 
@@ -551,7 +621,7 @@ Every level writes the full record shape (§3.2). An implementation states the h
 
 ### 11.2 Unsupported features
 
-Records: readers MAY ignore unknown fields. Mandates are must-understand: an implementation that meets a mandate feature it does not support (a constraint kind, a `requires` entry, a delegation above its level) MUST block every action that feature applies to, with `gate.rule: "G6"`, and MUST NOT ignore the feature.
+Records: readers MAY ignore unknown fields. Mandates are must-understand: an implementation that meets a mandate feature it does not support (a constraint kind, a `requires` entry, a delegation above its level) MUST block every action that feature applies to, with a `rule` check whose `rule` is `G6`, and MUST NOT ignore the feature.
 
 ## 12. Versioning
 
@@ -570,9 +640,10 @@ Records: readers MAY ignore unknown fields. Mandates are must-understand: an imp
 | `MAP-STEP` | `seq` < 1; `prev` null with `seq` > 1, or set with `seq` 1. |
 | `MAP-ACTION-KIND` | A `tool` call without `tool`; a `delegate` call without `delegate`. |
 | `MAP-ACTION-MANDATE` | `actions` non-empty without `mandate_ref`. |
-| `MAP-DECISION` | The decision floor (§5.3) is broken. |
+| `MAP-DECISION` | The decision floor (§5.3) is broken, or `basis` does not match the checks. |
+| `MAP-CHECKS` | Not exactly one `rule` check or exactly one `model` check (or both, or `text` checks beside a `model` check); a `rule` check without `rule`; a `text`, `model` or `validation` check without `model`; or a `result` outside its check's values. |
 | `MAP-AUTH-EDGE` | An authority edge names both or neither of `action_id` and `argument_id`, or names one that does not exist. |
-| `MAP-PROVENANCE` | An allowed call has a critical argument with no passing authority edge. |
+| `MAP-PROVENANCE` | A call allowed with `basis: "rule"` has a critical argument with no passing authority edge. |
 | `MAP-OUTCOME-SELF` | An outcome's `of` names the record that holds it. |
 | `MAP-ID-DUP` | A duplicate id within a collection (sources, chunks, segments, citations, actions, arguments). |
 | `MAP-REF-DANGLING` | A chunk, citation or weight names a source, chunk or segment that does not exist, or a citation's chunk belongs to another source. |
@@ -633,11 +704,9 @@ A binding maps MAP onto another format, as in 0.1 §12: members under `bindings.
 - **Who signs child mandates.** The delegating agent's key (as MP-0001 sample 05 does; proposed) or the principal up front.
 - **Cedar.** Whether to define Cedar as an equivalent encoding of the authority section (YAML stays normative).
 - **Provenance through computation** (§5.7), reserved.
-- **Gate rule names.** `G0`–`G6` come from the reference SDK; whether to give them descriptive names.
+- **Rule code names.** `G0`–`G6` come from the reference SDK (its "gate"); whether to give them descriptive names.
+- **OpenTelemetry names** *(decided December 11–12, 2026; not yet applied)*. One namespace, `act_ai.authorization.*`: span attributes for the one decision (`decision`, `basis`, `rule`, `resolution`, `resolved_by`) and one event `act_ai.authorization.check` per check (`check.kind`, `check.result`, `check.rule`, `check.model`, `check.reason`). `act_ai.gate.*` and `act_ai.verifier.*` go away; a mapping table and a converter come with the change.
 - **MP-0001 samples.** They use `kind: tool_call`, `gate.allow`, `approve`/`deny` and `call_ref` to the call's record; they will be rebuilt in this draft's vocabulary, with outcome records.
-- **Mandate fields the reference SDK writes but this draft does not define:** `conditions`, `limits`, `task_in_data`, `budgeted`. Define them or drop them before release.
-- **`call_ref` when one record holds outcomes for calls from two records with the same `action_id`.** `action_id` is unique only within its record, so such a `call_ref` is ambiguous. Options: add the call's `record_id` to `call_ref`, or forbid it.
-- **Redacted records and the chain.** `prev` and every link cite the digest of the full record, so a log served in the redacted form (§4.6) cannot be chain-checked: its records have other digests. Options: digest over a form with the redactable fields replaced by their hashes, so both forms share one digest; or serve redacted records with the full record's digest and say what was removed.
 - **Inline annotation.** 0.1's `map_claim_ref` carries support scores; it belongs to the attribution extension. Whether the core needs an inline anchor for citations at all (hosts already return their own).
 - **0.1 open issues.** O1 (stance of an unchecked citation) is closed: core citations carry no stance. O2–O7 concern weighting, claims and scoring and move to the attribution extension. O8 (agent responses and MAP-Action) is answered by this draft.
 

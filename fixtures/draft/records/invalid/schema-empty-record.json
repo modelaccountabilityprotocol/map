@@ -11,7 +11,7 @@
       "embodiment": "agent"
     },
     "seq": 2,
-    "prev": "sha256:194088b824a21e93a4d1ee7ed8aa144c8a962f3bd21895ec646c54d20a26ba44"
+    "prev": "sha256:5ca061461b15549d909363ce7a29ac7e4e09bf105e43341839b52dab962416d3"
   },
   "trust_refs": [],
   "attestation": {
