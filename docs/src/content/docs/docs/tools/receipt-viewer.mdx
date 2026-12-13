@@ -5,9 +5,11 @@ description: Inspect a MAP log in the browser and check its chain and signatures
 
 export const OA = (import.meta.env.PUBLIC_OA_URL || 'https://openaccountability.ai').replace(/\/$/, '');
 
-The receipt viewer loads a MAP log, its mandates and the principal’s public key. For each action it shows the mandate
-it ran under, who signed it, the gate decision and the Verifier verdict, then recomputes the hash chain and checks the
-signature in the browser. Edit a record and the check fails at that point.
+The receipt viewer loads a MAP log, its mandates and the principal’s public key. For each call it shows the mandate it
+ran under, who signed it, where each critical value came from, and the Verifier’s decision and the model behind it;
+then it recomputes the hash chain and checks the mandate’s signature in the browser. Edit a record and the check fails
+at that point.
 
-Try it on <a href={OA + "/see-it-work/"}>openaccountability.ai</a> with records from a real experiment run. A standalone
-version that opens your own files is planned for this site.
+Try it on <a href={OA + "/see-it-work/"}>openaccountability.ai</a> with records from a real experiment run (pre-release
+format `0.2-draft`). A standalone version that opens your own files, including MAP 0.2 logs, is planned for this site;
+until then, use [`mactp verify-log`](/docs/develop/verify-records/).

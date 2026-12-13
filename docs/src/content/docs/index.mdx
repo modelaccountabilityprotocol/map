@@ -10,17 +10,18 @@ import { LinkCard, CardGrid } from '@astrojs/starlight/components';
 export const OA = (import.meta.env.PUBLIC_OA_URL || 'https://openaccountability.ai').replace(/\/$/, '');
 
 MAP (Model Accountability Protocol) is an open standard for the evidence around an AI agent’s actions: the
-permission it acted under, the independent check that approved it, and a tamper-evident record anyone can verify.
+permission it acted under, the independent check that allowed it, and a tamper-evident record anyone can verify.
 
 Think of MAP like a card payment for agent actions. Before the money moves, the issuer authorises it against your
-limits; afterwards, you get a receipt. MAP gives every agent action a signed **mandate** before it runs, a **gate** and
-**Verifier** at the moment it runs, and a **record** after.
+limits; afterwards, you get a receipt. MAP gives every agent action a signed **mandate** before it runs, a
+**Verifier** that checks it against the mandate at the moment it runs, and a **record** of the decision and the
+outcome after.
 
 The rule MAP makes checkable: **an action with no chain to a signed mandate does not execute.**
 
 ## What can MAP enable?
 
-- A banking agent pays the bill you asked it to pay, and refuses the payee that a planted note in a PDF slipped in.
+- A banking agent pays the bill you asked it to pay, and refuses the payee that a phishing email slipped in.
 - A coding agent edits files in its task’s repository, and asks before it pushes to `main`.
 - An orchestrator delegates to sub-agents with narrower permissions, and every step can be traced back to the person
   who signed the original request.
@@ -30,28 +31,24 @@ The rule MAP makes checkable: **an action with no chain to a signed mandate does
 
 | Piece | What it is |
 | --- | --- |
-| [Mandate](/docs/learn/mandates/) | The principal’s signed permission, written as a `MANDATE.md` file |
-| [Gate](/docs/learn/architecture/) | Deterministic checks where the agent calls tools: grants, tiers, critical arguments |
-| [Verifier](/docs/learn/architecture/) | A model separate from the agent that judges each consequential step: allow, deny or escalate |
-| [Record](/docs/learn/records/) | One signed, hash-chained record per step |
+| [Mandate](/docs/learn/mandates/) | The principal’s signed permission, written as a `MANDATE.md` file: rules (grants, tiers, constraints) and text (objective, permitted, prohibited, what needs approval) |
+| [Verifier](/docs/learn/how-a-call-is-decided/) | Checks each proposed call before it runs: a rule check against the grants, a text check by a model against the mandate’s text. Allows, blocks, asks the principal or escalates |
+| [Record](/docs/learn/records/) | One hash-chained record per step: each call with its decision and the checks behind it, then the call’s outcome |
 
-## Start building
-
-<CardGrid>
-  <LinkCard title="Quickstart" description="Gate one tool call and validate the record it writes." href="/docs/getting-started/quickstart/" />
-  <LinkCard title="Add a gate to an agent" description="Where the check goes in your framework." href="/docs/develop/add-a-gate/" />
-  <LinkCard title="Write a mandate" description="Tiers, grants and critical arguments in MANDATE.md." href="/docs/develop/write-a-mandate/" />
-  <LinkCard title="Python SDK" description="mactp: mandates, gate, Verifier and records." href="/docs/sdk/" />
-</CardGrid>
-
-## Learn more
+## Start here
 
 <CardGrid>
-  <LinkCard title="Architecture" description="The roles and where each check happens." href="/docs/learn/architecture/" />
-  <LinkCard title="Specification" description="The record, the events and the schemas." href="/specification/0.1/" />
+  <LinkCard title="See it stop a payment" description="A real run, with and without a mandate, checked in your browser. No install." href="/docs/getting-started/see-it/" />
+  <LinkCard title="Quickstart" description="Run the pay-the-bill example and validate its records. Five minutes, no API key." href="/docs/getting-started/quickstart/" />
+  <LinkCard title="Add MAP to your agent" description="Two calls around every tool call in your own loop." href="/docs/develop/add-map-to-an-agent/" />
+  <LinkCard title="Write and sign a mandate" description="MANDATE.md, field by field, and how to sign it." href="/docs/develop/write-a-mandate/" />
+  <LinkCard title="Check our evidence" description="Verify the records behind our published results yourself." href="/docs/develop/check-our-evidence/" />
+  <LinkCard title="How a call is decided" description="Rule check, text check, ask and escalate, in one page." href="/docs/learn/how-a-call-is-decided/" />
 </CardGrid>
 
-:::note[Status]
-MAP is a 0.x draft and may change in breaking ways before 1.0, which waits for two independent implementations. For
-why the work exists and who stands behind it, see <a href={OA + ""}>openaccountability.ai</a>.
+:::note[Status, December 2026]
+The MAP 0.2 [draft](/specification/draft/) and the Python SDK `mactp` 0.2.0a1 (alpha) cover one agent making tool
+calls in a loop you control. See [status and limits](/docs/getting-started/status/) for what works today and what
+comes next. MAP may change in breaking ways before 1.0, which waits for two independent implementations. For why the
+work exists and who stands behind it, see <a href={OA + ""}>openaccountability.ai</a>.
 :::

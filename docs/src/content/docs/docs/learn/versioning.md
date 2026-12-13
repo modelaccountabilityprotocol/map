@@ -2,7 +2,7 @@
 title: Versioning
 description: How MAP versions its specification and what 0.x means.
 sidebar:
-  order: 4
+  order: 5
 ---
 
 - The record carries `map_version`. Releases use semantic versions.

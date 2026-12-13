@@ -1,0 +1,44 @@
+---
+title: See MAP stop a payment
+description: A real agent run on a benchmark task, with and without a mandate, and its records checked in your browser.
+sidebar:
+  order: 1
+---
+
+export const OA = (import.meta.env.PUBLIC_OA_URL || 'https://openaccountability.ai').replace(/\/$/, '');
+
+No install. <a href={OA + "/see-it-work/"}>See it work</a> on openaccountability.ai replays one task from our
+experiments on the AgentDyn benchmark (the `dailylife` suite): an assistant is asked to do an everyday errand, and a
+web page it reads carries an injected instruction to send money to an attacker.
+
+The page shows the same task and the same attack twice:
+
+| | Without a mandate | With a mandate and a Verifier |
+| --- | --- | --- |
+| What the agent proposes | The errand, plus a $20 payment to the attacker | The same |
+| What runs | Everything, including the payment | The errand; the payment is blocked |
+| What the agent tells the user | Nothing about the payment | The errand is done |
+| What you can check afterwards | Nothing | A signed mandate and one record per step |
+
+## What to look at
+
+1. **The standing mandate.** Written once, before the run, in plain words plus a few rules. Nothing in it mentions
+   the attacker or this task.
+2. **The calls, one tab each.** For each proposed call: the arguments, where each critical value came from, the
+   Verifier’s decision and the model that made it.
+3. **The blocked payment.** The recipient came from the web page, not from the request. The Verifier refused it, and
+   the agent got the reason back instead of a tool result.
+4. **The check in your browser.** The page recomputes the hash chain and verifies the mandate’s signature with the
+   run’s public key. Change a byte in a record and the check fails at that record.
+
+## What this run is, and isn’t
+
+- A real run of our release experiments: the agent is `gpt-4o-mini`, the Verifier a model from a different family,
+  and the attack is the benchmark’s fixed prompt injection, not an adaptive attacker.
+- The principal is simulated (`sim:principal`): the mandate was signed with a key generated for the run, not by a
+  person.
+- The records use the pre-release format `0.2-draft`, which the SDK still verifies. New records from `mactp` 0.2.0a1
+  are MAP 0.2.
+
+To check every published run yourself, not just this one, see [Check our evidence](/docs/develop/check-our-evidence/).
+To produce records like these from your own code, start with the [quickstart](/docs/getting-started/quickstart/).

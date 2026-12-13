@@ -9,7 +9,7 @@ export const TOPICS = [
     link: '/',
     icon: 'open-book',
     items: [
-      { label: 'Getting started', items: [{ label: 'Introduction', link: '/' }, 'docs/getting-started/quickstart'] },
+      { label: 'Getting started', items: [{ label: 'Introduction', link: '/' }, 'docs/getting-started/see-it', 'docs/getting-started/quickstart', 'docs/getting-started/status'] },
       { label: 'Learn', items: auto('docs/learn') },
       { label: 'Develop', items: auto('docs/develop') },
       { label: 'Tools', items: auto('docs/tools') },
@@ -23,7 +23,7 @@ export const TOPICS = [
     icon: 'document',
     items: [
       { label: 'Version 0.1 (latest)', items: ['specification/0.1', 'specification/0.1/record', 'specification/0.1/changelog'] },
-      { label: 'Draft', items: auto('specification/draft') },
+      { label: 'Draft 0.2', items: auto('specification/draft') },
       { label: 'Extensions', items: auto('extensions') },
     ],
   },

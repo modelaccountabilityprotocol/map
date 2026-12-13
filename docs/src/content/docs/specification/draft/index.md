@@ -1,32 +1,40 @@
 ---
-title: "Draft: one record for content and actions"
-description: The in-progress MAP specification, where content records and action records become one.
+title: "MAP 0.2 draft"
+description: "The in-progress MAP 0.2 specification: one record per step for answers, calls and outcomes, checked against signed mandates."
 sidebar:
   order: 0
   label: Overview
 ---
 
 :::caution[Work in progress]
-Nothing here is stable. The draft is tracked in [MP-0001](/proposals/mp-0001-one-record/).
+MAP 0.2 is a working draft, not a release. It may change before it is released; 0.1 remains the
+[latest release](/specification/0.1/). The SDK `mactp` 0.2.0a1 writes records in this draft’s format.
 :::
 
-The draft merges the content record and the action record into **one record per step**. What a record must carry
-follows from what it contains, so there are no named profiles:
+MAP 0.2 defines one **record per step of an agent**, for everything a step does:
 
-- **Content** needs evidence edges and the support metrics.
-- **An action** needs `mandate_ref`, authority edges on the action and its critical arguments, the gate decision and
-  the Verifier verdict.
-- Edges have one shape, with a `relation` of `evidence` or `authority`.
-- The executed call graph lives in the records (`call_ref`, `record_ref`, a hash chain per agent), not beside them.
+- **Answer evidence** (§4): what was in context, what the output cites, and how much each source weighed, by a named
+  method. Claims, stance and contribution shares are in an extension, not the core.
+- **Calls** (§5): each proposed tool call or delegation, its arguments, where each critical value came from, and the
+  Verifier’s decision with the checks behind it.
+- **Outcomes** (§6): what came out of earlier calls, written as separate records.
 
-## Worked samples
+Records of one agent form a hash chain; agents that call each other form a graph (§7). Calls are checked against a
+**mandate** (§8–§10): rules and text, signed by the principal. Conformance comes in four levels (§11): one agent;
+parallel calls; delegation; parallel branches and joins.
 
-Records carry `map_version: "0.2-draft"`. All content is invented.
+## Read
 
-| Sample | Scenario | Records | Shows |
-| --- | --- | --- | --- |
-| [01-llm-call](https://github.com/modelaccountabilityprotocol/map-spec/tree/main/proposals/mp-0001/samples/01-llm-call) | One model call, nothing in context | 1 | The smallest record |
-| [02-rag-answer](https://github.com/modelaccountabilityprotocol/map-spec/tree/main/proposals/mp-0001/samples/02-rag-answer) | One call with three retrieved documents | 1 | Supported, contested and unsupported sentences |
-| [03-mcp-tools](https://github.com/modelaccountabilityprotocol/map-spec/tree/main/proposals/mp-0001/samples/03-mcp-tools) | One agent, two MCP tool calls | 3 | Support that passes through another agent’s record |
-| [04-gated-actions](https://github.com/modelaccountabilityprotocol/map-spec/tree/main/proposals/mp-0001/samples/04-gated-actions) | Banking agent under a signed mandate | 5 | A blocked payment that came from injected text |
-| [05-dag-three-levels](https://github.com/modelaccountabilityprotocol/map-spec/tree/main/proposals/mp-0001/samples/05-dag-three-levels) | Orchestrator, two leads, four workers | 11 | Narrowing mandates across delegation |
+- [The full 0.2 draft](/specification/draft/spec/): generated from `map-spec/SPEC-0.2-draft.md`.
+- [How a call is decided](/docs/learn/how-a-call-is-decided/): §5.3 and §8.7 in plain words.
+- Schemas: [`record.schema.json`](/schemas/draft/record.schema.json),
+  [`mandate.schema.json`](/schemas/draft/mandate.schema.json).
+- Valid and invalid example files for every feature:
+  [`fixtures/draft/`](https://github.com/modelaccountabilityprotocol/map-spec/tree/main/fixtures/draft).
+- Decisions behind the draft: [map-spec ROADMAP](https://github.com/modelaccountabilityprotocol/map-spec/blob/main/ROADMAP.md).
+
+## Changes from 0.1
+
+0.1 described content records only. 0.2 adds calls, outcomes, mandates and the authority chain; moves content
+lifecycle events and rights metadata to the Content Telemetry binding; and moves claims and attribution scores to an
+extension. See Appendix A of the draft.

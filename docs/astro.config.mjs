@@ -18,6 +18,7 @@ export default defineConfig({
     '/specification/latest': '/specification/0.1/',
     '/spec': '/specification/0.1/',
     '/docs/getting-started/intro': '/',
+    '/docs/develop/add-a-gate': '/docs/develop/add-map-to-an-agent/',
   },
   integrations: [
     starlight({

@@ -38,6 +38,9 @@ function page(srcRel, outRel, title, description, { slug, order } = {}) {
 page('SPEC.md', 'src/content/docs/specification/0.1/record.md', 'Records and events',
   'MAP v0.1: the record that scores a model output against its sources, and the event stream.',
   { slug: 'specification/0.1/record', order: 1 });
+page('SPEC-0.2-draft.md', 'src/content/docs/specification/draft/spec.md', 'MAP 0.2 (draft)',
+  'The record of an agent\'s steps: answer evidence, calls, outcomes, mandates and the authority chain. Working draft.',
+  { slug: 'specification/draft/spec', order: 1 });
 page('CHANGELOG.md', 'src/content/docs/specification/0.1/changelog.md', 'Changelog',
   'Changes to the MAP specification, newest first.',
   { slug: 'specification/0.1/changelog', order: 9 });

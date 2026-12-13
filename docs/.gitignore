@@ -8,4 +8,5 @@ src/content/docs/specification/0.1/record.md
 src/content/docs/specification/0.1/changelog.md
 src/content/docs/extensions/content-telemetry.md
 src/content/docs/extensions/opentelemetry.md
+src/content/docs/specification/draft/spec.md
 public/schemas/
