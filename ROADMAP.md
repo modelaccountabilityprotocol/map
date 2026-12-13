@@ -79,6 +79,12 @@ Everything below is written into the spec in this milestone, including features 
 - [ ] Split the spec into three parts: the record (MAP), the mandate (MANDATE.md: format, signing, composition, what the Verifier's results mean) and the accountable step that joins them (`mandate_ref`, `authorization`, provenance); `mandate_ref` and `authorization` optional on calls, with a "record only" profile
 - [ ] Guide (site docs, not normative): ways to write MANDATE.md (by hand, text-first phrasings, generated from tool descriptions with a model, as EXP-01's blind mandates were) and how a hierarchy of mandates (standing levels, task, child mandates) is read and resolved. No capability manifest in the spec: MANDATE.md is the input
 
+**Decided Dec 13 (to do in this milestone; from the Runlayer comparison)**
+
+- [ ] §5.3: a checker never changes the arguments that run. It allows, blocks, asks or escalates; a call with other arguments is a new call the agent proposes. (Runlayer's hooks can rewrite arguments; a record would then show a call the agent did not make)
+- [ ] `limits` count distinct values as well as sums: e.g. at most one `repo` per run (`{tools, arg, max, unit: "distinct"}`); `G2` when spent; uncertain calls count. Schema, validator and fixtures
+- [ ] List the non-G rule codes implementations use, as informative: `unauthenticated`, `level` (signed below the required level), `stopped` (the run was stopped). A dedicated stop record and a recorded fail-open mode wait for a later version
+
 **Validator and fixtures**
 
 - [x] JSON Schemas for the 0.2 record and for mandates (both parts)
@@ -160,3 +166,4 @@ Oldest first. Each line: date, decision, where it is written up.
 - **Dec 12, 2026** *(decided)* Redaction happens when a record is written: a redaction policy in the recorder's configuration, which a standing mandate may tighten (`record.omit`), decides what is written inline; hashes are always written; the record lists what it left out (`redacted`, `omitted`) and its digest covers it as written, so the chain checks. A record is never re-served with more removed; content needed later lives in a store keyed by hash. Closes the redacted-logs open item. §4.6.
 - **Dec 12, 2026** *(decided)* Mandate fields from the SDK: `limits` (caps summed across calls; `G2`) and `budgeted` (standing mandates) are defined; `conditions` stays in the text; `task_in_data` moves to experiment code. §8.2, §8.5.
 - **Dec 12, 2026** *(decided)* SDK records default to `"0.2"`; the experiments keep `"0.2-draft"`.
+- **Dec 13, 2026** *(decided)* From the Runlayer comparison (actai `research/memos/agent-security-vendor-landscape.md`): checkers never rewrite arguments (§5.3); `limits` also count distinct values; implementations may stop a run (rule code `stopped`); a decider that cannot be reached blocks the call (fail closed), and a fail-open mode waits until the spec says how it is recorded. MCP tool annotations (`readOnlyHint`, `destructiveHint`) may suggest tiers when a mandate is drafted, never grant authority.
