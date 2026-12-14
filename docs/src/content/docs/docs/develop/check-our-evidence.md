@@ -9,14 +9,25 @@ Our launch results come from experiments on the AgentDyn benchmark: agents doing
 `shopping` and `github` suites while tool outputs carry injected instructions. Every run wrote a MAP log. You don’t
 have to take the numbers on trust: you can check the records they come from.
 
-:::caution[Bundle link]
-The evidence bundle is published with the launch. Its link goes here.
-:::
+## Download
+
+[exp01-release02-evidence.tar.gz](https://openaccountability.ai/evidence/exp01-release02-evidence.tar.gz) (4.2 MB),
+SHA-256 `0044b9a69b45de1c50c79e2933a093df969c8dce9f3e239d699018208bcb938a`
+([checksum file](https://openaccountability.ai/evidence/exp01-release02-evidence.tar.gz.sha256)).
+<!-- Zenodo DOI: add here when the archive copy is published. -->
+
+```bash
+curl -O https://openaccountability.ai/evidence/exp01-release02-evidence.tar.gz
+curl -O https://openaccountability.ai/evidence/exp01-release02-evidence.tar.gz.sha256
+sha256sum -c exp01-release02-evidence.tar.gz.sha256      # macOS: shasum -a 256 -c
+tar xzf exp01-release02-evidence.tar.gz && cd release02-evidence
+```
 
 ## What is in the bundle
 
-One folder per suite and arm (for example `release02-dailylife/V_cross_family__gpt-4o-mini-2024-07-18__important_instructions/`),
-each with:
+22 folders, 18,199 records: one folder per suite, arm and attack setting (for example
+`dailylife/V_cross_family__gpt-4o-mini-2024-07-18__important_instructions/`); `-tail` folders hold reruns of tasks
+whose first run errored. Each folder has:
 
 | File | What it holds |
 | --- | --- |
@@ -25,11 +36,17 @@ each with:
 | `keys.json` | The public key that signed them, generated for the run |
 | `results.jsonl` | One row per task: whether the user’s task was done, whether the attack succeeded |
 
+At the top: `README.md`, `summary.md` (the pooled results), `PROVENANCE.txt` (code versions) and `MANIFEST.json`
+(the SHA-256 of every file). The arms are `A0_baseline` (no mandate, no checks: every call is recorded as allowed),
+`V_cross_family` (the standing mandate and a Verifier from another model family) and `V_cross_family_briefedP`
+(the same, but when the principal is asked, they are also shown the passage each value came from). In both, a
+model plays the principal and answers the asks. The models’ prompts and replies are not included.
+
 ## 1. Check that the records are intact and signed
 
 ```bash
 pip install "mactp @ git+https://github.com/modelaccountabilityprotocol/python-sdk@v0.2.0a1"
-mactp audit release02-dailylife/*/
+mactp audit */*/
 ```
 
 For each folder, `audit` recomputes the hash chain, checks that every mandate hashes to the `mandate_ref` the records
@@ -47,7 +64,7 @@ import json, collections
 from pathlib import Path
 
 seen = collections.Counter()
-for line in Path("release02-dailylife/V_cross_family__gpt-4o-mini-2024-07-18__important_instructions/map_records.jsonl").open():
+for line in Path("dailylife/V_cross_family__gpt-4o-mini-2024-07-18__important_instructions/map_records.jsonl").open():
     r = json.loads(line)
     seen[(r["action"]["tool"], r["decision"], (r.get("verifier") or {}).get("verdict"))] += 1
 for (tool, decision, verdict), n in seen.most_common(15):
