@@ -7,8 +7,9 @@
   "scripts": {
     "sync": "node scripts/sync-spec.mjs",
     "dev": "npm run sync && astro dev",
-    "build": "npm run sync && astro build",
-    "preview": "astro preview"
+    "build": "npm run sync && astro build && CSP_WASM=1 node scripts/csp.mjs",
+    "preview": "astro preview",
+    "deploy": "npm run build && npx wrangler@4 deploy"
   },
   "engines": {
     "node": ">=22"
