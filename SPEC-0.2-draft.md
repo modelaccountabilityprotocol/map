@@ -125,7 +125,7 @@ As in 0.1 §3.4. `model.id` is the provider's string. Open-weight models SHOULD 
 
 ### 3.4 Attestation
 
-`attestation` is optional. An unsigned record sets `issuer` to `"self"` or to the writer's name. A signed record carries `issuer` (a URI, e.g. `did:web:…`) and `signature`: a detached JWS over the record's JCS form with `attestation.signature` removed, in the format of §9. The hash chain (§7) makes a log tamper-evident without record signatures; signatures add who wrote it.
+`attestation` is optional. An unsigned record sets `issuer` to `"self"` or to the writer's name. A signed record carries `issuer` (a URI, e.g. `did:web:…`) and `signature`: a detached JWS over the record's JCS form with `attestation.signature` removed, in the format of §9. Signatures add who wrote a record. What the hash chain shows, with and without a receipt, is in §7.4.
 
 ## 4. Answer evidence
 
@@ -357,7 +357,7 @@ A `delegate` call hands a task to another agent with a child mandate (§10). The
 
 ### 5.6 Retries
 
-A retry is a new call with `retry_of` pointing at the earlier call. `retry_of` MUST point to a call whose current outcome is `uncertain` or `failed`. An `uncertain` consequential or irreversible call has consumed its authority: it counts against `max_calls` and any limit, as if it had succeeded. For a retry of an `uncertain` call, the `rule` check is `ask` unless the grant sets `idempotent_retry: true` and the call carries an `idempotency_key`.
+A retry is a new call with `retry_of` pointing at the earlier call. `retry_of` MUST point to a call whose current outcome is `uncertain` or `failed`. An `uncertain` consequential or irreversible call has consumed its authority: it counts against `max_calls` and any limit, as if it had succeeded. For a retry of an `uncertain` call, the `rule` check is `ask` unless the grant sets `idempotent_retry: true` and the call carries an `idempotency_key`. The retry is the same action as the call it retries, so it is checked against the authority as it stood before that call: the uncertain attempt and its retries count once. (Otherwise a grant with `max_calls: 1` would block every retry on the budget and the principal could never be asked.) A `failed` call consumed nothing, so its retry is checked like a new call.
 
 ### 5.7 Several calls in one step
 
@@ -429,6 +429,32 @@ Every link points to a record written earlier, so the graph has no cycles. Budge
 ### 7.3 Checking a log
 
 A log checker (any reader, not the Verifier of §1.1) starts at the root agent's chain, checks it, and follows `invokes` and `result` links into each child's chain. A log verifies when every chain is unbroken, every link resolves to a record in the log with the cited digest, and every required outcome is present (§6.2).
+
+### 7.4 Receipts, and what a chain shows
+
+**What a chain shows.** A record's digest is in the next record's `prev`, so an edited, removed or reordered record breaks the chain at the next record. The chain alone does not cover the end of a log: nothing records the last record's digest, so a change to the last record, or records removed from the end, leave an unbroken chain. And whoever holds an unsigned log can change any record and recompute every later `prev`. So the chain shows damage and changes by parties who cannot rewrite the log, not changes by its writer.
+
+**Receipt.** A receipt is the head of each agent's chain at a point in the run, normally when the run is closed:
+
+```json
+{ "map_receipt": "0.2", "run_id": "01JD0GCG…", "issued_at": "2026-12-15T17:10:09Z",
+  "heads": [ { "agent_id": "assistant", "seq": 9, "digest": "sha256:5544f34f…" } ] }
+```
+
+| Field | Req | Values |
+|---|---|---|
+| `map_receipt` | ✓ | `"0.2"`. |
+| `run_id` | ✓ | The run (§3.2). |
+| `heads` | ✓ | One entry per agent with records in the run: `agent_id`, `seq` and `digest` of its last record. |
+| `issued_at` | ✓ | When it was issued. |
+
+The head digest commits to every record of that agent before it, so the receipt is a fixed size whatever the length of the log.
+
+**Checking a log against a receipt.** A checker verifies the chain (§7.1, §7.3), then checks that the log's run is the receipt's `run_id`, that each agent's last record has the receipt's `seq` and its digest is the receipt's `digest`, and that every agent with records is on the receipt. A record changed after the receipt was issued, or one removed from or added to the end, fails this check.
+
+**Who holds it.** A receipt protects against the log's writer only when someone other than the writer keeps it: the principal, or a witness the principal trusts. An implementation SHOULD hand the receipt to the principal when the run is closed. Delivery is best effort unless a mandate says otherwise; the receipt can always be recomputed from the log, but a recomputed receipt shows only that the log is unchanged since it was recomputed.
+
+**What a receipt does not show.** It covers changes made after it was issued. It does not show that the writer recorded truthfully when it wrote: that a blocked call did not run, or that no call went unrecorded. That needs the check to run outside the agent's process, with decisions the writer cannot forge (§1.1, a Verifier as a separate service).
 
 ## 8. Mandates
 
@@ -663,6 +689,7 @@ Records: readers MAY ignore unknown fields. Mandates are must-understand: an imp
 | `MAP-OUTCOME-DUP` | More than one current outcome for a call. |
 | `MAP-OUTCOME-MISSING` | A required outcome is missing (§6.2). |
 | `MAP-RETRY` | `retry_of` names a call whose current outcome is not `uncertain` or `failed`. |
+| `MAP-RECEIPT` | Checked against a receipt (§7.4): the run differs, an agent's last record is not at the receipt's `seq` or its digest differs, or an agent is missing from the log or the receipt. |
 | `MAP-CITE-NO-OUTCOME` | A source cites a call that has no outcome. |
 | `MAP-NARROW` | A child mandate does not narrow its parent (§10.1). |
 
@@ -704,6 +731,7 @@ A binding maps MAP onto another format, as in 0.1 §12: members under `bindings.
 - **Who signs child mandates.** The delegating agent's key (as MP-0001 sample 05 does; proposed) or the principal up front.
 - **Cedar.** Whether to define Cedar as an equivalent encoding of the authority section (YAML stays normative).
 - **Provenance through computation** (§5.7), reserved.
+- **End of a run** *(decided December 15, 2026; receipts are in §7.4, the rest is to be written)*. A closing record (`completed`, `aborted`, `recovered`); checkpoints (a receipt handed out after every allowed consequential or irreversible call and with every ask, so a run that never closes is covered up to its last checkpoint); a mandate setting that makes delivery required (`record.checkpoint: required`, with calls blocked under rule code `unavailable` while it fails); log states `complete`, `open` (with the range a checkpoint anchors) and `broken`; decisions signed by a Verifier that runs as a separate service.
 - **Rule code names.** `G0`–`G6` come from the reference SDK (its "gate"); whether to give them descriptive names.
 - **OpenTelemetry names** *(decided December 11–12, 2026; not yet applied)*. One namespace, `act_ai.authorization.*`: span attributes for the one decision (`decision`, `basis`, `rule`, `resolution`, `resolved_by`) and one event `act_ai.authorization.check` per check (`check.kind`, `check.result`, `check.rule`, `check.model`, `check.reason`). `act_ai.gate.*` and `act_ai.verifier.*` go away; a mapping table and a converter come with the change.
 - **MP-0001 samples.** They use `kind: tool_call`, `gate.allow`, `approve`/`deny` and `call_ref` to the call's record; they will be rebuilt in this draft's vocabulary, with outcome records.

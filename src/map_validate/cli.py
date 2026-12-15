@@ -30,6 +30,15 @@ def main(argv: list[str] | None = None) -> int:
         if len(argv) != 2:
             print("usage: map-validate digest FILE", file=sys.stderr)
             return 2
+        if argv[1].endswith(".jsonl"):  # a 0.2 log: print its receipt (§7.4), the head of each agent's chain
+            from .v02 import receipt_of
+            with open(argv[1], encoding="utf-8") as fh:
+                recs = [json.loads(l) for l in fh if l.strip()]
+            if not recs or recs[0].get("map_version") != "0.2":
+                print("map-validate digest: a .jsonl file must be a MAP 0.2 log", file=sys.stderr)
+                return 2
+            print(json.dumps(receipt_of(recs), indent=1))
+            return 0
         doc = _load(argv[1])
         if isinstance(doc, dict) and doc.get("map_version") == "0.2":
             from .v02 import record_digest as digest_02
@@ -38,13 +47,15 @@ def main(argv: list[str] | None = None) -> int:
             print(record_digest(doc))
         return 0
 
-    ap = argparse.ArgumentParser(prog="map-validate", description="Validate MAP documents.")
+    ap = argparse.ArgumentParser(prog="map-validate", description="Validate MAP documents.",
+                                 epilog="map-validate digest FILE: the digest of a record, or the receipt of a 0.2 log (.jsonl)")
     ap.add_argument("files", nargs="+", help="JSON files ('-' for stdin)")
     ap.add_argument("--kind", choices=sorted(KINDS), help="document kind (default: auto-detect)")
     ap.add_argument("--json", action="store_true", help="emit JSON results")
     ap.add_argument("--mandates", help="0.2 logs: JSON list of structured mandates, for MAP-NARROW")
     ap.add_argument("--incomplete", action="store_true",
                     help="0.2 logs: the run is still in progress (skip MAP-OUTCOME-MISSING)")
+    ap.add_argument("--receipt", help="0.2 logs: the run's receipt (JSON, §7.4); the log must still match it (MAP-RECEIPT)")
     ap.add_argument("--version", action="version", version=f"map-validate {__version__}")
     args = ap.parse_args(argv)
 
@@ -58,6 +69,9 @@ def main(argv: list[str] | None = None) -> int:
                     from .v02 import log_findings
                     mandates = _load(args.mandates) if args.mandates else []
                     findings = log_findings(docs, mandates, complete=not args.incomplete)
+                    if args.receipt:
+                        from .v02 import receipt_findings
+                        findings = findings + receipt_findings(docs, _load(args.receipt))
                 else:
                     findings = validate_stream(docs)
             else:

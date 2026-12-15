@@ -12,6 +12,12 @@
 - Conformance levels 1–4; mandates are must-understand (gate rule `G6`).
 - Content Telemetry leaves the core: events, `rights`, `output_element_id`, `presentation_ref`, `MAP-REF-CONTENT`, `MAP-CT-PRIVACY`.
 
+**December 15, 2026: receipts, and what a chain shows** (from a clean-room run of every scenario).
+- §7.4: a hash chain does not cover the end of a log (nothing records the last record's digest), and whoever holds an unsigned log can rewrite it and recompute every `prev`. A **receipt** (`map_receipt`, `run_id`, per agent `seq` and `digest` of its last record, `issued_at`) commits to the whole log; held by someone other than the writer (the principal, a witness), it shows any record changed, removed or added after it was issued. It does not show that the writer recorded truthfully at the time. §3.4 no longer says the chain alone makes a log tamper-evident.
+- §5.6: a retry of an `uncertain` call is checked against the authority as it stood before that call (the attempt and its retries count once), so a `max_calls: 1` grant can still put the retry to the principal; a retry of a `failed` call is checked like a new call.
+- `map-validate --receipt FILE` checks a 0.2 log against a receipt (`MAP-RECEIPT`); `map-validate digest LOG.jsonl` prints the log's receipt (it crashed on a log before); `digest` is listed in `--help`.
+- Decided, to do (§16 "End of a run"): closing record, checkpoints, required delivery (`record.checkpoint: required`, rule code `unavailable`), log states `complete | open | broken`, decisions signed by a separate Verifier.
+
 **December 9–12, 2026: one Verifier decision; calls without a grant; ids, redaction, limits.**
 - `authorization` records one `decision`, its `basis` (`rule | text | model | validation`) and the `checks` it rests on; the sibling `gate` / `verifier` / `validation` blocks are gone. A mandate states authority as rules and as text; the Verifier enforces both (§1.1, §5.3).
 - A call no grant covers defers to the text, with or without grants in the mandate; `not_covered` and `abstain` escalate up the hierarchy, `prohibited` blocks. `G1` retired (§8.7).

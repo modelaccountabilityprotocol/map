@@ -140,3 +140,44 @@ def test_unknown_extension_is_ignored():
     ans = load_log(FIX / "logs" / "valid" / "l1-pay-bill.jsonl")[-1]
     ans["extensions"]["x-acme"] = {"anything": [1, 2, 3]}
     assert validate(ans) == []
+
+
+# ---------- receipts (§7.4; Dec 15, 2026) ----------
+
+def _log(name="l1-pay-bill.jsonl"):
+    return [json.loads(x) for x in (FIX / "logs" / "valid" / name).read_text().splitlines()]
+
+
+@pytest.mark.parametrize("path", VALID_LOGS, ids=lambda p: p.name)
+def test_every_valid_log_matches_its_own_receipt(path):
+    from map_validate.v02 import receipt_findings, receipt_of
+    recs = [json.loads(x) for x in path.read_text().splitlines()]
+    assert receipt_findings(recs, receipt_of(recs)) == []
+
+
+def test_a_receipt_catches_what_the_chain_misses():
+    from map_validate.v02 import receipt_findings, receipt_of
+    recs = _log()
+    rcpt = receipt_of(recs)
+    dropped = recs[:-1]  # the chain of what is left is unbroken
+    assert not any(f.code in ("MAP-CHAIN", "MAP-LINK") for f in log_findings(dropped))
+    assert [f.code for f in receipt_findings(dropped, rcpt)] == ["MAP-RECEIPT"]
+    edited = [dict(r) for r in recs]
+    edited[-1] = {**edited[-1], "issued_at": "2026-12-31T00:00:00Z"}  # no later record cites it
+    assert not any(f.code == "MAP-CHAIN" for f in log_findings(edited))
+    assert [f.code for f in receipt_findings(edited, rcpt)] == ["MAP-RECEIPT"]
+    assert [f.code for f in receipt_findings(recs, {**rcpt, "run_id": "other"})] == ["MAP-RECEIPT"]
+
+
+def test_cli_digest_of_a_log_prints_its_receipt_and_receipt_is_checked(tmp_path, capsys):
+    log = FIX / "logs" / "valid" / "l1-pay-bill.jsonl"
+    assert main(["digest", str(log)]) == 0
+    rcpt = json.loads(capsys.readouterr().out)
+    assert rcpt["map_receipt"] == "0.2" and rcpt["heads"]
+    (tmp_path / "r.json").write_text(json.dumps(rcpt))
+    mandates = str(log.with_suffix(".mandates.json"))
+    assert main([str(log), "--mandates", mandates, "--receipt", str(tmp_path / "r.json")]) == 0
+    short = tmp_path / "short.jsonl"
+    short.write_text("\n".join(log.read_text().splitlines()[:-1]) + "\n")
+    assert main([str(short), "--incomplete", "--receipt", str(tmp_path / "r.json")]) == 1
+    assert "MAP-RECEIPT" in capsys.readouterr().out

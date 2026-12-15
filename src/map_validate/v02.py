@@ -607,3 +607,43 @@ def _narrow_findings(records: list[dict], mandates: list[dict]) -> list[Finding]
             for msg in narrowing_problems(child, parent):
                 f.append(Finding("MAP-NARROW", f"/{i}/actions/{k}/delegate", msg))
     return f
+
+
+# ---------- receipts (§7.4; Dec 15, 2026) ----------
+
+def receipt_of(records: list[dict]) -> dict:
+    """The receipt for a 0.2 log: the run, and the seq and digest of each agent's last record (§7.4)."""
+    heads: dict[str, tuple[int, str]] = {}
+    for r in records:
+        heads[r["step"]["agent"]["agent_id"]] = (r["step"]["seq"], record_digest(r))
+    return {"map_receipt": "0.2", "run_id": records[-1]["step"]["run_id"] if records else None,
+            "heads": [{"agent_id": a, "seq": s, "digest": d} for a, (s, d) in sorted(heads.items())]}
+
+
+def receipt_findings(records: list[dict], receipt: dict) -> list[Finding]:
+    """MAP-RECEIPT: the log no longer matches a receipt issued for it (§7.4). Check the chain with log_findings."""
+    out: list[Finding] = []
+    if not records:
+        return [Finding("MAP-RECEIPT", "/", "the log has no records")]
+    runs = {r["step"]["run_id"] for r in records}
+    if runs != {receipt.get("run_id")}:
+        out.append(Finding("MAP-RECEIPT", "/run_id", f"run {sorted(runs)} in the log, {receipt.get('run_id')!r} on the receipt"))
+    last: dict[str, tuple[int, dict]] = {}
+    for i, r in enumerate(records):
+        last[r["step"]["agent"]["agent_id"]] = (i, r)
+    want = {h.get("agent_id"): h for h in receipt.get("heads") or []}
+    for agent in sorted(set(last) | set(want), key=str):
+        if agent not in want:
+            out.append(Finding("MAP-RECEIPT", f"/{last[agent][0]}", f"agent {agent!r} has records but is not on the receipt"))
+            continue
+        if agent not in last:
+            out.append(Finding("MAP-RECEIPT", "/heads", f"agent {agent!r} is on the receipt but has no records"))
+            continue
+        i, r = last[agent]
+        h = want[agent]
+        if r["step"]["seq"] != h.get("seq"):
+            what = "records added after the receipt" if r["step"]["seq"] > (h.get("seq") or 0) else "records missing from the end"
+            out.append(Finding("MAP-RECEIPT", f"/{i}/step/seq", f"{agent}: the log ends at seq {r['step']['seq']}, the receipt at {h.get('seq')} ({what})"))
+        elif record_digest(r) != h.get("digest"):
+            out.append(Finding("MAP-RECEIPT", f"/{i}", f"{agent}: the last record's digest does not match the receipt (a record was changed)"))
+    return out

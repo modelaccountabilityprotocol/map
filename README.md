@@ -7,7 +7,7 @@ MAP is the receipt for what an AI agent does. A MAP record describes one step of
 - **For an action** (a tool call, a payment, a delegation): which signed mandate it ran under, whether its critical arguments trace back to the person's request or only to data the agent read, what the gate and an independent Verifier decided, and whether it ran.
 - **For an answer:** which sources in the model's context support, qualify, refute or only mention each part of it.
 
-Records are hash-chained, so a dropped or edited record shows. Anyone holding the records and the public keys can check them without trusting the agent or its operator.
+Records are hash-chained: each carries the digest of the one before it, so an edited or dropped record breaks the chain. When the run closes, its **receipt** (the digest of the last record, which commits to every record before it) goes to the principal. Anyone holding the records, the public keys and the receipt can check that nothing was changed, removed or added since, without trusting the agent or its operator ([§7.4](SPEC-0.2-draft.md#74-receipts-and-what-a-chain-shows)).
 
 Site: [modelaccountabilityprotocol.io](https://modelaccountabilityprotocol.io) (built from this repo).
 
