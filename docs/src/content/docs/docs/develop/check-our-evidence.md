@@ -45,7 +45,7 @@ model plays the principal and answers the asks. The models’ prompts and replie
 ## 1. Check that the records are intact and signed
 
 ```bash
-pip install "mactp @ git+https://github.com/modelaccountabilityprotocol/python-sdk@v0.2.0a1"
+pip install "mactp @ git+https://github.com/modelaccountabilityprotocol/python-sdk@v0.2.0a2"
 mactp audit */*/
 ```
 
@@ -88,5 +88,5 @@ They don’t show:
 - **Anything beyond the setup.** One agent model (`gpt-4o-mini`), single-agent tasks, the benchmark’s fixed prompt
   injection rather than an adaptive attacker. The claim is about this setup.
 
-The format is the pre-release `0.2-draft`, which `mactp` 0.2.0a1 still verifies. New records from the SDK are MAP 0.2;
+The format is the pre-release `0.2-draft`, which `mactp` 0.2.0a2 still verifies. New records from the SDK are MAP 0.2;
 see [verify records](/docs/develop/verify-records/).

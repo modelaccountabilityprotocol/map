@@ -10,7 +10,7 @@ import { LinkCard, CardGrid } from '@astrojs/starlight/components';
 export const OA = (import.meta.env.PUBLIC_OA_URL || 'https://openaccountability.ai').replace(/\/$/, '');
 
 MAP (Model Accountability Protocol) is an open standard for the evidence around an AI agent’s actions: the
-permission it acted under, the independent check that allowed it, and a tamper-evident record anyone can verify.
+permission it acted under, the independent check that allowed it, and a tamper-evident record that anyone holding its receipt can verify.
 
 Think of MAP like a card payment for agent actions. Before the money moves, the issuer authorises it against your
 limits; afterwards, you get a receipt. MAP gives every agent action a signed **mandate** before it runs, a
@@ -47,7 +47,7 @@ The rule MAP makes checkable: **an action with no chain to a signed mandate does
 </CardGrid>
 
 :::note[Status, December 2026]
-The MAP 0.2 [draft](/specification/draft/) and the Python SDK `mactp` 0.2.0a1 (alpha) cover one agent making tool
+The MAP 0.2 [draft](/specification/draft/) and the Python SDK `mactp` 0.2.0a2 (alpha) cover one agent making tool
 calls in a loop you control. See [status and limits](/docs/getting-started/status/) for what works today and what
 comes next. MAP may change in breaking ways before 1.0, which waits for two independent implementations. For why the
 work exists and who stands behind it, see <a href={OA + ""}>openaccountability.ai</a>.

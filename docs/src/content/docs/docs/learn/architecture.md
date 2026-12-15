@@ -48,6 +48,6 @@ reads the mandate, not the agent’s reasoning.
 | In a gateway between the agent and its tools | An MCP gateway (planned) | `gateway`, `proxy` |
 
 The further the Verifier sits from the agent, the less the agent’s own process can interfere with it or with the log.
-`mactp` 0.2.0a1 runs in process; see [status and limits](/docs/getting-started/status/).
+`mactp` 0.2.0a2 runs in process; see [status and limits](/docs/getting-started/status/).
 
 See [Mandates](/docs/learn/mandates/) and [Records](/docs/learn/records/).

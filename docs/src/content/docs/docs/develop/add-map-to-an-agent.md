@@ -23,11 +23,24 @@ run = mactp.run(
     escalate=ask_calling_agent,       # optional: the agent that delegated to this one, asked first
     log="runs/2026-12-13/map.jsonl",  # one log per run
     doer_model="anthropic:claude-sonnet-4-5",   # the agent's own model, named in every record
+    receipt=send_to_principal,        # gets the run's receipt when the run closes
 )
 ```
 
 `mactp.run` refuses a mandate it cannot authenticate: with no key and no public key, every call would be blocked
 anyway. Pass `pubkey=` instead of `key=` when the principal signed the mandate elsewhere.
+
+## Close the run
+
+```python
+with run:                             # or call run.close() yourself
+    ...                               # your agent loop
+```
+
+Closing the run issues its **receipt**: the digest of the log's last record, which commits to every record before
+it. `receipt=` hands it on, so give it to the principal or a witness, not only to the code that writes the log. A
+receipt that cannot be delivered is still returned by `close()`, with a warning. A closed run refuses further calls.
+Check a log against it with `mactp verify-log map.jsonl --receipt receipt.json`.
 
 ## Around every tool call
 
@@ -79,10 +92,14 @@ retry = run.before(name, args, retry_of=first_call, idempotency_key="pay-nov-ele
 ```
 
 A retry names the call it retries; the first call’s outcome must be `failed` or `uncertain`. An uncertain call still
-counts against the grant’s call budget, so a payment whose result you don’t know is not silently made twice.
+counts against the grant’s call budget, so a payment whose result you don’t know is not silently made twice. Its retry
+is the same action, checked against the budget as it stood before the first attempt, and is put to the principal,
+since the first attempt may have taken effect, unless the grant sets `idempotent_retry: true` and you pass an
+`idempotency_key`.
 
-If the process dies between `before` and `after`, open the same log in a new process and call
-`run.recover()`. Every allowed call without an outcome gets one, `uncertain`, reported by `recovery`.
+If the process dies between `before` and `after`, open the same log in a new process and call `run.recover()`. Every
+allowed call without an outcome gets one, `uncertain`, reported by `recovery`. The new run picks up what the first
+one counted from the log: budgets, tool outputs and refused calls.
 
 ## Rules for adapters
 

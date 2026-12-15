@@ -5,14 +5,14 @@ description: Libraries that implement MAP.
 
 | Language | Package | Repository | Status |
 | --- | --- | --- | --- |
-| Python | `mactp` | [python-sdk](https://github.com/modelaccountabilityprotocol/python-sdk) | 0.2.0a1, alpha (Dec 13, 2026); not on PyPI yet |
+| Python | `mactp` | [python-sdk](https://github.com/modelaccountabilityprotocol/python-sdk) | 0.2.0a2, alpha (Dec 2026); not on PyPI yet |
 | TypeScript | | | Not scheduled |
 
 ## Python: `mactp`
 
 ```bash
-pip install "mactp @ git+https://github.com/modelaccountabilityprotocol/python-sdk@v0.2.0a1"
-pip install "mactp[llm] @ git+https://github.com/modelaccountabilityprotocol/python-sdk@v0.2.0a1"   # model providers for the text check
+pip install "mactp @ git+https://github.com/modelaccountabilityprotocol/python-sdk@v0.2.0a2"
+pip install "mactp[llm] @ git+https://github.com/modelaccountabilityprotocol/python-sdk@v0.2.0a2"   # model providers for the text check
 ```
 
 Start with the [quickstart](/docs/getting-started/quickstart/), then [add MAP to your agent](/docs/develop/add-map-to-an-agent/).
@@ -28,6 +28,14 @@ Start with the [quickstart](/docs/getting-started/quickstart/), then [add MAP to
 
 The package boundary is the trust boundary: the checking side imports nothing from the checked side, and the reverse.
 The protocol is MAP; `mactp` is the package, import and command name, because `map` collides with a Python builtin.
+
+## 0.2.0a2
+
+- The run’s receipt: `run.close()` (or `with run:`) returns the digest of the last record; `receipt=` hands it to
+  the principal; `mactp verify-log --receipt` checks a log against it.
+- A run reopened on its log picks up budgets, tool outputs and refusals from the records; a retry of a call whose
+  outcome is uncertain is put to the principal.
+- `mactp audit` fails on a folder it cannot audit.
 
 ## 0.2.0a1
 

@@ -8,7 +8,7 @@ sidebar:
 
 :::caution[Work in progress]
 MAP 0.2 is a working draft, not a release. It may change before it is released; 0.1 remains the
-[latest release](/specification/0.1/). The SDK `mactp` 0.2.0a1 writes records in this draft’s format.
+[latest release](/specification/0.1/). The SDK `mactp` 0.2.0a2 writes records in this draft’s format.
 :::
 
 MAP 0.2 defines one **record per step of an agent**, for everything a step does:

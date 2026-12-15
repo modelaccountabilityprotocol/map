@@ -28,6 +28,13 @@ Each agent’s records form a chain: `step.seq` counts from 1 and `step.prev` ho
 record. Recompute the digests and an edit, a deletion or a reordering breaks the chain at that point. Agents that call
 each other link their chains by digest, so a run with several agents forms a graph a reader can walk from the root.
 
+The chain alone does not cover the end of the log: nothing after the last record holds its digest. And whoever holds
+an unsigned log can change a record and recompute every digest after it. The **receipt** closes both gaps. When the run
+closes, the digest of each agent’s last record, which commits to every record before it, is handed to the principal.
+Whoever holds it can tell whether any record was changed, removed or added since. A receipt covers changes after it
+was issued; it does not show that the writer recorded truthfully at the time. See
+[spec §7.4](/specification/draft/).
+
 ## What is written inline
 
 A record can carry values (arguments, outputs, quoted text) or only their hashes. Hashes are always written; the
@@ -40,7 +47,7 @@ the record as written, a log with values left out still checks. (The SDK’s red
 | --- | --- | --- |
 | `0.1` | Content records, the first release | [Released](/specification/0.1/) |
 | `0.2-draft` | `mactp` before 0.2.0a1, including our published experiment runs | Pre-release; still verified by `mactp` |
-| `0.2` | `mactp` 0.2.0a1 and later | [Draft](/specification/draft/) |
+| `0.2` | `mactp` 0.2.0a1 and later (receipts from 0.2.0a2) | [Draft](/specification/draft/) |
 
 One log holds one version. Records are never rewritten to a newer version: they are receipts.
 

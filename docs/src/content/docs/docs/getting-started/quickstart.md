@@ -12,7 +12,7 @@ the agent proposes before it runs, and writes a record for every decision and ev
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install "mactp @ git+https://github.com/modelaccountabilityprotocol/python-sdk@v0.2.0a1"
+pip install "mactp @ git+https://github.com/modelaccountabilityprotocol/python-sdk@v0.2.0a2"
 pip install "map-validate @ git+https://github.com/modelaccountabilityprotocol/map-spec"      # optional: the reference validator
 git clone https://github.com/modelaccountabilityprotocol/python-sdk && cd python-sdk/examples/pay-the-bill
 ```
@@ -77,6 +77,8 @@ python run.py
         decision block; basis rule; checks rule:block(G0)
 
 9 records in out/map.jsonl; hash chain: ok
+receipt in out/receipt.json: assistant seq 9, digest sha256:…
+log against the receipt: matches the receipt
 ```
 
 What happened:
@@ -95,12 +97,14 @@ than your agent: `pip install "mactp[llm] @ git+…"`, set the provider’s API 
 ## 4. Check the records
 
 ```bash
-mactp verify-log out/map.jsonl --validate
+mactp verify-log out/map.jsonl --validate --receipt out/receipt.json
 ```
 
 `verify-log` recomputes the hash chain; `--validate` runs `map-validate`’s checks for a MAP 0.2 log: the schema, the
-decision rules, every allowed call has an outcome, every link resolves. Edit any record in `out/map.jsonl` and run it
-again: the chain breaks at the record after the edit.
+decision rules, every allowed call has an outcome, every link resolves. `--receipt` checks the log against the
+receipt the run issued when it closed. Edit any record in `out/map.jsonl` and run it again: an edit inside the log
+breaks the chain at the next record, and an edit to the last record, or a record removed from the end, no longer
+matches the receipt. In real use the receipt goes to the account holder, not next to the log.
 
 ## Next
 
