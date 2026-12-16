@@ -200,3 +200,18 @@
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+
+---
+
+SPECIFICATION TEXT AND DOCUMENTATION
+
+The specification text (SPEC.md, SPEC-0.2-draft.md, CHANGELOG.md, proposals/,
+bindings/ and otel/*.md) and the documentation in docs/src/content/ are
+licensed under the Creative Commons Attribution 4.0 International License
+(CC-BY-4.0): https://creativecommons.org/licenses/by-4.0/legalcode
+
+SPDX-License-Identifier: CC-BY-4.0
+
+Everything else in this repository, including the JSON Schemas, fixtures, the
+validator, tools, tests, and the docs site's code and configuration, is
+licensed under the Apache License, Version 2.0, above.
