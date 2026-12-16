@@ -13,7 +13,7 @@ the agent proposes before it runs, and writes a record for every decision and ev
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install "mactp @ git+https://github.com/modelaccountabilityprotocol/python-sdk@v0.2.0a2"
-pip install "map-validate @ git+https://github.com/modelaccountabilityprotocol/map-spec"      # optional: the reference validator
+pip install "map-validate @ git+https://github.com/modelaccountabilityprotocol/map"      # optional: the reference validator
 git clone https://github.com/modelaccountabilityprotocol/python-sdk && cd python-sdk/examples/pay-the-bill
 ```
 

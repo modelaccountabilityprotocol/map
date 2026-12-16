@@ -2,22 +2,16 @@
 
 Docs and specification site for the Model Accountability Protocol (MAP). Astro + Starlight, static output.
 
-The normative text and schemas live in [`map-spec`](https://github.com/modelaccountabilityprotocol/map-spec) and are
-copied in at build time by `scripts/sync-spec.mjs`, so clone it next to this repo:
-
-```
-modelaccountabilityprotocol/
-  map-spec/
-  site/        <- this repo
-```
+This folder is `docs/` in the [`map`](https://github.com/modelaccountabilityprotocol/map) repo. The normative text and
+schemas live at the repo root and are copied in at build time by `scripts/sync-spec.mjs`.
 
 ```bash
 npm install
-npm run dev      # syncs from ../map-spec, then http://localhost:4321
+npm run dev      # syncs from the repo root, then http://localhost:4321
 npm run build    # static site in dist/
 ```
 
-Set `MAP_SPEC_DIR` to use a map-spec checkout elsewhere. Generated files are git-ignored (see `.gitignore`).
+Set `MAP_SPEC_DIR` to sync from a spec checkout elsewhere. Generated files are git-ignored (see `.gitignore`).
 
 Layout follows modelcontextprotocol.io: Getting started, Learn, Develop, Tools, SDKs, Specification (per version plus
 `draft`), Extensions, Proposals, Community. `/llms.txt` lists every page.
@@ -27,12 +21,11 @@ Layout follows modelcontextprotocol.io: Getting started, Learn, Develop, Tools, 
 Workers static assets, as for openaccountability.ai (`wrangler.jsonc`). One-time:
 
 1. Add `modelaccountabilityprotocol.io` to Cloudflare as a zone; point the registrar's nameservers at Cloudflare.
-2. Cloudflare dashboard → Workers & Pages → Create → import this repo. The build needs `map-spec` beside it: set the
-   build command to `git clone --depth 1 https://github.com/modelaccountabilityprotocol/map-spec ../map-spec && npm run build`
-   (map-spec must be public, or use a deploy key), deploy command `npx wrangler deploy`.
+2. Cloudflare dashboard → Workers & Pages → Create → import the `map` repo. Root directory `docs`, build command
+   `npm run build`, deploy command `npx wrangler deploy`.
 3. Attach the custom domain to the Worker; redirect `www` to the apex.
 
-Manual deploy from a checkout with map-spec beside it: `npm run deploy` (needs `npx wrangler login` once).
+Manual deploy from `docs/`: `npm run deploy` (needs `npx wrangler login` once).
 
 ## Analytics and security headers
 

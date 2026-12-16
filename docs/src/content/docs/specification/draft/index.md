@@ -25,13 +25,13 @@ parallel calls; delegation; parallel branches and joins.
 
 ## Read
 
-- [The full 0.2 draft](/specification/draft/spec/): generated from `map-spec/SPEC-0.2-draft.md`.
+- [The full 0.2 draft](/specification/draft/spec/): generated from `SPEC-0.2-draft.md`.
 - [How a call is decided](/docs/learn/how-a-call-is-decided/): §5.3 and §8.7 in plain words.
 - Schemas: [`record.schema.json`](/schemas/draft/record.schema.json),
   [`mandate.schema.json`](/schemas/draft/mandate.schema.json).
 - Valid and invalid example files for every feature:
-  [`fixtures/draft/`](https://github.com/modelaccountabilityprotocol/map-spec/tree/main/fixtures/draft).
-- Decisions behind the draft: [map-spec ROADMAP](https://github.com/modelaccountabilityprotocol/map-spec/blob/main/ROADMAP.md).
+  [`fixtures/draft/`](https://github.com/modelaccountabilityprotocol/map/tree/main/fixtures/draft).
+- Decisions behind the draft: [MAP ROADMAP](https://github.com/modelaccountabilityprotocol/map/blob/main/ROADMAP.md).
 
 ## Changes from 0.1
 

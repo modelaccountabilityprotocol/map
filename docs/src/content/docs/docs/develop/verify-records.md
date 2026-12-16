@@ -14,7 +14,7 @@ trusting whoever stored it.
 mactp verify-log map.jsonl              # the hash chain of every agent in the log
 mactp verify-log map.jsonl --validate   # plus map-validate's checks
 mactp verify-log map.jsonl --validate --receipt receipt.json   # plus: the log still matches the run's receipt
-map-validate map.jsonl                  # the same checks, from map-spec
+map-validate map.jsonl                  # the same checks, from the map repo
 ```
 
 What is checked:

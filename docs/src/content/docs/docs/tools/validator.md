@@ -3,10 +3,10 @@ title: Validator
 description: map-validate, the reference validator for MAP records, logs and mandates.
 ---
 
-`map-validate` ships with [`map-spec`](https://github.com/modelaccountabilityprotocol/map-spec).
+`map-validate` ships with [`map`](https://github.com/modelaccountabilityprotocol/map).
 
 ```bash
-pip install "map-validate @ git+https://github.com/modelaccountabilityprotocol/map-spec"   # until it is on PyPI
+pip install "map-validate @ git+https://github.com/modelaccountabilityprotocol/map"   # until it is on PyPI
 map-validate map.jsonl                  # a MAP 0.2 log: every record, then the log rules
 map-validate --incomplete map.jsonl     # a run still in progress: skip the missing-outcome check
 map-validate --mandates m.json map.jsonl  # with the structured mandates, also check that child mandates narrow
@@ -20,6 +20,6 @@ Exit status 0 means valid, 1 invalid. Each finding has a code (`MAP-CHAIN`, `MAP
 
 ## Conformance
 
-`fixtures/draft/` in map-spec holds valid and invalid records, logs and mandates for every 0.2 feature, at each
+`fixtures/draft/` in the map repo holds valid and invalid records, logs and mandates for every 0.2 feature, at each
 conformance level; each invalid file is tagged with the finding it must raise. An SDK copies them at a pinned commit and
 runs them as its conformance tests (`mactp` does: `schema/PINNED.json`). The 0.1 fixtures are in `fixtures/0.1/`.

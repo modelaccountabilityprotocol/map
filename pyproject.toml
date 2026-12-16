@@ -23,7 +23,7 @@ map-validate = "map_validate.cli:main"
 
 [project.urls]
 Homepage = "https://modelaccountabilityprotocol.io"
-Repository = "https://github.com/modelaccountabilityprotocol/map-spec"
+Repository = "https://github.com/modelaccountabilityprotocol/map"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/map_validate"]

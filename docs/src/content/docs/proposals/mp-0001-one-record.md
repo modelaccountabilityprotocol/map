@@ -17,5 +17,5 @@ support metrics for content; `mandate_ref`, authority edges, gate decision and V
 share one shape with a `relation` of `evidence` or `authority`. The call graph is stored in the records.
 
 ## Status of the work
-Five [worked samples](https://github.com/modelaccountabilityprotocol/map-spec/tree/main/proposals/mp-0001/samples) are built and checked. The spec text, schemas and
+Five [worked samples](https://github.com/modelaccountabilityprotocol/map/tree/main/proposals/mp-0001/samples) are built and checked. The spec text, schemas and
 validator are next.

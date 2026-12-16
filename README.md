@@ -1,6 +1,6 @@
-# map-spec
+# MAP: Model Accountability Protocol
 
-The specification of the **Model Accountability Protocol (MAP)**: record and event formats, JSON Schemas, test fixtures and the reference validator.
+The specification of the **Model Accountability Protocol (MAP)**: record and event formats, JSON Schemas, test fixtures, the reference validator, and the docs site.
 
 MAP is the receipt for what an AI agent does. A MAP record describes one step of an agent:
 
@@ -9,7 +9,7 @@ MAP is the receipt for what an AI agent does. A MAP record describes one step of
 
 Records are hash-chained: each carries the digest of the one before it, so an edited or dropped record breaks the chain. When the run closes, its **receipt** (the digest of the last record, which commits to every record before it) goes to the principal. Anyone holding the records, the public keys and the receipt can check that nothing was changed, removed or added since, without trusting the agent or its operator ([§7.4](SPEC-0.2-draft.md#74-receipts-and-what-a-chain-shows)).
 
-Site: [modelaccountabilityprotocol.io](https://modelaccountabilityprotocol.io) (built from this repo).
+Site: [modelaccountabilityprotocol.io](https://modelaccountabilityprotocol.io), built from [`docs/`](docs/).
 
 ## Status
 
@@ -124,10 +124,9 @@ Changes to the spec start as a proposal in [`proposals/`](proposals/), numbered 
 
 | Repo | Role |
 |---|---|
-| `map-spec` (this) | Specification, schemas, fixtures, validator |
+| `map` (this) | Specification, schemas, fixtures, validator; the docs site in `docs/` |
 | [`python-sdk`](https://github.com/modelaccountabilityprotocol/python-sdk) (package `mactp`) | Python SDK: mandates, gate, Verifier, records, framework adapters and examples. Its own [roadmap](https://github.com/modelaccountabilityprotocol/python-sdk/blob/main/ROADMAP.md) says what each release supports. |
-| `site` | modelaccountabilityprotocol.io; copies SPEC.md, the changelog, bindings and schemas from this repo at build time |
 
 ## License
 
-Spec prose: [CC-BY-4.0](LICENSE-SPEC.md). Schemas, fixtures, validator, tools and tests: [Apache-2.0](LICENSE). Patent terms are not set yet; they will be before 1.0.
+Spec prose and the docs in `docs/`: [CC-BY-4.0](LICENSE-SPEC.md). Site code in `docs/`, schemas, fixtures, validator, tools and tests: [Apache-2.0](LICENSE). Patent terms are not set yet; they will be before 1.0.

@@ -1,20 +1,20 @@
-// Copies the normative text and schemas from ../map-spec into the site, so the
-// spec has one source. Override the location with MAP_SPEC_DIR.
+// Copies the normative text and schemas from the repo root (one level up) into
+// the site, so the spec has one source. Override the location with MAP_SPEC_DIR.
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const site = resolve(here, '..');
-const spec = resolve(process.env.MAP_SPEC_DIR ?? join(site, '..', 'map-spec'));
-const REPO = 'https://github.com/modelaccountabilityprotocol/map-spec/blob/main';
+const spec = resolve(process.env.MAP_SPEC_DIR ?? join(site, '..'));
+const REPO = 'https://github.com/modelaccountabilityprotocol/map/blob/main';
 
 if (!existsSync(join(spec, 'SPEC.md'))) {
-  console.error(`sync-spec: no SPEC.md in ${spec}. Clone map-spec next to this repo or set MAP_SPEC_DIR.`);
+  console.error(`sync-spec: no SPEC.md in ${spec}. Run from docs/ inside the map repo, or set MAP_SPEC_DIR.`);
   process.exit(1);
 }
 
-// Relative links in map-spec point at files in that repo; send them to GitHub.
+// Relative links in the spec point at files in the repo; send them to GitHub.
 function relink(md, fromFile) {
   return md.replace(/\]\((?!https?:|#|mailto:)([^)\s]+)\)/g, (_m, target) => {
     const [path, hash = ''] = target.split('#');
@@ -29,7 +29,7 @@ function page(srcRel, outRel, title, description, { slug, order } = {}) {
   md = relink(md, srcRel);
   const extra = (slug ? `slug: ${slug}\n` : '') + (order ? `sidebar:\n  order: ${order}\n` : '');
   const fm = `---\ntitle: ${JSON.stringify(title)}\ndescription: ${JSON.stringify(description)}\neditUrl: ${REPO.replace('/blob/', '/edit/')}/${srcRel}\n${extra}---\n\n`;
-  const note = `:::note[Generated]\nThis page is copied from [\`map-spec/${srcRel}\`](${REPO}/${srcRel}). Edit it there.\n:::\n\n`;
+  const note = `:::note[Generated]\nThis page is copied from [\`${srcRel}\`](${REPO}/${srcRel}). Edit it there.\n:::\n\n`;
   const out = join(site, outRel);
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, fm + note + md);
