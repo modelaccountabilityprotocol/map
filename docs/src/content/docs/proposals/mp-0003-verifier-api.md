@@ -1,4 +1,5 @@
 ---
+editUrl: false
 title: "MP-0003: Verifier API"
 description: A standard request and response for asking a Verifier to judge an action.
 sidebar:

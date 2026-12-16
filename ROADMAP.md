@@ -155,7 +155,8 @@ A 0.2 log was found not to be tamper-evident at its end: nothing commits to the 
 
 ## Before going public
 
-- [ ] `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `GOVERNANCE.md` / `MAINTAINERS.md` (MCP's spec repo has these plus an AI policy and an antitrust policy)
+- [x] `CONTRIBUTING.md`, `SECURITY.md`, CODEOWNERS, issue and pull request templates (Dec 16, 2026)
+- [ ] `CODE_OF_CONDUCT.md`, `GOVERNANCE.md` / `MAINTAINERS.md` (MCP's spec repo has these plus an AI policy and an antitrust policy)
 
 ## Decisions
 

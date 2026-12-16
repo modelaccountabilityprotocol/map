@@ -1,4 +1,5 @@
 ---
+editUrl: false
 title: "MAP 0.2 draft"
 description: "The in-progress MAP 0.2 specification: one record per step for answers, calls and outcomes, checked against signed mandates."
 sidebar:

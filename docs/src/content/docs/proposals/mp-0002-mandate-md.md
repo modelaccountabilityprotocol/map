@@ -1,4 +1,5 @@
 ---
+editUrl: false
 title: "MP-0002: MANDATE.md v0.1"
 description: A file format for an agent's permission, readable by people, a gate and a Verifier.
 sidebar:

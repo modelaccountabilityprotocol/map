@@ -26,7 +26,7 @@ export default defineConfig({
       description: 'MAP is an open standard for proving what an AI agent was allowed to do, and what it did.',
       logo: { src: './src/assets/mark.svg' },
       social: [{ icon: 'github', label: 'GitHub', href: GITHUB }],
-      editLink: { baseUrl: `${GITHUB}/site/edit/main/` },
+      editLink: { baseUrl: `${GITHUB}/map/edit/main/docs/` },
       customCss: [
         // Same fonts as openaccountability.ai (Dec 9, 2026), served with the site.
         '@fontsource-variable/inter/wght.css',

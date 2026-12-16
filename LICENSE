@@ -203,15 +203,18 @@
 
 ---
 
-SPECIFICATION TEXT AND DOCUMENTATION
+DOCUMENTATION
 
 The specification text (SPEC.md, SPEC-0.2-draft.md, CHANGELOG.md, proposals/,
-bindings/ and otel/*.md) and the documentation in docs/src/content/ are
-licensed under the Creative Commons Attribution 4.0 International License
-(CC-BY-4.0): https://creativecommons.org/licenses/by-4.0/legalcode
+bindings/ and otel/), the JSON Schemas, fixtures, the validator, tools, tests,
+and the docs site's code and configuration are licensed under the Apache
+License, Version 2.0, above.
 
-SPDX-License-Identifier: CC-BY-4.0
+The documentation in docs/src/content/ is licensed under the Creative Commons
+Attribution 4.0 International License (CC-BY-4.0):
+https://creativecommons.org/licenses/by-4.0/legalcode
+This excludes the specification and proposal pages (docs/src/content/docs/
+specification/, docs/src/content/docs/proposals/ and pages generated from the
+specification text), which are licensed under Apache-2.0.
 
-Everything else in this repository, including the JSON Schemas, fixtures, the
-validator, tools, tests, and the docs site's code and configuration, is
-licensed under the Apache License, Version 2.0, above.
+SPDX-License-Identifier: Apache-2.0 AND CC-BY-4.0

@@ -1,4 +1,5 @@
 ---
+editUrl: false
 title: Extensions
 description: Bindings to other formats, and reserved parts of the protocol.
 sidebar:

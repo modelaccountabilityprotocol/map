@@ -1,4 +1,5 @@
 ---
+editUrl: false
 title: "MP-0001: One record for content and actions"
 description: Merge MAP-Core and MAP-Action into a single record per step.
 sidebar:

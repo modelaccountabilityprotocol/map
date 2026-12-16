@@ -1,0 +1,19 @@
+name: Specification change or question
+description: Propose a change to the spec, or ask about what it means. Accepted changes become an MP-NNNN proposal.
+labels: [spec]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What can't you do, or what is ambiguous, with the spec as written? Cite the section.
+    validations: {required: true}
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you suggest
+  - type: textarea
+    id: impact
+    attributes:
+      label: Who is affected
+      description: Producers, verifiers, existing records? Does it break anything already valid?

@@ -1,4 +1,5 @@
 ---
+editUrl: false
 title: Specification 0.1
 slug: specification/0.1
 description: MAP v0.1, the latest release.

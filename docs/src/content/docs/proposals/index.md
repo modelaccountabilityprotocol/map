@@ -1,4 +1,5 @@
 ---
+editUrl: false
 title: Proposals
 description: How MAP changes, and what is under review.
 sidebar:

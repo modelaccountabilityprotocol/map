@@ -28,7 +28,7 @@ function page(srcRel, outRel, title, description, { slug, order } = {}) {
   md = md.replace(/^# .*\n+/, ''); // Starlight renders the title.
   md = relink(md, srcRel);
   const extra = (slug ? `slug: ${slug}\n` : '') + (order ? `sidebar:\n  order: ${order}\n` : '');
-  const fm = `---\ntitle: ${JSON.stringify(title)}\ndescription: ${JSON.stringify(description)}\neditUrl: ${REPO.replace('/blob/', '/edit/')}/${srcRel}\n${extra}---\n\n`;
+  const fm = `---\ntitle: ${JSON.stringify(title)}\ndescription: ${JSON.stringify(description)}\neditUrl: false\n${extra}---\n\n`;
   const note = `:::note[Generated]\nThis page is copied from [\`${srcRel}\`](${REPO}/${srcRel}). Edit it there.\n:::\n\n`;
   const out = join(site, outRel);
   mkdirSync(dirname(out), { recursive: true });

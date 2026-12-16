@@ -1,4 +1,5 @@
 ---
+editUrl: false
 title: Proposal template
 description: Copy this to start a MAP proposal.
 sidebar:

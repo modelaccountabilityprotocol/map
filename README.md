@@ -129,4 +129,4 @@ Changes to the spec start as a proposal in [`proposals/`](proposals/), numbered 
 
 ## License
 
-Spec prose and the docs in `docs/`: CC-BY-4.0 (see the end of [LICENSE](LICENSE)). Site code in `docs/`, schemas, fixtures, validator, tools and tests: [Apache-2.0](LICENSE). Patent terms are not set yet; they will be before 1.0.
+The specification, schemas, fixtures, validator, tools, tests and the docs site's code: [Apache-2.0](LICENSE). The documentation in `docs/src/content/` (other than the specification and proposal pages): CC-BY-4.0, as stated at the end of [LICENSE](LICENSE). Patent terms are not set yet; they will be before 1.0.

@@ -10,5 +10,7 @@ sidebar:
 - **Propose.** Start from the [template](/proposals/template/).
 - **Add an adapter.** Pick a framework marked planned in [Add MAP to your agent](/docs/develop/add-map-to-an-agent/#rules-for-adapters).
 
+How to send a change, and why spec changes start as an issue or proposal: [CONTRIBUTING.md](https://github.com/modelaccountabilityprotocol/map/blob/main/CONTRIBUTING.md). Security problems: [SECURITY.md](https://github.com/modelaccountabilityprotocol/map/blob/main/SECURITY.md).
+
 Repositories: [map](https://github.com/modelaccountabilityprotocol/map) (spec, schemas, validator and this site) and
 [python-sdk](https://github.com/modelaccountabilityprotocol/python-sdk).
