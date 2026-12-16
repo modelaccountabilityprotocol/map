@@ -1,0 +1,22 @@
+---
+const OA_URL = (import.meta.env.PUBLIC_OA_URL || 'https://openaccountability.ai').replace(/\/$/, '');
+// Starlight's header plus a row of tabs, one per sidebar topic.
+import Default from '@astrojs/starlight/components/Header.astro';
+import { TOPICS, TAB_PREFIXES } from '../tabs.mjs';
+
+const path = Astro.url.pathname;
+const active = (id: string) =>
+  id === 'docs'
+    ? path === '/' || TAB_PREFIXES.docs.some((p) => path.startsWith(p))
+    : TAB_PREFIXES[id as keyof typeof TAB_PREFIXES].some((p) => path.startsWith(p));
+---
+
+<div class="map-header">
+  <div class="map-header-top"><Default /></div>
+  <nav class="map-tabs" aria-label="Sections">
+    {TOPICS.map((t) => (
+      <a href={t.link} aria-current={active(t.id) ? 'page' : undefined}>{t.label}</a>
+    ))}
+    <a class="map-tabs-ext" href={OA_URL}>Open Accountability ↗</a>
+  </nav>
+</div>

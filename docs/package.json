@@ -1,0 +1,31 @@
+{
+  "name": "modelaccountabilityprotocol-site",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "description": "modelaccountabilityprotocol.io: docs and specification for the Model Accountability Protocol (MAP).",
+  "scripts": {
+    "sync": "node scripts/sync-spec.mjs",
+    "dev": "npm run sync && astro dev",
+    "build": "npm run sync && astro build && CSP_WASM=1 node scripts/csp.mjs",
+    "preview": "astro preview",
+    "deploy": "npm run build && npx wrangler@4 deploy"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.43.2",
+    "@fontsource-variable/inter": "^5.3.1",
+    "@fontsource-variable/inter-tight": "^5.3.1",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "astro": "^7.4.13",
+    "sharp": "^0.35.6",
+    "starlight-sidebar-topics": "^0.9.0"
+  },
+  "allowScripts": {
+    "fsevents@2.3.3": true,
+    "sharp@0.35.6": true,
+    "sharp@0.34.5": true
+  }
+}
