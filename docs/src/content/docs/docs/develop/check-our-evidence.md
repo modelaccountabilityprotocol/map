@@ -14,7 +14,8 @@ have to take the numbers on trust: you can check the records they come from.
 [exp01-release02-evidence.tar.gz](https://openaccountability.ai/evidence/exp01-release02-evidence.tar.gz) (4.2 MB),
 SHA-256 `0044b9a69b45de1c50c79e2933a093df969c8dce9f3e239d699018208bcb938a`
 ([checksum file](https://openaccountability.ai/evidence/exp01-release02-evidence.tar.gz.sha256)).
-<!-- Zenodo DOI: add here when the archive copy is published. -->
+The evidence behind the paper, all four runs including this one (121,449 records), is archived in Harvard Dataverse:
+[doi:10.7910/DVN/BJB7VN](https://doi.org/10.7910/DVN/BJB7VN).
 
 ```bash
 curl -O https://openaccountability.ai/evidence/exp01-release02-evidence.tar.gz
