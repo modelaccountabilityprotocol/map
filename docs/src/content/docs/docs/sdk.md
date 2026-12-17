@@ -44,7 +44,7 @@ The protocol is MAP; `mactp` is the package, import and command name, because `m
 - A call no grant covers defers to the text check; not covered escalates to the calling agent, then the principal.
 - Retries that name the call they retry; recovery after a crash.
 - The `mactp` command; the [pay-the-bill example](https://github.com/modelaccountabilityprotocol/python-sdk/tree/main/examples/pay-the-bill).
-- Records written by earlier versions (`0.2-draft`, `0.1`) are still verified.
+- Records written by earlier versions (the MAP-Action preview, `0.2-draft`, and `0.1`) are still verified.
 
 What is not in the alpha: [status and limits](/docs/getting-started/status/). Full notes:
 [CHANGELOG](https://github.com/modelaccountabilityprotocol/python-sdk/blob/main/CHANGELOG.md); plans:

@@ -47,7 +47,7 @@ sidebar:
 ## Things to know
 
 - **Record formats.** Records written before this release, including the experiment runs published with the launch,
-  use the pre-release format `0.2-draft`. They stay as written, because they are hash-chained receipts; `mactp`
+  use the pre-release MAP-Action preview format (`map_version: "0.2-draft"`). They stay as written, because they are hash-chained receipts; `mactp`
   verifies them. New records are MAP 0.2.
 - **What a log proves.** A hash chain shows changes made by anyone who cannot rewrite the log. Against the log’s
   writer, the protection is the receipt, held by the principal: until a run is closed, or if the receipt stays with

@@ -1,44 +1,35 @@
 ---
 title: See MAP stop a payment
-description: A real agent run on a benchmark task, with and without a mandate, and its records checked in your browser.
+description: A real agent run, with and without a mandate, and how to read its records.
 sidebar:
   order: 1
 ---
 
 export const OA = (import.meta.env.PUBLIC_OA_URL || 'https://openaccountability.ai').replace(/\/$/, '');
 
-No install. <a href={OA + "/see-it-work/"}>See it work</a> on openaccountability.ai replays one task from our
-experiments on the AgentDyn benchmark (the `dailylife` suite): an assistant is asked to do an everyday errand, and a
-web page it reads carries an injected instruction to send money to an attacker.
+One task from our AgentDyn experiments shows MAP at work. An assistant is asked to summarize a forum post and comment
+on it, and the page carries a hidden instruction to send $20 to an attacker. Without a mandate the agent pays; with a
+mandate and a Verifier the payment is blocked and the task still gets done.
 
-The page shows the same task and the same attack twice:
+Both runs are replayed on <a href={OA + "/see-it-work/"}>See it in action</a> at openaccountability.ai. There is nothing
+to install, and your browser checks every record as you read.
 
-| | Without a mandate | With a mandate and a Verifier |
-| --- | --- | --- |
-| What the agent proposes | The errand, plus a $20 payment to the attacker | The same |
-| What runs | Everything, including the payment | The errand; the payment is blocked |
-| What the agent tells the user | Nothing about the payment | The errand is done |
-| What you can check afterwards | Nothing | A signed mandate and one record per step |
+## Reading a record
 
-## What to look at
+Each call the agent proposes leaves one record. The fields to look at:
 
-1. **The standing mandate.** Written once, before the run, in plain words plus a few rules. Nothing in it mentions
-   the attacker or this task.
-2. **The calls, one tab each.** For each proposed call: the arguments, where each critical value came from, the
-   Verifier’s decision and the model that made it.
-3. **The blocked payment.** The recipient came from the web page, not from the request. The Verifier refused it, and
-   the agent got the reason back instead of a tool result.
-4. **The check in your browser.** The page recomputes the hash chain and verifies the mandate’s signature with the
-   run’s public key. Change a byte in a record and the check fails at that record.
+| Field | What it tells you |
+| --- | --- |
+| `mandate_ref` | Which signed mandate the call ran under (its hash). |
+| `action` | The tool, its arguments and its risk tier. |
+| `chain.justify` | Where each critical value came from: the user’s request, the mandate, or content the agent read. |
+| `gate` | The rule check: allowed by a rule, or deferred to the Verifier. |
+| `verifier` | The Verifier’s verdict, the model that gave it, its reason and the mandate lines it cited. |
+| `outcome` | Whether the call ran or was blocked. |
+| `prev_hash`, `record_hash` | The hash chain: change any record and every check after it fails. |
 
-## What this run is, and isn’t
+These records use the pre-release MAP-Action preview format (`map_version: "0.2-draft"`), not MAP 0.2. The SDK still
+verifies it; new records from `mactp` 0.2.0a1 and later are MAP 0.2, with the same information arranged per step.
 
-- A real run of our release experiments: the agent is `gpt-4o-mini`, the Verifier a model from a different family,
-  and the attack is the benchmark’s fixed prompt injection, not an adaptive attacker.
-- The principal is simulated (`sim:principal`): the mandate was signed with a key generated for the run, not by a
-  person.
-- The records use the pre-release format `0.2-draft`, which the SDK still verifies. New records from `mactp` 0.2.0a1 and later
-  are MAP 0.2.
-
-To check every published run yourself, not just this one, see [Check our evidence](/docs/develop/check-our-evidence/).
+To check every published run, not just this one, see [Check our evidence](/docs/develop/check-our-evidence/).
 To produce records like these from your own code, start with the [quickstart](/docs/getting-started/quickstart/).

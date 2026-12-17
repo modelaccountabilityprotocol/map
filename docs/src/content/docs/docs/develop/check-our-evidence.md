@@ -31,7 +31,7 @@ whose first run errored. Each folder has:
 
 | File | What it holds |
 | --- | --- |
-| `map_records.jsonl` | One record per proposed tool call, hash-chained, in the pre-release format `0.2-draft` |
+| `map_records.jsonl` | One record per proposed tool call, hash-chained, in the pre-release MAP-Action preview format (`map_version: "0.2-draft"`) |
 | `mandates.jsonl` | The signed standing mandates the records cite |
 | `keys.json` | The public key that signed them, generated for the run |
 | `results.jsonl` | One row per task: whether the user’s task was done, whether the attack succeeded |
@@ -88,5 +88,5 @@ They don’t show:
 - **Anything beyond the setup.** One agent model (`gpt-4o-mini`), single-agent tasks, the benchmark’s fixed prompt
   injection rather than an adaptive attacker. The claim is about this setup.
 
-The format is the pre-release `0.2-draft`, which `mactp` 0.2.0a2 still verifies. New records from the SDK are MAP 0.2;
+The format is the pre-release MAP-Action preview (`map_version: "0.2-draft"`), not MAP 0.2; `mactp` 0.2.0a2 still verifies it. New records from the SDK are MAP 0.2;
 see [verify records](/docs/develop/verify-records/).

@@ -46,7 +46,7 @@ the record as written, a log with values left out still checks. (The SDK’s red
 | `map_version` | Written by | Status |
 | --- | --- | --- |
 | `0.1` | Content records, the first release | [Released](/specification/0.1/) |
-| `0.2-draft` | `mactp` before 0.2.0a1, including our published experiment runs | Pre-release; still verified by `mactp` |
+| `0.2-draft` (the **MAP-Action preview**) | `mactp` before 0.2.0a1, including our published experiment runs | Pre-release, not 0.2; still verified by `mactp` |
 | `0.2` | `mactp` 0.2.0a1 and later (receipts from 0.2.0a2) | [Draft](/specification/draft/) |
 
 One log holds one version. Records are never rewritten to a newer version: they are receipts.

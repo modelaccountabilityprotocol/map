@@ -55,7 +55,7 @@ given and compare. Then verify its signature with the principal’s public key.
 
 ## Run folders and older records
 
-Records written before `mactp` 0.2.0a1 use the pre-release format `0.2-draft` (or `0.1`), with one chain over the file
+Records written before `mactp` 0.2.0a1 use the pre-release MAP-Action preview format (`map_version: "0.2-draft"`) or `0.1`, with one chain over the file
 (`prev_hash`, `record_hash`). A run folder holds `map_records.jsonl`, `mandates.jsonl` (every mandate the records
 cite) and `keys.json` (the public keys that signed them).
 

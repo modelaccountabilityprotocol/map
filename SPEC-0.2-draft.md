@@ -652,7 +652,7 @@ Records: readers MAY ignore unknown fields. Mandates are must-understand: an imp
 ## 12. Versioning
 
 - `map_version` is `"0.2"`. One log holds one `map_version`.
-- Records written by SDKs before this draft carry `map_version: "0.2-draft"` and `profile: "MAP-Action"`. They are a pre-release format; validators MAY check them against the 0.2-draft profile and MUST NOT treat them as 0.2.
+- Records written by SDKs before this draft carry `map_version: "0.2-draft"` and `profile: "MAP-Action"`. This document calls that format the **MAP-Action preview**. It is a pre-release format, not 0.2: validators MAY check such records against the MAP-Action preview profile and MUST NOT treat them as 0.2.
 - 0.x versions may change in breaking ways. Every breaking change bumps `map_version`.
 
 ## 13. Validation
