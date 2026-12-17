@@ -8,8 +8,8 @@
   },
   // Only the real domain should be reachable and indexed.
   "workers_dev": false,
-  "preview_urls": true
-  // After the zone is on Cloudflare, attach the domain in the dashboard
-  // (Workers & Pages → this Worker → Domains) or uncomment:
-  // "routes": [{ "pattern": "modelaccountabilityprotocol.io", "custom_domain": true }]
+  "preview_urls": true,
+  // The zone is on Cloudflare (Dec 17, 2026): deploying attaches the domain and creates its DNS record and
+  // certificate. www is redirected to the apex by a Redirect Rule in the dashboard.
+  "routes": [{ "pattern": "modelaccountabilityprotocol.io", "custom_domain": true }]
 }
