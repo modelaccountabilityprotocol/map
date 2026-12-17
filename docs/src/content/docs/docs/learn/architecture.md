@@ -10,7 +10,7 @@ program or a model; the record says which.
 
 | Role | Does | Typical implementation |
 | --- | --- | --- |
-| **Principal** | Wants the work done; signs the mandate; answers asks | A user, a team, an organisation’s policy |
+| **Principal** | Wants the work done; signs the mandate; answers asks | A user, a team, an organization’s policy |
 | **Accountable** | Owns the result for the principal; turns a request into a task mandate before any untrusted data is read; orchestrates | A planner or orchestrator agent |
 | **Responsible** | Does the work; proposes tool calls and writes answers | The agent |
 | **Verifier** | Enforces the mandate on every proposed call: a rule check in code, a text check by a model | Code plus a model from another family, in the agent’s process, beside it, or as a service |

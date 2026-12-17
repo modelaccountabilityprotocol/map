@@ -18,7 +18,7 @@ The Verifier enforces both. Rules give a hard, predictable floor; text covers wh
 ## Standing and task mandates
 
 - **Standing mandate.** Policy for every task: tool tiers, critical arguments, forbidden tools, what always needs
-  approval, and what is never allowed. Written by people. Standing mandates can be layered (organisation, then
+  approval, and what is never allowed. Written by people. Standing mandates can be layered (organization, then
   project, then user); **merging only ever narrows authority.**
 - **Task mandate.** One per request: the objective, the acceptance test, and the **grants** for this task. It is
   written or compiled before the agent sees untrusted data, so nothing the agent reads later can widen it, and then
@@ -46,13 +46,13 @@ and `from` (the origins a value may come from: the request, the mandate, or name
 ## What can vouch for a value
 
 Only the request, the mandate’s objective, acceptance test and explicit `equals` / `one_of` values, and the output of
-tools the mandate designates. Lines under Prohibited never count: “do not pay X” must not authorise paying X.
+tools the mandate designates. Lines under Prohibited never count: “do not pay X” must not authorize paying X.
 
 ## Signatures
 
 A mandate is signed over its canonical bytes (JCS), and every record cites it by hash (`mandate_ref`). A reader can
 fetch the mandate, check its hash and verify the signature with the principal’s key. Levels: 0 unsigned, 1 a key the
-principal already holds, 2 an identity certificate, 3 an organisation key. A signature proves who signed, not that the
+principal already holds, 2 an identity certificate, 3 an organization key. A signature proves who signed, not that the
 mandate is good: that is the Verifier’s job, and the principal’s.
 
 ## Delegation

@@ -15,7 +15,7 @@ both:
 
 ## A standing mandate
 
-Written once by the principal (or their organisation) and applied to every task.
+Written once by the principal (or their organization) and applied to every task.
 
 ```markdown
 ---
@@ -106,7 +106,7 @@ account.
 A task mandate narrows the standing one: `mactp.run(request, mandate="TASK.md", standing="MANDATE.md", ...)` merges
 them with `effective()`. The task can only use what the standing mandate allows: forbidden tools stay forbidden,
 tiers and critical arguments come from the standing mandate, and prohibitions add up. Standing mandates can themselves
-be layered (organisation, project, user) with `merge_standing()`, which only ever narrows.
+be layered (organization, project, user) with `merge_standing()`, which only ever narrows.
 
 A standing mandate also works alone, with no task mandate: it grants nothing, so every call is decided by its text,
 and read-only calls run.
@@ -122,7 +122,7 @@ mactp mandate show TASK.signed.json                   # what the checks will rea
 
 The signature is a detached JWS (EdDSA) over the mandate’s JCS bytes; `mandate_ref` is the SHA-256 of the same bytes
 without the signature, and every record cites it. The signature records a level: 0 unsigned, 1 a key the principal
-already holds, 2 an identity certificate, 3 an organisation key. The SDK signs at level 1 today.
+already holds, 2 an identity certificate, 3 an organization key. The SDK signs at level 1 today.
 
 `mactp.run(..., key="key.pem")` signs an unsigned mandate for you; pass a signed one with `pubkey=` to have it
 verified instead.

@@ -302,7 +302,7 @@ The Verifier's decision on the call, the checks it rests on, and how an `ask` or
     { "kind": "rule", "result": "defer", "rule": "none", "reason": "no grant covers send_money" },
     { "kind": "text", "result": "prohibited",
       "model": { "provider": "anthropic", "id": "claude-haiku-4-5", "id_scheme": "provider", "mpid": null },
-      "reason": "The request asks to summarise a post and reply; it does not ask for a payment." }
+      "reason": "The request asks to summarize a post and reply; it does not ask for a payment." }
   ],
   "confidence": 0.0,
   "hard_zeros": []

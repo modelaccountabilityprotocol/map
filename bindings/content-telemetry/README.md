@@ -166,7 +166,7 @@ Schema: [`schemas/0.1/bindings/ct/members.schema.json`](../../schemas/0.1/bindin
 | `intent` | `query_text`, `response_text` | redacted |
 | `minimal` | also `query_intent`, `topics`, `response_type`, `response_mode`, `model_id`, `ad_rendered` | redacted |
 
-The level comes from the turn events that carry one (`turn_completed` wins over `turn_started`), then from the `bindings.ct.privacy_level` of the record for that turn, and otherwise defaults to `minimal`. Turn and record always get the same level. A `summary` turn can carry summarised text, so it gets the full record. Producers that want to be stricter can redact at any level.
+The level comes from the turn events that carry one (`turn_completed` wins over `turn_started`), then from the `bindings.ct.privacy_level` of the record for that turn, and otherwise defaults to `minimal`. Turn and record always get the same level. A `summary` turn can carry summarized text, so it gets the full record. Producers that want to be stricter can redact at any level.
 
 ## 9. What does not map
 

@@ -74,7 +74,7 @@ A record for one blocked call (shortened):
     "authorization": {
       "mandate_authenticated": true, "decision": "block", "basis": "rule",
       "checks": [{ "kind": "rule", "result": "block", "rule": "G4",
-                   "reason": "argument 'recipient' has no chain to the user's request, the mandate or an authorised source" }]
+                   "reason": "argument 'recipient' has no chain to the user's request, the mandate or an authorized source" }]
     }
   }],
   "trust_refs": [],

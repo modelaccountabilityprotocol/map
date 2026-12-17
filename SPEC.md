@@ -15,7 +15,7 @@ MAP-Core defines two things:
 - A **record** says how well one model output is supported by the content placed in the model's context. It *qualifies* the support (which chunks support, qualify, refute or only mention each part of the output, and how the output uses them) and *quantifies* it (how strongly, what share of the grounding each chunk is owed, and how much of the output is supported, unsupported or contested).
 - **Events** report what happened to content during an agent interaction (retrieved, ingested, cited, presented, engaged) and what a scorer measured about the output (scored, attributed, contested, citation verified).
 
-Attribution is done by a named **attribution method**, run by an identified model. Its results are summarised by a named **aggregation method**, also run by an identified model (§5). Either measurement can come from any party.
+Attribution is done by a named **attribution method**, run by an identified model. Its results are summarized by a named **aggregation method**, also run by an identified model (§5). Either measurement can come from any party.
 
 The part of the output that is scored against a chunk is called a **unit**. A unit is a segment or a claim. v0.1 covers three levels of attribution, and all three use the same record shape:
 
@@ -165,7 +165,7 @@ Positions in outputs and in sources use the selectors of the W3C Web Annotation 
 | CSV and tables | `FragmentSelector`, `conformsTo` RFC 7111 | `"row=4-6"` |
 | Paged documents | `FragmentSelector`, `conformsTo` RFC 8118 (PDF fragments) | `"page=7"` |
 
-`TextPositionSelector` offsets are code points with no normalisation. `RangeSelector` and `refinedBy` MAY combine selectors (e.g. a text position within page 7). Other Web Annotation selector types MAY be used. A consumer that does not understand a selector MUST still accept the record, and treats the span as opaque.
+`TextPositionSelector` offsets are code points with no normalization. `RangeSelector` and `refinedBy` MAY combine selectors (e.g. a text position within page 7). Other Web Annotation selector types MAY be used. A consumer that does not understand a selector MUST still accept the record, and treats the span as opaque.
 
 A selector on a segment or an anchor is relative to the output part, not to the enclosing segment. A validator checks that an anchor lies inside its segment when both use the same position selector type.
 
@@ -202,7 +202,7 @@ Methods are named `{name}/v{n}` and listed in the MAP method registry. A registr
   - the segmentation it expects or produces;
   - for the claim level, how claims are derived, including which `form`s it emits and how they are anchored;
   - the stances and usages it emits;
-  - what contributions are normalised over (per unit unless stated otherwise);
+  - what contributions are normalized over (per unit unless stated otherwise);
   - its parameters and their defaults.
 - **for an aggregation method:** the metrics it produces and their definitions, its metrics schema, and its parameters and their defaults.
 
@@ -227,7 +227,7 @@ Declares the following:
 - **Level:** claim.
 - **Claims:** `span` claims, one per sentence, each anchored to its whole segment.
 - **Stances:** `supports`, `refutes` and `insufficient`.
-- **Contributions:** normalised per claim.
+- **Contributions:** normalized per claim.
 - **Parameter:** τ_contest = 0.5.
 
 For each claim:
@@ -245,7 +245,7 @@ Declares the following:
 - **Level:** segment. No claims.
 - **Segmentation:** `response`, `paragraph` or `sentence`, named in `segmentation.method`.
 - **Stances:** `supports`, `refutes` and `insufficient`.
-- **Contributions:** normalised per segment.
+- **Contributions:** normalized per segment.
 - **Parameter:** τ_contest = 0.5.
 
 The computation is §5.2.1 with "segment" in place of "claim": dedup, `support`, `contested`, `unattributed`, contributions and `stance_summary` are computed per segment from the edges that name it, and written on the segment.
@@ -259,7 +259,7 @@ The structure is fixed:
 - One `whole` chunk per cited source.
 - One edge per citation, from the cited segment to the cited chunk. `citation_ref` names the `content_cited` event or the host-native citation.
 
-An edge's stance, entailment and contribution, and what contributions are normalised over, are still open (§13, O1–O3). Until they are settled, `citation/v0` records are informative, and validators check their structure only.
+An edge's stance, entailment and contribution, and what contributions are normalized over, are still open (§13, O1–O3). Until they are settled, `citation/v0` records are informative, and validators check their structure only.
 
 ### 5.3 Aggregation
 
@@ -333,7 +333,7 @@ A redacted record sets `redacted: true`. It omits `claims[].text`, `claims[].res
 | `MAP-METHOD` | `attribution.method` or `aggregation.method` is neither registered nor an absolute URI, or `params` names a parameter the registered method does not declare. |
 | `MAP-METRICS` | A core metric is missing; `claim_count` is present without claims or missing with them; or added metrics fail `metrics_schema`. |
 | `MAP-ALLOC-NONSUPPORT` | A non-supporting edge has contribution > 0. |
-| `MAP-ALLOC-SUM` | Contributions sum to > 1 over the method's normalisation scope, or (for per-unit methods) the unit's `unattributed` ≠ 1 − sum. |
+| `MAP-ALLOC-SUM` | Contributions sum to > 1 over the method's normalization scope, or (for per-unit methods) the unit's `unattributed` ≠ 1 − sum. |
 | `MAP-RECOMPUTE` | A derived value disagrees with the reference implementation of its method (§5). Replaces `MAP-ROLLUP`. |
 | `MAP-BINDING` | A known binding member fails its binding schema (§12). |
 | `MAP-CT-PRIVACY` | Content Telemetry binding: the paired CT turn is `minimal`/`intent` but the record carries content. |
@@ -389,7 +389,7 @@ Where these names and values match Content Telemetry, that is a deliberate align
 
 ### 11.3 Measurement events
 
-Measurement events are computed by a scorer from a record. They MUST carry `record` and `output_id`, and `observer` MUST be `scorer`. They summarise; the record is authoritative.
+Measurement events are computed by a scorer from a record. They MUST carry `record` and `output_id`, and `observer` MUST be `scorer`. They summarize; the record is authoritative.
 
 | Type | One per | data |
 |---|---|---|
@@ -434,7 +434,7 @@ A binding MUST NOT change the meaning of a core field or make a core-optional fi
 
 - **O1. Stance of an unassessed citation.** A citation-level method may record a citation that nobody has checked. This edge needs some way to say "asserted, not assessed", which the current stance vocabulary and the rule "only `supports`/`qualifies` carry contribution" do not allow.
 - **O2. Source weighting.** How citation-level methods weight sources or domains: inline weights, or a `weight_scheme` plus a `weights_ref` and digest.
-- **O3. Normalisation and counting.** What citation contributions add up to 1 over (citation, segment or response); whether repeated citations of one source count once; whether to add an `uncited_fraction` metric.
+- **O3. Normalization and counting.** What citation contributions add up to 1 over (citation, segment or response); whether repeated citations of one source count once; whether to add an `uncited_fraction` metric.
 - **O4. URL-only citations.** Whether `content_hash` may be absent when only a URL was cited and the content given to the model is unknown, with dedup falling back to the canonical URL.
 - **O5. Compensation.** Per-source compensation values (tokens or currency) are deferred beyond v0.1.
 - **O6. Names that say "claim".** `map_claim_ref` and `claim-ref.schema.json` now anchor a segment whether or not it has claims. Whether to rename them (e.g. `map_support_ref`) before 1.0.
