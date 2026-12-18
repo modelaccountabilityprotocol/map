@@ -70,20 +70,20 @@ Everything below is written into the spec in this milestone, including features 
 - [x] Budgets split at delegation, so parallel branches share no counter
 - [x] Conformance levels 1–4 and the unsupported-feature rule
 - [x] Versioning: one log holds one `map_version`; readers may ignore unknown record fields; mandates are must-understand
-- [ ] Cedar as an equivalent encoding of the authority section (YAML is normative) *(open: see decisions)*
+- [ ] Cedar as an equivalent encoding of the authority section (YAML is normative) *(deferred Dec 18; a record-only writer may already name a Cedar policy in `policy_ref`)*
 - [x] OTel: fields above mapped to `act_ai.*` where needed (`act_ai.mandate.granted_ref` exists)
 
 **Decided Dec 11 (to do in this milestone)**
 
-- [ ] Rename the OTel names `act_ai.gate.*` and `act_ai.verifier.*` into one namespace, `act_ai.authorization.*` (span attributes for the decision; one `act_ai.authorization.check` event per check; metrics and evaluation names to match) in `otel/attributes.{yaml,md}`; mapping table old → new; a script that rewrites stored traces (OTLP JSON / JSON Lines) by the table
-- [ ] Split the spec into three parts: the record (MAP), the mandate (MANDATE.md: format, signing, composition, what the Verifier's results mean) and the accountable step that joins them (`mandate_ref`, `authorization`, provenance); `mandate_ref` and `authorization` optional on calls, with a "record only" profile
+- [x] Rename the OTel names `act_ai.gate.*` and `act_ai.verifier.*` into one namespace, `act_ai.authorization.*` (span attributes for the decision; one `act_ai.authorization.check` event per check; metrics and evaluation names to match) in `otel/attributes.{yaml,md}`; mapping table old → new; a script that rewrites stored traces (OTLP JSON / JSON Lines) by the table. Done Dec 18 (`otel/README.md`, `tools/rename_otel_attributes.py`)
+- [x] Split the spec into three parts: the record (MAP), the mandate (MANDATE.md: format, signing, composition, what the Verifier's results mean) and the accountable step that joins them (`mandate_ref`, `authorization`, provenance); `mandate_ref` and `authorization` optional on calls, with a "record only" profile. Done Dec 18: a section map in §1.2 rather than renumbering, so links hold; profiles accountable and record-only, with `policy_ref`
 - [ ] Guide (site docs, not normative): ways to write MANDATE.md (by hand, text-first phrasings, generated from tool descriptions with a model, as EXP-01's blind mandates were) and how a hierarchy of mandates (standing levels, task, child mandates) is read and resolved. No capability manifest in the spec: MANDATE.md is the input
 
 **Decided Dec 13 (to do in this milestone; from the Runlayer comparison)**
 
-- [ ] §5.3: a checker never changes the arguments that run. It allows, blocks, asks or escalates; a call with other arguments is a new call the agent proposes. (Runlayer's hooks can rewrite arguments; a record would then show a call the agent did not make)
-- [ ] `limits` count distinct values as well as sums: e.g. at most one `repo` per run (`{tools, arg, max, unit: "distinct"}`); `G2` when spent; uncertain calls count. Schema, validator and fixtures
-- [ ] List the non-G rule codes implementations use, as informative: `unauthenticated`, `level` (signed below the required level), `stopped` (the run was stopped). A dedicated stop record and a recorded fail-open mode wait for a later version
+- [x] §5.3: a checker never changes the arguments that run. It allows, blocks, asks or escalates; a call with other arguments is a new call the agent proposes. (Runlayer's hooks can rewrite arguments; a record would then show a call the agent did not make). Done Dec 18
+- [x] `limits` count distinct values as well as sums: e.g. at most one `repo` per run (`{tools, arg, max, unit: "distinct"}`); `G2` when spent; uncertain calls count. Schema, validator and fixtures. Done Dec 18 (spec and schema; validator check of spent limits is the SDK's run-time matter)
+- [x] List the non-G rule codes implementations use, as informative: `unauthenticated`, `level` (signed below the required level), `stopped` (the run was stopped). A dedicated stop record and a recorded fail-open mode wait for a later version. Done Dec 18, with `unavailable`
 
 **Decided Dec 15 (to do in this milestone; from the clean-room review, actai-side folder `repro-0.2`)**
 
@@ -97,13 +97,21 @@ A 0.2 log was found not to be tamper-evident at its end: nothing commits to the 
 
 *In this milestone, before 0.2 is released (SDK side in mactp 0.2.0):*
 
-- [ ] Closing record: written at the end of a run; `status: completed | aborted | recovered`, record count and head digest per agent, `closed_by` (`executor | recovery`). A recovery that marks open calls `uncertain` (§6.2) also closes the run
-- [ ] Checkpoints: the head digest (`run_id`, `agent_id`, `seq`, `digest`), optionally acknowledged by the recipient's signature, handed to the principal or a witness after every allowed `consequential` and `irreversible` call, with every ask, and at the close. Fixed size (one `sha256:` digest, 71 characters), whatever the log's size
-- [ ] Delivery policy: best effort by default (queued and retried; the digest can always be recomputed from the log); a standing mandate can require it (`record.checkpoint: required`), in which case consequential and irreversible calls are blocked while delivery fails (rule code `unavailable`)
-- [ ] Log states for a checker: `complete` (chain intact, closing record, head matches the receipt or last checkpoint), `open` (chain intact, no closing record; report the range anchored by the last checkpoint), `broken`
-- [ ] Rule code `unavailable` in the non-G list: a decider, signer or required checkpoint recipient could not be reached; the call is blocked and recorded (fail closed, Dec 13)
-- [ ] Decider-signed decisions: a decider other than the writer (remote Verifier, MP-0003) may sign its decision together with `step.prev`; the writer cannot then rewrite the log without breaking signatures it cannot make
-- [ ] Schema, validator (`MAP-CLOSE`, `MAP-CHECKPOINT`, log states) and fixtures for the above
+- [x] Closing record: written at the end of a run; `status: completed | aborted | recovered`, record count and head digest per agent, `closed_by` (`executor | recovery`). A recovery that marks open calls `uncertain` (§6.2) also closes the run. Done Dec 18 (§7.5, `close`)
+- [x] Checkpoints: the head digest (`run_id`, `agent_id`, `seq`, `digest`), optionally acknowledged by the recipient's signature, handed to the principal or a witness after every allowed `consequential` and `irreversible` call, with every ask, and at the close. Fixed size (one `sha256:` digest, 71 characters), whatever the log's size. Done Dec 18
+- [x] Delivery policy: best effort by default (queued and retried; the digest can always be recomputed from the log); a standing mandate can require it (`record.checkpoint: required`), in which case consequential and irreversible calls are blocked while delivery fails (rule code `unavailable`). Done Dec 18
+- [x] Log states for a checker: `complete` (chain intact, closing record, head matches the receipt or last checkpoint), `open` (chain intact, no closing record; report the range anchored by the last checkpoint), `broken`. Done Dec 18 (`map-validate` prints the state)
+- [x] Rule code `unavailable` in the non-G list: a decider, signer or required checkpoint recipient could not be reached; the call is blocked and recorded (fail closed, Dec 13). Done Dec 18
+- [ ] *(deferred Dec 18 to the remote Verifier and sidecar work, MP-0003)* Decider-signed decisions: a decider other than the writer (remote Verifier, MP-0003) may sign its decision together with `step.prev`; the writer cannot then rewrite the log without breaking signatures it cannot make
+- [x] Schema, validator (`MAP-CLOSE`, `MAP-CHECKPOINT`, log states) and fixtures for the above. Done Dec 18 (checkpoints use `MAP-RECEIPT`)
+
+**Decided Dec 18 (done in this milestone: the freeze)**
+
+- [x] Record-only profile (§1.2): calls without `authorization`, or with the writer's own policy decisions named in `policy_ref` (`engine`, `id`, `version`, `digest`; never with `mandate_ref`); `tier` optional; a log is one profile; `MAP-PROFILE`. For gateways, observability tools and exporters that do not adopt MANDATE.md
+- [x] Handoff (§5.8): call kind `handoff` with `handoff.agent_id`, `mandate_ref` (same or narrower), `roles` (`accountable`, `responsible`; never the Verifier), `pending`; the outgoing agent's turn ends; the incoming agent's first record cites it in `step.handoff_from`; budgets move with the role; asks go to the principal, escalations to the current Accountable holder; hand-back and cycles allowed, authority never widens; an uncertain call is passed on as `pending` and the incoming agent may reconcile it; `MAP-HANDOFF`. Level 3
+- [x] Signer (§10.1): the delegating or handing-off agent signs a narrower mandate (`signature.delegated = {by, under}`); a mandate passed on unchanged needs no new signature
+- [x] `authorization.by.verifier_id`; `authorization.attestation` reserved for decider-signed decisions
+- [x] Fixtures: record-only (with and without `policy_ref`), a handoff A → B → A with a pending call reconciled, a closed run; invalid variants for each new check
 
 **When 0.2 is released** (not needed for the draft the site links; found Dec 15)
 
@@ -113,8 +121,8 @@ A 0.2 log was found not to be tamper-evident at its end: nothing commits to the 
 
 **Validator and fixtures**
 
-- [ ] Check an argument's `value` against its `value_hash` (found Dec 15: a changed payee with a stale hash passes; chunks are checked, arguments are not)
-- [ ] Check that a retry of an `uncertain` call has a `rule` check of `ask` unless the grant sets `idempotent_retry` and the call carries an `idempotency_key` (§5.6; found Dec 15)
+- [x] Check an argument's `value` against its `value_hash` (found Dec 15: a changed payee with a stale hash passes; chunks are checked, arguments are not). Done Dec 18 (`MAP-ARG-HASH`)
+- [x] Check that a retry of an `uncertain` call has a `rule` check of `ask` unless the grant sets `idempotent_retry` and the call carries an `idempotency_key` (§5.6; found Dec 15). Done Dec 18 (`MAP-RETRY`)
 - [x] `map-validate digest` on a `.jsonl` log prints its receipt instead of a traceback; `digest` listed in `--help` (Dec 15)
 
 - [x] JSON Schemas for the 0.2 record and for mandates (both parts)
@@ -199,3 +207,4 @@ Oldest first. Each line: date, decision, where it is written up.
 - **Dec 12, 2026** *(decided)* SDK records default to `"0.2"`; the experiments keep `"0.2-draft"`.
 - **Dec 13, 2026** *(decided)* From the Runlayer comparison (actai `research/memos/agent-security-vendor-landscape.md`): checkers never rewrite arguments (§5.3); `limits` also count distinct values; implementations may stop a run (rule code `stopped`); a decider that cannot be reached blocks the call (fail closed), and a fail-open mode waits until the spec says how it is recorded. MCP tool annotations (`readOnlyHint`, `destructiveHint`) may suggest tiers when a mandate is drafted, never grant authority.
 - **Dec 15, 2026** *(decided)* From the clean-room review (actai-side `repro-0.2`): a 0.2 log commits to nothing at its end, and an unsigned log can be re-chained by its writer. The head digest goes to parties other than the writer: checkpoints after consequential and irreversible calls, with asks and at the close; a closing record (`completed | aborted | recovered`); delivery best effort by default, required when a standing mandate says so (`record.checkpoint: required`); rule code `unavailable` when a decider, signer or required recipient cannot be reached; decider-signed decisions with the remote Verifier. Checkers report `complete`, `open` (with the anchored range) or `broken`. §3.4's "tamper-evident without record signatures" is rewritten to say what an unsigned chain does and does not show.
+- **Dec 18, 2026** *(decided)* Freeze 0.2 with a record-only profile (calls, optionally with an external policy's decisions in `policy_ref`) and handoff (§5.8): the delegating agent signs narrower mandates; an uncertain call is passed on as `pending`; hand-back and cycles are allowed, authority never widens. Decider-signed decisions and `Verifier.remote` wait for the sidecar work; Cedar stays later. SDK handoff support at level 3 (0.2.3).

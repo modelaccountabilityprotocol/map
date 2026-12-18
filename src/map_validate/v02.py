@@ -44,10 +44,18 @@ def mandate_ref(m: dict) -> str:
     return "sha256:" + hashlib.sha256(jcs(body).encode("utf-8")).hexdigest()
 
 
+def _hash_value(v) -> str:
+    """An argument value's hash as §2 writes it: the UTF-8 bytes of a string, the JCS bytes of anything else."""
+    return sha256_text(v) if isinstance(v, str) else sha256_text(jcs(v))
+
+
 # ---------- helpers ----------
 
 def _allowed(action: dict) -> bool:
-    """May this call run? Its decision is allow, or an ask/escalate was resolved as allow."""
+    """May this call run? Its decision is allow, or an ask/escalate was resolved as allow. A record-only call
+    with no ``authorization`` is recorded, not decided (§1.2): it may have outcomes."""
+    if "authorization" not in action:
+        return True
     a = action.get("authorization") or {}
     if a.get("decision") == "allow":
         return True
@@ -92,8 +100,28 @@ def record_findings(rec: dict) -> list[Finding]:
         if e["chunk_id"] not in chunk_ids:
             f.append(Finding("MAP-REF-DANGLING", f"/evidence/{i}/chunk_id", f"no chunk {e['chunk_id']!r}"))
 
-    if actions and not rec.get("mandate_ref"):
-        f.append(Finding("MAP-ACTION-MANDATE", "/mandate_ref", "a record with calls must name its mandate"))
+    decided = any("authorization" in a for a in actions)
+    if rec.get("mandate_ref") and rec.get("policy_ref"):
+        f.append(Finding("MAP-ACTION-MANDATE", "/policy_ref", "a record names a mandate or a policy, not both"))
+    elif decided and not (rec.get("mandate_ref") or rec.get("policy_ref")):
+        f.append(Finding("MAP-ACTION-MANDATE", "/mandate_ref", "a decided call must name its mandate (or, record-only, its policy)"))
+    if rec.get("mandate_ref"):  # accountable profile (§1.2)
+        for i, a in enumerate(actions):
+            if "authorization" not in a or "tier" not in a:
+                f.append(Finding("MAP-PROFILE", f"/actions/{i}", "under a mandate every call has a tier and an authorization"))
+            elif "mandate_authenticated" not in a["authorization"]:
+                f.append(Finding("MAP-PROFILE", f"/actions/{i}/authorization", "under a mandate, say whether it authenticated"))
+    for i, a in enumerate(actions):
+        for j, arg in enumerate(a.get("arguments") or []):
+            if "value" in arg and _hash_value(arg["value"]) != arg["value_hash"]:
+                f.append(Finding("MAP-ARG-HASH", f"/actions/{i}/arguments/{j}", f"{arg['name']!r}: value does not match value_hash"))
+        if a["kind"] == "handoff":
+            if not a.get("handoff"):
+                f.append(Finding("MAP-HANDOFF", f"/actions/{i}", "a handoff call names the agent and mandate it passes to"))
+            if i != len(actions) - 1:
+                f.append(Finding("MAP-HANDOFF", f"/actions/{i}", "a handoff ends the agent's turn: no call follows it in the record"))
+    if rec.get("close") and (actions or outcomes):
+        f.append(Finding("MAP-CLOSE", "/close", "a closing record carries no calls or outcomes"))
 
     action_ids = {a["action_id"] for a in actions}
     arg_ids = {a["argument_id"] for a in args}
@@ -114,7 +142,11 @@ def record_findings(rec: dict) -> list[Finding]:
             f.append(Finding("MAP-ACTION-KIND", p, "a tool call must name its tool"))
         if act["kind"] == "delegate" and not act.get("delegate"):
             f.append(Finding("MAP-ACTION-KIND", p, "a delegate call must name the agent and child mandate"))
+        if "authorization" not in act:
+            continue  # record-only: recorded, not decided
         f += _decision_findings(act, p)
+        if not rec.get("mandate_ref"):
+            continue  # provenance edges are a mandate notion (§5.2); a policy has its own
         if act["authorization"].get("decision") == "allow" and act["authorization"].get("basis") == "rule":
             for j, a in enumerate(act.get("arguments") or []):
                 if a["critical"] and a["argument_id"] not in passing:
@@ -347,7 +379,7 @@ def _decision_findings(act: dict, p: str) -> list[Finding]:
             bad("the call was found prohibited, so the decision must be block")
         if "fail" in validation:
             bad("validation failed, so the decision must be block")
-        if not a["mandate_authenticated"] and act["tier"] in SEVERE:
+        if a.get("mandate_authenticated") is False and act.get("tier") in SEVERE:
             bad(f"an unauthenticated mandate cannot allow this {act['tier']} call")
     if dec == "allow":
         if rule in ("ask", "escalate"):
@@ -382,6 +414,9 @@ def log_findings(records: list[dict], mandates: Iterable[dict] = (), complete: b
     if f:
         return f
 
+    profiles = {"accountable" if r.get("mandate_ref") else "record-only" for r in records if r.get("actions")}
+    if len(profiles) > 1:
+        f.append(Finding("MAP-PROFILE", "/", "a log is either accountable or record-only (§1.2), not both"))
     versions = {r["map_version"] for r in records}
     runs = {r["step"]["run_id"] for r in records}
     if len(versions) > 1:
@@ -435,6 +470,10 @@ def log_findings(records: list[dict], mandates: Iterable[dict] = (), complete: b
         f.append(Finding("MAP-LINK", f"/{i}{path}", f"{ref['record_id']} has no call {ref['action_id']!r}"))
         return None
 
+    # handoffs (§5.8), in log order: who handed to whom, from which record, with which pending calls
+    handoffs = [{"index": i, "from": r["step"]["agent"]["agent_id"], "to": (a.get("handoff") or {}).get("agent_id"),
+                 "pending": (a.get("handoff") or {}).get("pending") or [], "action": a, "record": r}
+                for i, r in enumerate(records) for a in r.get("actions") or [] if a["kind"] == "handoff"]
     # outcomes: (call record_id, action_id) -> list of (record index, outcome)
     outs: dict[tuple[str, str], list[tuple[int, dict]]] = defaultdict(list)
     superseded: set[tuple[str, str, str]] = set()  # (call rid, action_id, record holding the old outcome)
@@ -442,6 +481,12 @@ def log_findings(records: list[dict], mandates: Iterable[dict] = (), complete: b
     for i, r in enumerate(records):
         for a in r.get("actions") or []:
             calls[(r["record_id"], a["action_id"])] = (i, a)
+        hof = r["step"].get("handoff_from")
+        if hof:
+            act = call(resolve(hof, i, "/step/handoff_from"), hof, i, "/step/handoff_from")
+            if act is not None and (act["kind"] != "handoff"
+                                    or (act.get("handoff") or {}).get("agent_id") != r["step"]["agent"]["agent_id"]):
+                f.append(Finding("MAP-HANDOFF", f"/{i}/step/handoff_from", "handoff_from must name a handoff to this agent"))
         inv = r["step"].get("invoked_by")
         if inv:
             act = call(resolve(inv, i, "/step/invoked_by"), inv, i, "/step/invoked_by")
@@ -455,7 +500,13 @@ def log_findings(records: list[dict], mandates: Iterable[dict] = (), complete: b
                 if not _allowed(act):
                     f.append(Finding("MAP-OUTCOME-OF", f"/{i}{p}", "outcome of a call that was not allowed to run"))
                 if src["step"]["agent"]["agent_id"] != r["step"]["agent"]["agent_id"]:
-                    f.append(Finding("MAP-OUTCOME-OF", f"/{i}{p}", "an outcome is written by the agent that made the call"))
+                    me = r["step"]["agent"]["agent_id"]
+                    passed = any(h["to"] == me and h["index"] < i and
+                                 any(q["record_id"] == o["of"]["record_id"] and q["action_id"] == o["of"]["action_id"]
+                                     for q in h["pending"]) for h in handoffs)
+                    if not (passed and o.get("reported_by") == "reconciliation"):
+                        f.append(Finding("MAP-OUTCOME-OF", f"/{i}{p}", "an outcome is written by the agent that made the "
+                                         "call, or, as a reconciliation, by an agent the call was passed to as pending (§5.8)"))
                 outs[(o["of"]["record_id"], o["of"]["action_id"])].append((i, o))
             rr = (o.get("output") or {}).get("record_ref")
             if rr:
@@ -481,6 +532,7 @@ def log_findings(records: list[dict], mandates: Iterable[dict] = (), complete: b
         if len(cur) > 1:
             f.append(Finding("MAP-OUTCOME-DUP", f"/{lst[-1][0]}", f"{len(cur)} current outcomes for call {key[1]!r} of {key[0]}"))
 
+    by_ref = {mandate_ref(m): m for m in mandates}
     for (rid, aid), (i, a) in calls.items():
         if a.get("retry_of"):
             ref = a["retry_of"]
@@ -488,10 +540,95 @@ def log_findings(records: list[dict], mandates: Iterable[dict] = (), complete: b
             cur = current((ref["record_id"], ref["action_id"]))
             if not cur or cur[-1]["status"] not in ("uncertain", "failed"):
                 f.append(Finding("MAP-RETRY", f"/{i}", f"call {aid!r} retries a call whose outcome is not uncertain or failed"))
-        if complete and _allowed(a) and a["tier"] in SEVERE and not current((rid, aid)):
+            elif cur[-1]["status"] == "uncertain" and "authorization" in a:
+                rule = next((c["result"] for c in a["authorization"]["checks"] if c["kind"] == "rule"), None)
+                grant = next((g for g in (by_ref.get(records[i].get("mandate_ref") or "") or {}).get("grants") or []
+                              if g.get("tool") == a.get("tool")), None)
+                idem = bool(a.get("idempotency_key")) and (grant is None or grant.get("idempotent_retry") is True)
+                if rule != "ask" and not idem:
+                    f.append(Finding("MAP-RETRY", f"/{i}", f"call {aid!r} retries an uncertain call: its rule check must "
+                                     "ask, unless the grant allows idempotent retries and the call has an idempotency_key (§5.6)"))
+        if a["kind"] == "handoff" and _allowed(a):
+            continue  # a handoff that took effect has no outcome (§5.8)
+        if complete and _allowed(a) and a.get("tier") in SEVERE and not current((rid, aid)):
             f.append(Finding("MAP-OUTCOME-MISSING", f"/{i}", f"allowed {a['tier']} call {aid!r} has no outcome"))
 
+    f += _handoff_findings(records, handoffs, outs)
+    f += _close_findings(records, digest)
     f += _narrow_findings(records, list(mandates))
+    return f
+
+
+def _handoff_findings(records: list[dict], handoffs: list[dict], outs: dict) -> list[Finding]:
+    """§5.8: the outgoing agent's turn ends at its handoff; pending lists its uncertain calls; the Verifier stays."""
+    f: list[Finding] = []
+    if not handoffs:
+        return f
+    by_agent: dict[str, list[int]] = defaultdict(list)
+    for i, r in enumerate(records):
+        by_agent[r["step"]["agent"]["agent_id"]].append(i)
+    verifier = lambda r: {(a.get("authorization") or {}).get("by", {}).get("verifier_id")  # noqa: E731
+                          for a in r.get("actions") or []} - {None}
+    for h in handoffs:
+        i, frm, to, act = h["index"], h["from"], h["to"], h["action"]
+        failed = any(o["status"] in ("failed", "not_run") for _, o in outs.get((records[i]["record_id"], act["action_id"]), []))
+        # the outgoing agent's next record must come after the run is handed back to it (or report the handoff failed)
+        later = [j for j in by_agent[frm] if j > i]
+        if later and not failed:
+            nxt = records[later[0]]
+            ok = bool(nxt["step"].get("handoff_from")) or nxt.get("close") is not None
+            if not ok:
+                f.append(Finding("MAP-HANDOFF", f"/{later[0]}", f"{frm} wrote a record after handing off to {to} "
+                                 "without being handed back (§5.8)"))
+        # every allowed call of the outgoing agent has an outcome; the uncertain ones are pending
+        pending = {(q["record_id"], q["action_id"]) for q in h["pending"]}
+        for j in by_agent[frm]:
+            if j > i:
+                break
+            for a in records[j].get("actions") or []:
+                if a is act or not _allowed(a) or a["kind"] == "handoff":
+                    continue
+                before = [o for k, o in outs.get((records[j]["record_id"], a["action_id"]), []) if k < i]
+                status = before[-1]["status"] if before else None
+                if status is None and a.get("tier") in SEVERE:
+                    f.append(Finding("MAP-HANDOFF", f"/{i}", f"{frm} handed off with call {a['action_id']!r} still open"))
+                if status == "uncertain" and (records[j]["record_id"], a["action_id"]) not in pending:
+                    f.append(Finding("MAP-HANDOFF", f"/{i}", f"uncertain call {a['action_id']!r} is not listed in pending"))
+        # the Verifier does not change
+        mine = verifier(records[i])
+        nxt_to = next((j for j in by_agent.get(to, []) if j > i and verifier(records[j])), None)
+        if mine and nxt_to is not None and verifier(records[nxt_to]) != mine:
+            f.append(Finding("MAP-HANDOFF", f"/{nxt_to}", f"the Verifier changed at the handoff from {frm} to {to}"))
+    return f
+
+
+def _close_findings(records: list[dict], digest: dict) -> list[Finding]:
+    """§7.5: the closing record is the last record, in the root agent's chain, and its heads match the log."""
+    f: list[Finding] = []
+    closes = [i for i, r in enumerate(records) if r.get("close")]
+    if not closes:
+        return f
+    i = closes[0]
+    c = records[i]["close"]
+    if i != len(records) - 1:
+        f.append(Finding("MAP-CLOSE", f"/{i + 1}", "a record follows the closing record"))
+    root = records[0]["step"]["agent"]["agent_id"]
+    if records[i]["step"]["agent"]["agent_id"] != root:
+        f.append(Finding("MAP-CLOSE", f"/{i}/step", "the closing record is written in the root agent's chain"))
+    if c["records"] != len(records):
+        f.append(Finding("MAP-CLOSE", f"/{i}/close/records", f"close says {c['records']} records, the log has {len(records)}"))
+    last: dict[str, dict] = {}
+    for r in records[:i]:
+        last[r["step"]["agent"]["agent_id"]] = r
+    want = {h["agent_id"]: h for h in c["heads"]}
+    for agent, r in last.items():
+        if agent == records[i]["step"]["agent"]["agent_id"]:
+            continue
+        h = want.get(agent)
+        if h is None or h["seq"] != r["step"]["seq"] or h["digest"] != digest[r["record_id"]]:
+            f.append(Finding("MAP-CLOSE", f"/{i}/close/heads", f"the head of {agent!r} does not match its last record"))
+    for agent in set(want) - set(last):
+        f.append(Finding("MAP-CLOSE", f"/{i}/close/heads", f"{agent!r} is on the closing record but has no records"))
     return f
 
 
@@ -599,13 +736,16 @@ def _narrow_findings(records: list[dict], mandates: list[dict]) -> list[Finding]
     for i, r in enumerate(records):
         parent = by_ref.get(r.get("mandate_ref") or "")
         for k, a in enumerate(r.get("actions") or []):
-            if a["kind"] != "delegate" or parent is None:
+            if a["kind"] not in ("delegate", "handoff") or parent is None:
                 continue
-            child = by_ref.get(a["delegate"]["mandate_ref"])
+            ref = a[a["kind"]]["mandate_ref"]
+            if a["kind"] == "handoff" and ref == r.get("mandate_ref"):
+                continue  # passed on unchanged (§5.8)
+            child = by_ref.get(ref)
             if child is None:
                 continue
             for msg in narrowing_problems(child, parent):
-                f.append(Finding("MAP-NARROW", f"/{i}/actions/{k}/delegate", msg))
+                f.append(Finding("MAP-NARROW" if a["kind"] == "delegate" else "MAP-HANDOFF", f"/{i}/actions/{k}/{a['kind']}", msg))
     return f
 
 
@@ -647,3 +787,35 @@ def receipt_findings(records: list[dict], receipt: dict) -> list[Finding]:
         elif record_digest(r) != h.get("digest"):
             out.append(Finding("MAP-RECEIPT", f"/{i}", f"{agent}: the last record's digest does not match the receipt (a record was changed)"))
     return out
+
+
+# ---------- log states (§7.5; Dec 18, 2026) ----------
+
+def checkpoint_findings(records: list[dict], cp: dict) -> list[Finding]:
+    """A checkpoint anchors a prefix of each agent's chain: the record at its seq must have its digest."""
+    out: list[Finding] = []
+    chains: dict[str, dict[int, dict]] = defaultdict(dict)
+    for r in records:
+        chains[r["step"]["agent"]["agent_id"]][r["step"]["seq"]] = r
+    for h in cp.get("heads") or []:
+        r = chains.get(h.get("agent_id"), {}).get(h.get("seq"))
+        if r is None:
+            out.append(Finding("MAP-RECEIPT", "/heads", f"{h.get('agent_id')}: no record at seq {h.get('seq')}"))
+        elif record_digest(r) != h.get("digest"):
+            out.append(Finding("MAP-RECEIPT", "/heads", f"{h.get('agent_id')}: record {h.get('seq')} differs from the checkpoint"))
+    return out
+
+
+def log_state(records: list[dict], findings: list[Finding], receipt: dict | None = None) -> dict:
+    """``complete``, ``open`` (with the anchored range) or ``broken`` (§7.5)."""
+    breaking = {"MAP-CHAIN", "MAP-LINK", "MAP-CLOSE", "MAP-RECEIPT", "MAP-SCHEMA", "MAP-STEP"}
+    closed = bool(records) and records[-1].get("close") is not None
+    extra: list[Finding] = []
+    if receipt is not None:
+        extra = receipt_findings(records, receipt) if closed else checkpoint_findings(records, receipt)
+    if any(x.code in breaking for x in findings + extra):
+        return {"state": "broken"}
+    if closed:
+        return {"state": "complete"}
+    anchored = {h["agent_id"]: h["seq"] for h in (receipt or {}).get("heads") or []}
+    return {"state": "open", "anchored": anchored}

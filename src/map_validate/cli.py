@@ -60,7 +60,9 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     results, bad = [], 0
+    state = None
     for path in args.files:
+        state = None
         try:
             if path.endswith(".jsonl"):
                 with open(path, encoding="utf-8") as fh:
@@ -69,9 +71,12 @@ def main(argv: list[str] | None = None) -> int:
                     from .v02 import log_findings
                     mandates = _load(args.mandates) if args.mandates else []
                     findings = log_findings(docs, mandates, complete=not args.incomplete)
-                    if args.receipt:
-                        from .v02 import receipt_findings
-                        findings = findings + receipt_findings(docs, _load(args.receipt))
+                    from .v02 import checkpoint_findings, log_state, receipt_findings
+                    receipt = _load(args.receipt) if args.receipt else None
+                    if receipt is not None:  # a closed log must match a receipt; an open one, a checkpoint's prefix
+                        closed = bool(docs) and docs[-1].get("close") is not None
+                        findings = findings + (receipt_findings if closed else checkpoint_findings)(docs, receipt)
+                    state = log_state(docs, findings, receipt)
                 else:
                     findings = validate_stream(docs)
             else:
@@ -81,9 +86,10 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         bad += bool(findings)
         results.append({"file": path, "valid": not findings,
-                        "findings": [f.__dict__ for f in findings]})
+                        "findings": [f.__dict__ for f in findings], **({"log_state": state} if state else {})})
         if not args.json:
-            print(f"{'ok  ' if not findings else 'FAIL'} {path}")
+            print(f"{'ok  ' if not findings else 'FAIL'} {path}" + (f"  (log {state['state']}"
+                  + (f", anchored up to {state['anchored']}" if state.get("anchored") else "") + ")" if state else ""))
             for x in findings:
                 print(f"     {x}")
     if args.json:

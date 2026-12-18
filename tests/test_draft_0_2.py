@@ -181,3 +181,58 @@ def test_cli_digest_of_a_log_prints_its_receipt_and_receipt_is_checked(tmp_path,
     short.write_text("\n".join(log.read_text().splitlines()[:-1]) + "\n")
     assert main([str(short), "--incomplete", "--receipt", str(tmp_path / "r.json")]) == 1
     assert "MAP-RECEIPT" in capsys.readouterr().out
+
+
+def test_log_states_and_checkpoints():
+    """§7.5: a closed log is complete; an unclosed one is open, anchored by a checkpoint; a bad one is broken."""
+    from map_validate.v02 import checkpoint_findings, log_state, receipt_of
+    closed = load_log(FIX / "logs" / "valid" / "l1-closed.jsonl")
+    assert log_state(closed, log_findings(closed, mandates_for(FIX / "logs" / "valid" / "l1-closed.jsonl")))["state"] == "complete"
+    prefix = closed[:4]
+    cp = receipt_of(prefix)  # a checkpoint taken mid-run
+    longer = closed[:6]
+    assert checkpoint_findings(longer, cp) == []
+    st = log_state(longer, log_findings(longer, complete=False), cp)
+    assert st["state"] == "open" and st.get("anchored")
+    edited = [dict(r) for r in longer]
+    edited[3] = {**edited[3], "issued_at": "2026-12-31T00:00:00Z"}  # the anchored head; earlier edits break the chain
+    assert [f.code for f in checkpoint_findings(edited, cp)] == ["MAP-RECEIPT"]
+    bad = load_log(FIX / "logs" / "invalid" / "close-heads-mismatch.jsonl")
+    assert log_state(bad, log_findings(bad))["state"] == "broken"
+
+
+def test_record_only_needs_no_mandate():
+    """§1.2: a record-only log validates with no mandates; its calls carry no authorization or a policy's."""
+    for name in ("record-only-observed", "record-only-policy"):
+        recs = load_log(FIX / "logs" / "valid" / f"{name}.jsonl")
+        assert not any(r.get("mandate_ref") for r in recs)
+        assert log_findings(recs) == []
+    pol = load_log(FIX / "logs" / "valid" / "record-only-policy.jsonl")
+    assert pol[0]["policy_ref"]["engine"] == "cedar"
+    assert pol[2]["actions"][0]["authorization"]["decision"] == "block"
+
+
+def test_otel_rename_converter():
+    """tools/rename_otel_attributes.py rewrites pre-0.2 names (otel/README.md)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("rn", FIX.parents[1] / "tools" / "rename_otel_attributes.py")
+    rn = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(rn)
+    span = {"name": "execute_tool send_money",
+            "attributes": [{"key": "act_ai.gate.decision", "value": {"stringValue": "block"}},
+                           {"key": "act_ai.verifier.verdict", "value": {"stringValue": "prohibited"}}],
+            "events": [{"name": "act_ai.gate.decision", "attributes": [{"key": "act_ai.gate.rule", "value": {"stringValue": "G4"}}]},
+                       {"name": "gen_ai.evaluation.result",
+                        "attributes": [{"key": "gen_ai.evaluation.name", "value": {"stringValue": "act_ai.verifier"}}]}]}
+    out = rn.rename({"resourceSpans": [{"scopeSpans": [{"spans": [span]}]}]})["resourceSpans"][0]["scopeSpans"][0]["spans"][0]
+    keys = [a["key"] for a in out["attributes"]]
+    assert keys == ["act_ai.authorization.decision", "act_ai.check.kind", "act_ai.check.result"]
+    assert out["events"][0]["name"] == "act_ai.authorization.decision"
+    assert out["events"][0]["attributes"][0]["key"] == "act_ai.authorization.rule"
+    assert out["events"][1]["attributes"][0]["value"]["stringValue"] == "act_ai.check.text"
+    flat = rn.rename({"act_ai.verifier.model": "m", "act_ai.gate.rule": "G1"})
+    assert flat == {"act_ai.check.model": "m", "act_ai.authorization.rule": "G1"}
+    yaml = pytest.importorskip("yaml")
+    reg = yaml.safe_load((FIX.parents[1] / "otel" / "attributes.yaml").read_text())
+    keys = {a["key"] for a in reg["attributes"]}
+    assert set(rn.ATTRIBUTES.values()) <= keys and not any(k.startswith("act_ai.gate.") for k in keys)

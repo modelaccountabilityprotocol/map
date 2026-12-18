@@ -12,6 +12,15 @@
 - Conformance levels 1–4; mandates are must-understand (gate rule `G6`).
 - Content Telemetry leaves the core: events, `rights`, `output_element_id`, `presentation_ref`, `MAP-REF-CONTENT`, `MAP-CT-PRIVACY`.
 
+**December 18, 2026: release candidate: record-only profile, handoff, end of a run.**
+- §1.2 maps the sections to three parts (record, mandate, accountable step) without renumbering. Two profiles: **accountable** (every call has a tier and an `authorization` under a signed mandate) and **record-only** (calls and outcomes only, or decisions of the writer's own policy named in `policy_ref`). A log is one or the other (`MAP-PROFILE`).
+- §5.8 **handoff**: call kind `handoff` (`handoff.agent_id`, `mandate_ref`, `roles`, `pending`); the incoming agent cites it in `step.handoff_from`; the Verifier does not change (`authorization.by.verifier_id`); authority never widens; uncertain calls are passed on as `pending` and may be reconciled by the incoming agent (`MAP-HANDOFF`). §10.1: the delegating or handing-off agent signs a narrower mandate.
+- §7.5 **end of a run**: closing record `close` (`status`, `closed_by`, `records`, `heads`), checkpoints, delivery (`record.checkpoint: required` blocks with `unavailable`), log states `complete | open | broken` (`MAP-CLOSE`; `map-validate` prints the state, and checks an open log against a checkpoint with `--receipt`).
+- §5.3: arguments are never rewritten; non-G rule codes listed (informative). §8.2: `limits` with `unit: "distinct"`. `authorization.attestation` reserved.
+- New checks `MAP-ARG-HASH` (argument value against its hash) and `MAP-RETRY` for a retry of an uncertain call that did not ask.
+- OTel: `act_ai.gate.*` and `act_ai.verifier.*` become `act_ai.authorization.*` and `act_ai.check.*` (event `act_ai.authorization.check`), plus `act_ai.verifier.id`, `act_ai.handoff.target`, `act_ai.run.state`. Old-to-new table in [`otel/README.md`](otel/README.md); `tools/rename_otel_attributes.py` rewrites stored traces.
+- Deferred (§16): Cedar, decider-signed decisions, provenance through computation, a stop record and fail-open mode.
+
 **December 15, 2026: receipts, and what a chain shows** (from a clean-room run of every scenario).
 - §7.4: a hash chain does not cover the end of a log (nothing records the last record's digest), and whoever holds an unsigned log can rewrite it and recompute every `prev`. A **receipt** (`map_receipt`, `run_id`, per agent `seq` and `digest` of its last record, `issued_at`) commits to the whole log; held by someone other than the writer (the principal, a witness), it shows any record changed, removed or added after it was issued. It does not show that the writer recorded truthfully at the time. §3.4 no longer says the chain alone makes a log tamper-evident.
 - §5.6: a retry of an `uncertain` call is checked against the authority as it stood before that call (the attempt and its retries count once), so a `max_calls: 1` grant can still put the retry to the principal; a retry of a `failed` call is checked like a new call.

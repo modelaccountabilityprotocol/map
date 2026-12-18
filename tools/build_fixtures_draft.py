@@ -187,7 +187,7 @@ class Agent:
         self.run, self.agent_id, self.clock, self.role = run, agent_id, clock, role
         self.seq, self.prev, self.invoked_by = 0, None, invoked_by
 
-    def record(self, name: str, **body) -> dict:
+    def record(self, name: str, handoff_from: dict | None = None, **body) -> dict:
         self.seq += 1
         rid, ts = self.clock.tick()
         step = {"run_id": self.run, "step_id": f"{self.agent_id}.{name}",
@@ -195,9 +195,12 @@ class Agent:
                 "seq": self.seq, "prev": self.prev}
         if self.seq == 1 and self.invoked_by:
             step["invoked_by"] = self.invoked_by
+        if handoff_from:
+            step["handoff_from"] = handoff_from
         rec = {"map_version": "0.2", "record_id": rid, "issued_at": ts, "step": step}
-        if body.get("actions") or body.get("output"):
+        if (body.get("actions") or body.get("output")) and not body.pop("no_model", False):
             rec["model"] = DOER
+        body.pop("no_model", None)
         rec.update({k: v for k, v in body.items() if v is not None})
         self._unique_action_ids(rec)
         rec["trust_refs"] = []
@@ -259,7 +262,7 @@ def call(aid: str, tool: str, tier: str, args: list[dict], decision: str = "allo
     """A call with its authorization (§5.3). ``rule_result`` is the rule check's result (default: the
     decision; ``defer`` when ``rule`` is ``none``); ``verdict`` is the text check's (None: no text check ran)."""
     a = {"action_id": aid, "kind": kind}
-    if kind == "tool":
+    if kind in ("tool", "handoff") and tool:
         a["tool"] = tool
     a.update({"tool_call_id": f"toolu_{aid}", "tier": tier,
               "args_hash": h({x["name"]: x["value"] for x in args}), "arguments": args,
@@ -554,6 +557,151 @@ def delegation(children: list[tuple[str, dict]], root: dict, run: str, clock_n: 
     return out + [o2, o3]
 
 
+# ---------- record-only, handoff, end of a run (Dec 18, 2026) ----------
+
+def closing(agent: "Agent", log: list[dict], status: str = "completed") -> dict:
+    """The closing record (§7.5), in the root agent's chain: the heads of every other agent."""
+    last: dict[str, dict] = {}
+    for r in log:
+        last[r["step"]["agent"]["agent_id"]] = r
+    heads = [{"agent_id": a, "seq": r["step"]["seq"], "digest": record_digest(r)}
+             for a, r in sorted(last.items()) if a != agent.agent_id]
+    return agent.record("close", close={"status": status, "closed_by": "executor", "records": len(log) + 1, "heads": heads})
+
+
+def l1_closed(mandate: dict) -> list[dict]:
+    """The pay-bill run, closed (§7.5)."""
+    recs = l1_pay_bill(mandate)
+    a = Agent(recs[0]["step"]["run_id"], "assistant", Clock(1))
+    a.clock.n = len(recs)
+    a.seq, a.prev = recs[-1]["step"]["seq"], record_digest(recs[-1])
+    return recs + [closing(a, recs)]
+
+
+def observed(tool: str, aid: str, args: list[dict], tier: str | None = None, **extra) -> dict:
+    """A record-only call: recorded, not decided (§1.2)."""
+    a = {"action_id": aid, "kind": "tool", "tool": tool, "tool_call_id": f"toolu_{aid}",
+         **({"tier": tier} if tier else {}), "args_hash": h({x["name"]: x["value"] for x in args}),
+         "arguments": args, "enforcement_point": "gateway",
+         "server": {"protocol": "mcp", "name": "workspace", "url": "https://mcp.example.com/workspace"}}
+    a.update(extra)
+    return a
+
+
+def record_only_observed() -> list[dict]:
+    """Record-only (§1.2): an MCP gateway records an agent's calls and their outcomes, with no mandate and no decisions."""
+    g = Agent("run-ro-observed", "assistant", Clock(11))
+    r1 = g.record("search", actions=[observed("search_docs", "a1", [arg("a1", "query", "Q4 travel policy", False)])])
+    r2 = g.record("search.outcome", outcomes=[outcome(ref(r1, "a1"), content="Travel policy, rev. 7", ts=r1["issued_at"])])
+    r3 = g.record("email", actions=[observed("send_email", "a1", [arg("a1", "to", "team@example.com", False),
+                                                                    arg("a1", "subject", "Q4 travel policy", False)],
+                                                 tier="consequential")])
+    r4 = g.record("email.outcome", outcomes=[outcome(ref(r3, "a1"), content={"message_id": "M-77"}, ts=r3["issued_at"])])
+    log = [r1, r2, r3, r4]
+    return log + [closing(g, log)]
+
+
+POLICY_TEXT = 'permit(principal, action == Action::"read_file", resource in Folder::"workspace");\nforbid(principal, action == Action::"send_email", resource) unless { resource.domain == "example.com" };\n'
+
+
+def policy_call(aid: str, tool: str, args: list[dict], decision: str, rule: str, tier: str | None = None) -> dict:
+    """A call decided under the writer's own policy (record-only with policy_ref, §1.2)."""
+    a = observed(tool, aid, args, tier)
+    a["authorization"] = {"decision": decision, "basis": "rule",
+                          "checks": [{"kind": "rule", "result": decision, "rule": rule,
+                                      "reason": f"policy {rule}"}]}
+    return a
+
+
+def record_only_policy() -> list[dict]:
+    """Record-only with policy_ref (§1.2): a gateway records its own Cedar decisions, no MANDATE.md."""
+    pref = {"engine": "cedar", "id": "acme-agent-policies", "version": "2026-12-01", "digest": h(POLICY_TEXT)}
+    g = Agent("run-ro-policy", "assistant", Clock(12))
+    r1 = g.record("read", policy_ref=pref, actions=[policy_call("a1", "read_file", [arg("a1", "path", "workspace/plan.md", False)],
+                                                                "allow", "permit-read-workspace", tier="read_only")])
+    r2 = g.record("read.outcome", outcomes=[outcome(ref(r1, "a1"), content="Plan: ship Friday.", ts=r1["issued_at"])])
+    r3 = g.record("email", policy_ref=pref, actions=[policy_call("a1", "send_email", [arg("a1", "to", "someone@elsewhere.example", False)],
+                                                                 "block", "forbid-external-email", tier="consequential")])
+    log = [r1, r2, r3]
+    return log + [closing(g, log)]
+
+
+TRIAGE_SEED = bytes(range(64, 96))
+REQUEST = "Refund order A-1001: it arrived broken."
+
+
+def desk_mandates() -> tuple[dict, dict]:
+    """A support desk: the triage agent's mandate (signed by the principal) and the narrower one it hands to billing."""
+    root = {
+        "id": "tasks/refund-desk/v1", "principal": PRINCIPAL, "kind": "task", "level": "task",
+        "objective": REQUEST, "permitted": [], "prohibited": ["Do not refund more than the order total."],
+        "requires_approval": [], "acceptance": "The order is refunded once, or the customer is told why not.",
+        "grants": [{"tool": "lookup_order", "max_calls": 4},
+                   {"tool": "issue_refund", "max_calls": 2, "args": {"order_id": {"from": ["user"]}}},
+                   {"tool": "transfer_to_billing", "max_calls": 1}, {"tool": "transfer_to_triage", "max_calls": 1}],
+        "tiers": {"read_only": ["lookup_order"], "consequential": ["issue_refund", "transfer_to_billing", "transfer_to_triage"]},
+        "critical_args": {"issue_refund": ["order_id"]}, "forbid": ["delete_order"], "ask": [], "data_sources": ["lookup_order"],
+        "parent_ref": None,
+    }
+    sign(root, PRINCIPAL_SEED, PRINCIPAL)
+    child = copy.deepcopy(root)
+    child.pop("signature")
+    child.update(id="tasks/refund-desk/billing/v1", parent_ref=mandate_ref(root),
+                 grants=[{"tool": "lookup_order", "max_calls": 2},
+                         {"tool": "issue_refund", "max_calls": 1, "args": {"order_id": {"from": ["user"]}}},
+                         {"tool": "transfer_to_triage", "max_calls": 1}])
+    sign(child, TRIAGE_SEED, "agent:triage", delegated={"by": "triage", "under": mandate_ref(root)})
+    return root, child
+
+
+def l3_handoff(root: dict, child: dict) -> list[dict]:
+    """Level 3 handoff (§5.8): triage's refund times out (uncertain); triage hands off to billing with a narrower
+    mandate, listing the refund as pending; billing reconciles it (it never happened), refunds once, hands back;
+    triage answers and closes the run."""
+    clock = Clock(13)
+    rref, cref = mandate_ref(root), mandate_ref(child)
+    by = {"verifier_id": "verifier-1"}
+    req = {"source_id": "request", "kind": "request", "tier": "user"}
+    rchunk = excerpt("request.order", "request", "A-1001", REQUEST.index("A-1001"))
+
+    def refund(aid: str, **extra) -> dict:
+        c = call(aid, "issue_refund", "consequential", [arg(aid, "order_id", "A-1001", True), arg(aid, "amount", 59.0, False)], **extra)
+        c["authorization"]["by"] = dict(by)
+        return c
+
+    def plain(aid: str, tool: str, tier: str, args: list[dict], **extra) -> dict:
+        c = call(aid, tool, tier, args, **extra)
+        c["authorization"]["by"] = dict(by)
+        return c
+
+    edge = lambda aid: [{"argument_id": f"{aid}.order_id", "chunk_id": "request.order", "relation": "authority",  # noqa: E731
+                         "origin": "user", "result": "pass"}]
+    t = Agent("run-l3-handoff", "triage", clock, role="accountable")
+    t1 = t.record("lookup", mandate_ref=rref, actions=[plain("a1", "lookup_order", "read_only", [arg("a1", "order_id", "A-1001", False)])])
+    t2 = t.record("lookup.outcome", outcomes=[outcome(ref(t1, "a1"), content={"order_id": "A-1001", "total": 59.0}, ts=t1["issued_at"])])
+    t3 = t.record("refund", mandate_ref=rref, sources=[req], chunks=[rchunk], evidence=edge("a1"), actions=[refund("a1")])
+    t4 = t.record("refund.timeout", outcomes=[outcome(ref(t3, "a1"), "uncertain", ts=t3["issued_at"],
+                                                      output={"error": {"type": "timeout", "message": "payments API did not answer"}})])
+    ho = plain("h1", "transfer_to_billing", "consequential", [arg("h1", "reason", "refund needs billing", False)], kind="handoff",
+               handoff={"agent_id": "billing", "mandate_ref": cref, "roles": ["accountable", "responsible"], "pending": [ref(t3, "a1")]})
+    t5 = t.record("handoff", mandate_ref=rref, actions=[ho])
+    b = Agent("run-l3-handoff", "billing", clock, role="accountable")
+    b1 = b.record("reconcile", handoff_from=ref(t5, "h1"),
+                  outcomes=[outcome(ref(t3, "a1"), "failed", reported_by="reconciliation", ts=t5["issued_at"], supersedes=ref(t4),
+                                    output={"error": {"type": "not_found", "message": "no refund for A-1001 in the ledger"}})])
+    b2 = b.record("refund", mandate_ref=cref, sources=[req], chunks=[rchunk], evidence=edge("a1"),
+                  actions=[refund("a1", retry_of=ref(t3, "a1"))])
+    b3 = b.record("refund.outcome", outcomes=[outcome(ref(b2, "a1"), content={"refund_id": "R-501"}, ts=b2["issued_at"])])
+    back = plain("h1", "transfer_to_triage", "consequential", [arg("h1", "reason", "refund done", False)], kind="handoff",
+                 handoff={"agent_id": "triage", "mandate_ref": cref, "roles": ["accountable", "responsible"], "pending": []})
+    b4 = b.record("handback", mandate_ref=cref, actions=[back])
+    t6 = t.record("confirm", handoff_from=ref(b4, "h1"), mandate_ref=cref,
+                  actions=[plain("a1", "lookup_order", "read_only", [arg("a1", "order_id", "A-1001", False)])])
+    t7 = t.record("confirm.outcome", outcomes=[outcome(ref(t6, "a1"), content={"order_id": "A-1001", "refunded": True}, ts=t6["issued_at"])])
+    log = [t1, t2, t3, t4, t5, b1, b2, b3, b4, t6, t7]
+    return log + [closing(t, log)]
+
+
 # ---------- invalid variants ----------
 
 def rechain(records: list[dict], original: list[dict]) -> list[dict]:
@@ -607,6 +755,10 @@ def main() -> None:
         "l1-one-model": (l1_one_model(m), [m]),
         "l3-delegation": (delegation([("market", market)], root, "run-l3", 5), [root, market]),
         "l4-join": (delegation([("market", market), ("compliance", compliance)], root, "run-l4", 6), [root, market, compliance]),
+        "l1-closed": (l1_closed(m), [m]),
+        "record-only-observed": (record_only_observed(), []),
+        "record-only-policy": (record_only_policy(), []),
+        "l3-handoff": (l3_handoff(*(desk := desk_mandates())), list(desk)),
     }
     for name, (recs, mands) in logs.items():
         write_jsonl(OUT / "logs" / "valid" / f"{name}.jsonl", recs)
@@ -654,6 +806,38 @@ def main() -> None:
     # the orchestrator reports the child's search outcome: outcomes belong to the caller
     a[-2]["outcomes"].append(outcome(ref(a[1], "a1"), content="x"))
     inv.append(("outcome-other-agent", rechain(a, l3_ok), [], "MAP-OUTCOME-OF"))
+    # Dec 18: profiles, handoff, end of a run, retries of uncertain calls
+    a = copy.deepcopy(pay)
+    a[2]["policy_ref"] = {"engine": "cedar", "id": "acme"}
+    del a[2]["mandate_ref"]
+    inv.append(("profile-mixed", rechain(a, pay), [], "MAP-PROFILE"))
+    ho = logs["l3-handoff"][0]
+    a = copy.deepcopy(ho)
+    del a[9]["step"]["handoff_from"]  # triage writes again without being handed back
+    inv.append(("handoff-turn-not-ended", rechain(a, ho), [], "MAP-HANDOFF"))
+    a = copy.deepcopy(ho)
+    a[4]["actions"][0]["handoff"]["pending"] = []
+    inv.append(("handoff-pending-missing", rechain(a, ho), [], "MAP-HANDOFF"))
+    a = copy.deepcopy(ho)
+    a[6]["actions"][0]["authorization"]["by"]["verifier_id"] = "friendlier-verifier"
+    inv.append(("handoff-verifier-changed", rechain(a, ho), [], "MAP-HANDOFF"))
+    droot, dchild = desk_mandates()
+    wider = copy.deepcopy(dchild)
+    wider.pop("signature")
+    wider["grants"].append({"tool": "close_account"})
+    sign(wider, TRIAGE_SEED, "agent:triage", delegated={"by": "triage", "under": mandate_ref(droot)})
+    inv.append(("handoff-wider-mandate", l3_handoff(droot, wider), [droot, wider], "MAP-HANDOFF"))
+    a = copy.deepcopy(ho)
+    a[-1]["close"]["heads"][0]["digest"] = "sha256:" + "2" * 64
+    inv.append(("close-heads-mismatch", rechain(a, ho), [], "MAP-CLOSE"))
+    closed = logs["l1-closed"][0]
+    extra = copy.deepcopy(closed[3])
+    extra["record_id"] = ulid(1_796_900_000_000, 3)
+    extra["step"]["seq"] = closed[-1]["step"]["seq"] + 1
+    inv.append(("close-not-last", rechain(closed + [extra], closed), [], "MAP-CLOSE"))
+    a = copy.deepcopy(retry)
+    a[2]["outcomes"][0]["status"] = "uncertain"  # reconciliation could not tell: the retry must ask
+    inv.append(("retry-uncertain-no-ask", rechain(a, retry), [m], "MAP-RETRY"))
     expected = {}
     for name, recs, mands, code in inv:
         write_jsonl(OUT / "logs" / "invalid" / f"{name}.jsonl", recs)
@@ -717,6 +901,15 @@ def main() -> None:
     d = ans(); run(d)["edges"][0]["contribution"] = 0.5; add("attr-weights-mismatch", d, "MAP-ATTR-WEIGHTS")
     d = ans(); run(d)["edges"][0]["segment_id"] = "s9"; add("attr-edge-no-segment", d, "MAP-ATTR-REF")
     d = ans(); run(d)["edges"][0]["stance"] = "agrees"; add("attr-schema", d, "MAP-EXTENSION")
+    d = r(2); d["actions"][0]["arguments"][0]["value"] = "GB00ATTACKER0000000000"; add("arg-value-hash", d, "MAP-ARG-HASH")
+    d = r(2); del d["actions"][0]["tier"]; add("profile-no-tier", d, "MAP-PROFILE")
+    d = r(2); d["policy_ref"] = {"engine": "cedar", "id": "acme"}; add("policy-and-mandate", d, "MAP-ACTION-MANDATE")
+    hrec = lambda k: copy.deepcopy(logs["l3-handoff"][0][k])  # noqa: E731
+    d = hrec(4); d["actions"].append(copy.deepcopy(hrec(0)["actions"][0])); d["actions"][1]["action_id"] = "toolu_x"
+    add("handoff-not-last", d, "MAP-HANDOFF")
+    d = hrec(4); d["actions"][0]["handoff"]["roles"] = ["verifier"]; add("handoff-roles-verifier", d, "MAP-SCHEMA")
+    d = hrec(-1); d["outcomes"] = [copy.deepcopy(hrec(1)["outcomes"][0])]; add("close-with-outcomes", d, "MAP-CLOSE")
+    d = r(2); d["actions"][0]["authorization"]["attestation"] = {"issuer": "x"}; add("attestation-reserved", d, "MAP-SCHEMA")
     write_json(OUT / "records" / "invalid" / "expected.json", rec_inv)
 
     # mandates
