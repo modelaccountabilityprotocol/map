@@ -539,7 +539,7 @@ The head digest commits to every record of that agent before it, so the receipt 
 | `heads` | ✓ | For every other agent with records: `agent_id`, `seq` and `digest` of its last record. The closing record's own `prev` covers the root agent. |
 | `error` | | For `aborted`. |
 
-A closing record carries no `actions` or `outcomes`, and no record of the run follows it. Recovery that marks open calls `uncertain` MUST also close the run (`recovered`). The receipt handed out at the close (§7.4) names the closing record, so it commits to every agent's chain.
+A closing record carries no `actions` or `outcomes`, and no record of the run follows it. When recovery marks open calls `uncertain` (§6.2) and the run does not go on, it MUST close the run (`recovered`, `closed_by: recovery`). A run that goes on after recovery (to reconcile or retry those calls) is closed later like any other. The receipt handed out at the close (§7.4) names the closing record, so it commits to every agent's chain.
 
 **Checkpoints.** A checkpoint is a receipt (§7.4) handed out during the run, so a run that never closes is still covered up to its last checkpoint. An implementation SHOULD hand one to the principal, or to a witness the principal trusts, after every allowed `consequential` or `irreversible` call, with every `ask`, and at the close. A checkpoint is fixed in size (one `sha256:` digest per agent, 71 characters) whatever the size of the log. Its recipient MAY acknowledge it by signing it (`ack: {signer, kid, signature}`, a detached JWS over the receipt's JCS form, §9).
 
