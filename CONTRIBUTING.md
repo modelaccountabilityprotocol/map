@@ -19,6 +19,7 @@ Pull requests that change `SPEC*.md`, `schemas/` or `proposals/` without an agre
 - Keep each pull request to one change.
 - Run the tests at the repo root: `pip install -e '.[dev]' && pytest`. For the docs site: `cd docs && npm ci && npm run build`.
 - A spec change updates the text, the schemas and the fixtures together.
+- CI must pass (the `ci-ok` check): the tests on Python 3.10, 3.12 and 3.13, the fixtures rebuilt with nothing changed or new, every valid fixture validated, and the docs site built.
 - Every pull request needs a maintainer's review before it merges (see [CODEOWNERS](.github/CODEOWNERS)).
 
 ## License of contributions
