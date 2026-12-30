@@ -398,7 +398,18 @@ def _decision_findings(act: dict, p: str) -> list[Finding]:
         bad(f"basis should be {want!r} for these checks")
     if "resolution" in a and dec not in ("ask", "escalate"):
         bad("only an ask or escalate is resolved")
+    res = a.get("resolution") or {}
+    if res.get("signature") and res.get("expires") and res.get("at") and res["expires"] <= res["at"]:
+        out.append(Finding("MAP-APPROVAL", f"{p}/authorization/resolution", "a signed approval expires after it is given"))
     return out
+
+
+def approval_payload(record: dict, action: dict) -> dict:
+    """The payload a signed approval covers (§5.3): taken from the call and its resolution."""
+    res = (action.get("authorization") or {}).get("resolution") or {}
+    return {"run_id": record["step"]["run_id"], "action_id": action["action_id"], "tool": action.get("tool"),
+            "args_hash": action.get("args_hash"), "mandate_ref": record.get("mandate_ref") or record.get("policy_ref", {}).get("id"),
+            "decision": res.get("decision"), "at": res.get("at"), "expires": res.get("expires")}
 
 
 # ---------- a log ----------

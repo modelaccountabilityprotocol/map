@@ -12,6 +12,13 @@
 - Conformance levels 1–4; mandates are must-understand (gate rule `G6`).
 - Content Telemetry leaves the core: events, `rights`, `output_element_id`, `presentation_ref`, `MAP-REF-CONTENT`, `MAP-CT-PRIVACY`.
 
+**December 30, 2026: signed approvals and enforcement in the service** (for services that check calls themselves, e.g. a payment service).
+- §5.3 **signed approvals**: a `resolution` may carry `expires` and `signature`, a detached JWS (§9 form) over `{run_id, action_id, tool, args_hash, mandate_ref, decision, at, expires}`: one call, one use, an expiry. `MAP-APPROVAL`; `map_validate.v02.approval_payload`.
+- §5.9 **enforcement in the service**: `enforcement_point: "service"`; the service refuses a call no authenticated mandate allows, or one that needs an approval and has no valid one; the agent's provenance claims are claims.
+- §15.3 **MCP `_meta` keys** (informative): `io.modelaccountabilityprotocol/mandate`, `/approval`, `/call`, `/provenance`.
+- §5.3: `verifier_id` SHOULD be a URI when the Verifier is a service.
+- Fixtures: `l1-signed-approval` (valid), `approval-expires-before-given`, `approval-signed-no-expiry`.
+
 **December 29, 2026: roles and Verifiers across agents** (design note in actai, Dec 20–29).
 - §3.2: the default role is `accountable`; a run with no `responsible` agent is read as Accountable and Responsible combined; a record-only writer is the Accountable party.
 - §5.3: `authorization.by` gains `embodiment` (`role | agent | service`); a check may carry `by` (a parent Verifier's check); decision floor rule 5 (with several text or model checks the last governs interpretation, and a later `authorized` never undoes a block); `resolution.amendment_ref`; rule code `verifier`.

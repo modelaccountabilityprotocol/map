@@ -291,7 +291,7 @@ An entry in `actions` is a **call**: a tool call or a delegation the step propos
 | `tier` | | `read_only`, `reversible`, `consequential` or `irreversible`, from the mandate (§8.4). REQUIRED in the accountable profile; MAY be absent in a record-only log when the writer does not know it. |
 | `args_hash` | ✓ | Hash of the arguments object as authorized. |
 | `arguments` | | Per argument: `argument_id`, `name`, `value` (absent in the redacted form), `value_hash`, `critical`. When `value` is present, `value_hash` MUST be its hash. |
-| `enforcement_point` | | Where the decision was enforced: `in_process`, `hook`, `gateway` or `proxy`. |
+| `enforcement_point` | | Where the decision was enforced: `in_process`, `hook`, `gateway`, `proxy`, or `service` (the tool's own service checked the call before acting, §5.9). |
 | `retry_of` | | `{record_id, digest, action_id}` of the call this one retries (§5.6). |
 | `idempotency_key` | | The key passed to the callee, when the callee supports one. |
 | `authorization` | | §5.3. REQUIRED in the accountable profile; optional in a record-only log (§1.2). |
@@ -343,10 +343,10 @@ The Verifier's decision on the call, the checks it rests on, and how an `ask` or
 | `decision` | ✓ | The Verifier's decision: `allow`, `block`, `ask` or `escalate`. |
 | `basis` | ✓ | What the decision rests on (below): `rule`, `text`, `model` or `validation`. |
 | `checks` | ✓ | The checks that ran, in order: either exactly one `rule` check followed by any `text` checks, or exactly one `model` check; then any `validation` checks. |
-| `resolution` | | When `decision` was `ask` or `escalate`: `{decision: allow | block, resolved_by: agent | principal, by, at, reason, amendment_ref}`. `amendment_ref` is set when the answer was given for the rest of the run: the `mandate_ref` of the amendment it created (§10.3). |
+| `resolution` | | When `decision` was `ask` or `escalate`: `{decision: allow | block, resolved_by: agent | principal, by, at, reason, amendment_ref, expires, signature}`. `expires` and `signature` make it a signed approval (below). `amendment_ref` is set when the answer was given for the rest of the run: the `mandate_ref` of the amendment it created (§10.3). |
 | `confidence` | | Chain confidence in [0,1]. |
 | `hard_zeros` | | Names of chain links that failed outright. |
-| `by` | | The Verifier that decided: `{verifier_id, embodiment}`. `verifier_id` is a name stable within the run; `embodiment` is `role` (a model call inside the checked agent's process), `agent` (a separate agent) or `service` (a remote service). RECOMMENDED where several agents share a run, so a reader can see which Verifier decided (§5.8, §10.5); REQUIRED for calls of a tier the mandate's `verify` names (§8.2). |
+| `by` | | The Verifier that decided: `{verifier_id, embodiment}`. `verifier_id` is an identifier stable within the run, which SHOULD be a URI when the Verifier is a service (a `did:web:` or its URL), so a signature can later be bound to it; `embodiment` is `role` (a model call inside the checked agent's process), `agent` (a separate agent) or `service` (a remote service). RECOMMENDED where several agents share a run, so a reader can see which Verifier decided (§5.8, §10.5); REQUIRED for calls of a tier the mandate's `verify` names (§8.2). |
 | `attestation` | | Reserved for decisions signed by a Verifier that runs outside the writer's process (a decider-signed decision, over the decision and `step.prev`). Defined with the Verifier API (MP-0003); writers MUST NOT set it in 0.2. |
 
 **Checks.** Each entry in `checks` has:
@@ -373,6 +373,8 @@ Checks are in the order they ran, so a call escalated for interpretation shows t
 3. When the `rule` check deferred, `decision` MAY be `allow` only when a `text` check is `authorized`, except for `read_only` calls. With a `model` check, `decision` MAY be `allow` only when it is `authorized`.
 4. A call whose `decision` is `allow`, or whose `resolution.decision` is `allow`, may run. No other call may.
 5. With several `text` or `model` checks (a child Verifier, then a parent Verifier, §10.5), the last one governs interpretation for rules 2 and 3, and rule 1 applies to every one of them: a later `authorized` never undoes a `rule` block, an earlier `prohibited`, or the child mandate's limits. Authority beyond the child mandate comes only from a `resolution`.
+
+**Signed approvals.** A `resolution` MAY be signed by whoever gave it (the principal, or an Accountable agent within its mandate), binding the answer to the exact call. The payload is the JCS form of `{run_id, action_id, tool, args_hash, mandate_ref, decision, at, expires}`, taken from the call and the resolution; `signature` is a detached JWS over it in the form of §9 (`format`, `level`, `signer`, `kid`, `protected`, `signature`). A signed approval is for one call: it names its `action_id` and `args_hash`, it expires at `expires`, and it is used once. A different call, other arguments or a later time need a new answer. It verifies with the signer's public key, supplied with the log. Unsigned resolutions remain valid; they show what the writer recorded, not that the resolver gave it.
 
 **Arguments are never rewritten.** A Verifier allows, blocks, asks or escalates; it MUST NOT change the arguments of a call. The arguments recorded (and `args_hash`) are those the agent proposed and, if the call is allowed, those that run. A call with other arguments is a new call, proposed by the agent and decided again. (A checker that rewrote arguments would leave a record of a call the agent never made.)
 
@@ -433,6 +435,17 @@ Rules:
 - **Signer.** A narrower mandate passed on is signed by the outgoing agent (§10.1). Passing the same mandate on needs no new signature.
 
 Handoff is part of conformance level 3 (§11).
+
+### 5.9 Enforcement in the service
+
+The tool's own service MAY be the enforcement point (`enforcement_point: "service"`): it checks each call before acting, so a caller that skips the agent, or an agent without authority, is refused. With each call the service receives the mandate (signed, or its `mandate_ref` when the service already holds it) and, where the mandate asks, a signed approval (§5.3); over MCP they travel in `_meta` (§15.3). The service:
+
+- refuses a call that no authenticated mandate allows (`rule: "unauthenticated"` when there is none);
+- refuses a call that needs an approval and has no valid one: unsigned, expired, already used, or whose `action_id`, `args_hash` or `mandate_ref` differ from the call;
+- treats the agent's account of where values came from (authority edges sent with the call) as a claim to check against what the service itself knows, not as proof;
+- records its decision like any other enforcement point, in its own chain (`step.agent.role: "verifier"`, `embodiment: "service"`) or in the record the agent's runtime writes.
+
+A refusal by the service is a `block` the agent sees as a failed call; nothing it sends can turn it into an allow.
 
 ## 6. Outcomes
 
@@ -786,6 +799,7 @@ Records: readers MAY ignore unknown fields. Mandates are must-understand: an imp
 | `MAP-HANDOFF` | A `handoff` call without `handoff`, `handoff.roles` names `verifier`, or a record with a handoff call holds other calls after it. |
 | `MAP-CLOSE` | A closing record that also carries `actions` or `outcomes`, or lacks a required field. |
 | `MAP-DECISION` | The decision floor (§5.3) is broken, or `basis` does not match the checks. |
+| `MAP-APPROVAL` | A signed approval (§5.3) whose `expires` is not after its `at`. (Its signature is checked by whoever holds the signer's key.) |
 | `MAP-CHECKS` | Not exactly one `rule` check or exactly one `model` check (or both, or `text` checks beside a `model` check); a `rule` check without `rule`; a `text`, `model` or `validation` check without `model`; or a `result` outside its check's values. |
 | `MAP-AUTH-EDGE` | An authority edge names both or neither of `action_id` and `argument_id`, or names one that does not exist. |
 | `MAP-PROVENANCE` | A call allowed with `basis: "rule"` has a critical argument with no passing authority edge. |
@@ -846,6 +860,17 @@ A record stays valid MAP if every extension is removed. Readers MUST ignore exte
 [`extensions/attribution/`](extensions/attribution/README.md) carries what 0.1 had in its core: claims, the stance and entailment of each (segment or claim, chunk) pair, contribution shares, the support metrics (`support`, `unsupported_fraction`, `contested_fraction`), and the methods that compute them (`proportional-entailment/v0`, `segment-entailment/v0`, `segment-mean/v0`). Each attribution run writes an `evidence_weights` entry under its method name, with each source's summed contribution as its weight. Use it for grounding checks and for compensation; the core does not need it.
 
 ### 15.3 Bindings
+
+**MCP** (informative). A call made over MCP carries what a service needs to enforce it (§5.9) in the request's `_meta`, under reverse-DNS keys:
+
+| `_meta` key | Holds |
+|---|---|
+| `io.modelaccountabilityprotocol/mandate` | The signed mandate, or `{mandate_ref}` when the service already holds it |
+| `io.modelaccountabilityprotocol/approval` | The signed `resolution` for this call (§5.3), when the mandate asks |
+| `io.modelaccountabilityprotocol/call` | `{record_id, digest, action_id}` of the call record the agent's runtime wrote, when there is one |
+| `io.modelaccountabilityprotocol/provenance` | The authority edges the agent claims for the call's critical arguments |
+
+A service that enforces reads these and ignores anything else in the request as authority. A2A carries the same members in message metadata.
 
 A binding maps MAP onto another format, as in 0.1 §12: members under `bindings.{name}`, its own rules and tools. Content Telemetry 1.0 is a binding: its events (0.1 §11), `rights`, `output_element_id`, `presentation_ref` and the rules `MAP-REF-CONTENT` and `MAP-CT-PRIVACY` are defined in [`bindings/content-telemetry/`](bindings/content-telemetry/README.md), not in the core.
 

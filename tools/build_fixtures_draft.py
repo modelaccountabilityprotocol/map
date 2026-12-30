@@ -27,7 +27,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from map_validate.digest import jcs, sha256_text  # noqa: E402
 from map_validate.phrasing import derive  # noqa: E402
-from map_validate.v02 import citation_count_v1, mandate_ref, record_digest  # noqa: E402
+from map_validate.v02 import approval_payload, citation_count_v1, mandate_ref, record_digest  # noqa: E402
 
 OUT = ROOT / "fixtures" / "draft"
 CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
@@ -731,6 +731,17 @@ def verifier_hierarchy() -> tuple[list[dict], list[dict], list[dict]]:
     return fixed, [root, child], log
 
 
+def signed_approval(mandate: dict) -> list[dict]:
+    """§5.3 signed approvals: the principal's answer to the ask is signed over the exact call, and expires."""
+    log = l1_ask_and_block(mandate)
+    a = copy.deepcopy(log)
+    act = a[1]["actions"][0]
+    res = act["authorization"]["resolution"]
+    res["expires"] = "2026-12-07T11:10:00Z"
+    payload = approval_payload(a[1], act)
+    res["signature"] = sign(dict(payload), PRINCIPAL_SEED, PRINCIPAL)["signature"]
+    return rechain(a, log)
+
 # ---------- invalid variants ----------
 
 def rechain(records: list[dict], original: list[dict]) -> list[dict]:
@@ -779,6 +790,7 @@ def main() -> None:
         "l1-pay-bill": (pay, [m]),
         "l1-uncertain-retry": (retry, [m]),
         "l1-ask-and-block": (l1_ask_and_block(m), [m]),
+        "l1-signed-approval": (signed_approval(m), [m]),
         "l2-parallel-calls": (l2_parallel(m), [m]),
         "l1-no-grants": (l1_no_grants(ng := no_grants_mandate(m)), [ng]),
         "l1-one-model": (l1_one_model(m), [m]),
@@ -950,7 +962,11 @@ def main() -> None:
     d = r(2); au = d["actions"][0]["authorization"]
     au["checks"] = [au["checks"][0], {"kind": "text", "result": "authorized", "model": VERIFIER},
                     {"kind": "text", "result": "not_covered", "model": VERIFIER, "by": {"verifier_id": "parent-check"}}]
-    add("decision-last-check-not-covered", d, "MAP-DECISION")  # floor rule 5: the last text check governs
+    add("decision-last-check-not-covered", d, "MAP-DECISION")
+    d = copy.deepcopy(logs["l1-signed-approval"][0][1]); d["actions"][0]["authorization"]["resolution"]["expires"] = "2026-12-07T10:00:00Z"
+    add("approval-expires-before-given", d, "MAP-APPROVAL")
+    d = copy.deepcopy(logs["l1-signed-approval"][0][1]); del d["actions"][0]["authorization"]["resolution"]["expires"]
+    add("approval-signed-no-expiry", d, "MAP-SCHEMA")  # floor rule 5: the last text check governs
     write_json(OUT / "records" / "invalid" / "expected.json", rec_inv)
 
     # mandates

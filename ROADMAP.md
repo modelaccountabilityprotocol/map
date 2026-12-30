@@ -117,6 +117,10 @@ A 0.2 log was found not to be tamper-evident at its end: nothing commits to the 
 
 - [x] Default role `accountable`; `authorization.by.embodiment`; `checks[].by`; decision floor rule 5; `resolution.amendment_ref`; amendments may narrow and reach every agent below; mandate fields `verifier` and `verify` (independent Verifier per tier, rule code `verifier`); §5.8 Verifier named by the mandate passed on; §10.2 two ladders; §10.5 Verifiers in a hierarchy; peer messages are observations. `MAP-VERIFIER`; fixtures. Done Dec 29
 
+**Decided Dec 30 (done in this milestone)**
+
+- [x] Signed approvals bound to one call (`resolution.expires`, `resolution.signature`, `MAP-APPROVAL`); `enforcement_point: service` and §5.9; MCP `_meta` keys (§15.3); `verifier_id` as a URI for services. Done Dec 30
+
 **When 0.2 is released** (not needed for the draft the site links; found Dec 15)
 
 - [ ] `schemas/draft` → `schemas/0.2`, `fixtures/draft` → `fixtures/0.2`, SPEC-0.2-draft.md → SPEC.md (0.1 kept as SPEC-0.1.md), tag `v0.2`
