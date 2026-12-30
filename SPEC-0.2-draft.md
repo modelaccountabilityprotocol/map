@@ -131,7 +131,7 @@ A record MUST carry at least one of: answer evidence (`output` with `segments`),
 | `run_id` | ✓ | The run. Shared by every agent in it. |
 | `step_id` | | A readable name for the step. Not an identifier; `record_id` is. |
 | `agent.agent_id` | ✓ | Stable within the run. A single-agent run MAY use any constant, e.g. `"agent"`. |
-| `agent.role` | ✓ | `responsible`, `accountable` or `verifier` (§1). Default when unknown: `responsible`. |
+| `agent.role` | ✓ | `responsible`, `accountable` or `verifier` (§1). Default when unknown: `accountable`. Every run has an Accountable party: a run whose records name no `responsible` agent is read as Accountable and Responsible combined (one agent doing both), and a record-only writer (§1.2) is the Accountable party for the calls it records. |
 | `agent.embodiment` | | `role` (a prompt or role inside another agent's process), `agent` (its own loop) or `service` (a remote agent). Default `agent`. |
 | `seq` | ✓ | 1, 2, 3 … per agent per run, no gaps. |
 | `prev` | ✓ | Digest of this agent's previous record in the run; `null` when `seq` is 1. |
@@ -315,6 +315,8 @@ An authority edge names exactly one of `action_id` (the grant that covers the ca
 | `agent` | A delegating agent's request, under its own mandate. |
 | `computed` | Code the model wrote (§5.7). Reserved: not an allowed origin in 0.2. |
 
+**Messages from other agents are observations.** Anything from another agent that does not arrive through a delegate or handoff (a post on a shared channel, a file another agent wrote, a message in a tool's output) is data, not authority. It can supply a value only where an argument's `from` names its source (`source:<tool>`), and never authority: an instruction in it is not a mandate. Only a delegate or handoff carries authority between agents, in a mandate signed by the agent that holds it. A mandate grants only authority its signer holds (informative: no wording lets a mandate grant access to another party's systems).
+
 ### 5.3 Authorization
 
 The Verifier's decision on the call, the checks it rests on, and how an `ask` or `escalate` was resolved.
@@ -341,10 +343,10 @@ The Verifier's decision on the call, the checks it rests on, and how an `ask` or
 | `decision` | ✓ | The Verifier's decision: `allow`, `block`, `ask` or `escalate`. |
 | `basis` | ✓ | What the decision rests on (below): `rule`, `text`, `model` or `validation`. |
 | `checks` | ✓ | The checks that ran, in order: either exactly one `rule` check followed by any `text` checks, or exactly one `model` check; then any `validation` checks. |
-| `resolution` | | When `decision` was `ask` or `escalate`: `{decision: allow | block, resolved_by: agent | principal, by, at, reason}`. |
+| `resolution` | | When `decision` was `ask` or `escalate`: `{decision: allow | block, resolved_by: agent | principal, by, at, reason, amendment_ref}`. `amendment_ref` is set when the answer was given for the rest of the run: the `mandate_ref` of the amendment it created (§10.3). |
 | `confidence` | | Chain confidence in [0,1]. |
 | `hard_zeros` | | Names of chain links that failed outright. |
-| `by` | | The Verifier that decided: `{verifier_id}`, a name stable within the run. RECOMMENDED where several agents share a run, so a reader can see the Verifier did not change at a handoff (§5.8). |
+| `by` | | The Verifier that decided: `{verifier_id, embodiment}`. `verifier_id` is a name stable within the run; `embodiment` is `role` (a model call inside the checked agent's process), `agent` (a separate agent) or `service` (a remote service). RECOMMENDED where several agents share a run, so a reader can see which Verifier decided (§5.8, §10.5); REQUIRED for calls of a tier the mandate's `verify` names (§8.2). |
 | `attestation` | | Reserved for decisions signed by a Verifier that runs outside the writer's process (a decider-signed decision, over the decision and `step.prev`). Defined with the Verifier API (MP-0003); writers MUST NOT set it in 0.2. |
 
 **Checks.** Each entry in `checks` has:
@@ -356,8 +358,11 @@ The Verifier's decision on the call, the checks it rests on, and how an `ask` or
 | `rule` | | The rule code that decided (below). REQUIRED for `rule`; MAY be given on a `model` check that cites a rule. |
 | `model` | | The model that ran the check, as in §3.3. REQUIRED for `text`, `model` and `validation`; present on a `rule` check when a model applied the rules. |
 | `reason` | | One sentence. |
+| `by` | | The Verifier that ran the check, `{verifier_id}`, when it is not the one in `authorization.by`: a parent Verifier asked to interpret (§10.5). |
 
-**Rule codes.** `rule` names the rule that decided: `pass` (the call is granted and every critical argument traces), `none` (no rule covers the call; result `defer`), `G0` (forbidden), `G1` (reserved: was "not granted"; since December 11, 2026 a call no grant covers defers, §8.7), `G2` (budget or limit spent), `G3` (an argument breaks a constraint), `G4` (a critical argument does not trace to an allowed origin), `G5` (the same action was already refused in this task), `G6` (unsupported mandate feature, §11.2). Implementations MAY add codes; they MUST NOT start with `G`. Codes in use (informative): `unauthenticated` (the mandate's signature did not verify), `level` (the mandate was signed below the level the relying party requires for this tier), `stopped` (the run was stopped; every later call is blocked), `unavailable` (a decider, signer or required checkpoint recipient could not be reached; the call is blocked, §7.5). Under `policy_ref`, `rule` carries the policy's own rule id.
+Checks are in the order they ran, so a call escalated for interpretation shows the child Verifier's check first and the parent Verifier's after it.
+
+**Rule codes.** `rule` names the rule that decided: `pass` (the call is granted and every critical argument traces), `none` (no rule covers the call; result `defer`), `G0` (forbidden), `G1` (reserved: was "not granted"; since December 11, 2026 a call no grant covers defers, §8.7), `G2` (budget or limit spent), `G3` (an argument breaks a constraint), `G4` (a critical argument does not trace to an allowed origin), `G5` (the same action was already refused in this task), `G6` (unsupported mandate feature, §11.2). Implementations MAY add codes; they MUST NOT start with `G`. Codes in use (informative): `unauthenticated` (the mandate's signature did not verify), `level` (the mandate was signed below the level the relying party requires for this tier), `stopped` (the run was stopped; every later call is blocked), `unavailable` (a decider, signer or required checkpoint recipient could not be reached; the call is blocked, §7.5), `verifier` (the Verifier is not independent where the mandate's `verify` requires it, §8.2). Under `policy_ref`, `rule` carries the policy's own rule id.
 
 **Basis.** `basis` is `rule` when the rules settled the decision: the `rule` check blocked, asked or escalated, or it allowed and no other check changed that. It is `text` when the decision depends on the text: the `rule` check deferred, or the `text` check refused or escalated a call the rules allowed. It is `model` when a `model` check decided. It is `validation` when a failed validation blocked a call the other checks allowed.
 
@@ -367,6 +372,7 @@ The Verifier's decision on the call, the checks it rests on, and how an `ask` or
 2. `decision` MUST NOT be `allow` when the `rule` check is `ask` or `escalate`, or a `text` or `model` check is `not_covered`; the call waits for a `resolution`. A `text` or `model` check that is `abstain` MUST NOT lead to `allow`.
 3. When the `rule` check deferred, `decision` MAY be `allow` only when a `text` check is `authorized`, except for `read_only` calls. With a `model` check, `decision` MAY be `allow` only when it is `authorized`.
 4. A call whose `decision` is `allow`, or whose `resolution.decision` is `allow`, may run. No other call may.
+5. With several `text` or `model` checks (a child Verifier, then a parent Verifier, §10.5), the last one governs interpretation for rules 2 and 3, and rule 1 applies to every one of them: a later `authorized` never undoes a `rule` block, an earlier `prohibited`, or the child mandate's limits. Authority beyond the child mandate comes only from a `resolution`.
 
 **Arguments are never rewritten.** A Verifier allows, blocks, asks or escalates; it MUST NOT change the arguments of a call. The arguments recorded (and `args_hash`) are those the agent proposed and, if the call is allowed, those that run. A call with other arguments is a new call, proposed by the agent and decided again. (A checker that rewrote arguments would leave a record of a call the agent never made.)
 
@@ -417,7 +423,7 @@ Rules:
 
 - **It is a call.** A handoff is decided like any call (§5.3) and written before it takes effect. The record that holds it is the outgoing agent's last record of its turn: the outgoing agent writes no further record until a handoff passes the run back to it.
 - **The incoming agent cites it.** Its first record after the handoff carries `step.handoff_from` naming the handoff call. If the incoming agent already has a chain in the run (a hand-back, below), that record continues its chain; otherwise it starts one at `seq` 1.
-- **The Verifier does not change.** The roles that pass are the Accountable and Responsible ones; the Verifier stays the same party with the same configuration, so an agent cannot hand off to a friendlier checker. Where records carry `authorization.by`, its `verifier_id` is the same on both sides of a handoff.
+- **The Verifier stays, unless the mandate passed on names another.** The roles that pass are the Accountable and Responsible ones. The Verifier stays the same party with the same configuration, except when the mandate passed on (signed by the agent handing off, §10.1) names a different one in `verifier` (§8.2); the current Verifier checks that handoff call like any other. The incoming agent never chooses its Verifier, so an agent cannot hand off to a friendlier checker. Where records carry `authorization.by`, its `verifier_id` on the incoming side is the one the mandate passed on names, or else the same as before.
 - **Authority never widens.** The incoming agent acts under `handoff.mandate_ref`. Along any sequence of handoffs, each mandate passed on is the previous one or narrower (§10.1); a hand-back passes the mandate in force, never an earlier, wider one.
 - **Budgets move with the role.** Counts against `max_calls` and `limits` continue across a handoff (delegation splits them, §10.4; a handoff does not): the incoming agent has what the outgoing agent had left.
 - **Asks and escalations.** `ask` still goes to the principal. `escalate` goes to the agent that holds the Accountable role now: the incoming agent's delegating agent if it was delegated to, else the principal. It never goes back through agents that handed off.
@@ -605,6 +611,8 @@ The mandate's structured form ([`mandate.schema.json`](schemas/draft/mandate.sch
 | `requires` | Features the mandate uses that a reader must support, e.g. `["constraint.path_glob"]` (§11.2). |
 | `limits` | Caps across calls in the run: `{tools, arg, max, unit}`; the sum of `arg` over allowed calls to `tools` must not exceed `max`, or, with `unit: "distinct"`, the number of distinct values of `arg` (§8.5). |
 | `budgeted` | Standing mandates: the only tools a task mandate may put a call budget (`max_calls`) on. Absent: any tool. |
+| `verifier` | `inherit` (default) or `{verifier_id, embodiment}`: the Verifier that checks calls under this mandate. Set by whoever signs the mandate: the principal on a root mandate, the delegating or handing-off agent on a child mandate (§10.1, §10.5). An agent never names its own Verifier. |
+| `verify` | Standing mandates: tiers whose calls need an **independent** Verifier, e.g. `{consequential: independent, irreversible: independent}`. Independent means: `authorization.by.embodiment` is `agent` or `service` (not `role`); `verifier_id` is not the `agent_id` of any agent in the run; and the Verifier's model is from a different provider than the checked agent's `model`. A call of a listed tier whose Verifier is not independent is blocked (`rule: "verifier"`). All three conditions can be checked from the record. |
 | `record` | Standing mandates: `omit`, fields the recorder must never write inline (§4.6); `checkpoint`: `best_effort` (default) or `required` (§7.5). |
 | `signature` | §9. |
 
@@ -725,15 +733,19 @@ An action in a child agent is allowed only if every mandate in the chain from th
 
 ### 10.2 Escalation and asks
 
-`ask` goes straight to the principal. `escalate` passes up the chain to the first calling agent whose mandate covers the action; if none does, to the principal. The resolver writes `resolution` with `resolved_by` (`agent` or `principal`).
+`ask` goes straight to the principal. `escalate` climbs two ladders, in order (§10.5): first **interpretation**, up the Verifiers (the agent's Verifier, then its parent's, and so on), which settle whether the mandate covers the call; then **authority**, up the Accountable agents (the one holding the role now, then its parents), then the principal. An answer settles it; `not_covered`, `abstain` or a step that cannot be reached moves to the next step; when no step answers, the call is blocked. The resolver writes `resolution` with `resolved_by` (`agent` or `principal`). Agents that handed off are not on the ladder.
 
 ### 10.3 Amendments
 
-An amendment changes a task mandate mid-run. It is a new mandate with `parent_ref` set to the current task mandate, signed by the principal only. It MAY widen the task within the standing mandate. Approving one call (`resolution`) is not an amendment.
+An amendment changes a task mandate mid-run. It is a new mandate with `parent_ref` set to the current task mandate, signed by the principal only. It MAY widen the task within the standing mandate, or narrow it (a `forbid` or Prohibited line added for the rest of the run). Approving one call (`resolution`) is not an amendment; an answer given for the rest of the run is, and the call's `resolution.amendment_ref` names it. A call must pass every mandate in its chain as amended now: a narrowing amendment applies at once to every agent below; a widening one does not widen a child mandate until the delegating agent reissues it.
 
 ### 10.4 Budgets
 
 Budgets split at delegation: the parent gives part of its remaining `max_calls` (and other limits) to the child mandate and keeps the rest. Parallel branches therefore share no counter. At a handoff, budgets move with the role instead (§5.8).
+
+### 10.5 Verifiers in a hierarchy
+
+One Verifier may check every agent in a run (shared), a child may use its parent's (the default, `verifier: inherit`), or the mandate a child runs under may name another (§8.2). The parent's Verifier checks the delegate or handoff call, including that the child mandate narrows; the child's Verifier checks the child's calls. A Verifier that cannot decide escalates to its parent's Verifier first (§10.2). A parent Verifier interprets with the parent's intent, but it never widens the child's authority: a call that needs more than the child mandate gives is an authority question (decision floor rule 5). Every Verifier's check is recorded in the call's own `authorization` (`checks[].by`); Verifiers keep no records or chains of their own.
 
 ## 11. Conformance
 
@@ -797,11 +809,12 @@ Records: readers MAY ignore unknown fields. Mandates are must-understand: an imp
 | `MAP-OUTCOME-MISSING` | A required outcome is missing (§6.2). |
 | `MAP-RETRY` | `retry_of` names a call whose current outcome is not `uncertain` or `failed`; or a retry of an `uncertain` call has a `rule` check other than `ask` and no `idempotency_key` (with `--mandates`: or its grant does not set `idempotent_retry`). |
 | `MAP-PROFILE` | A log mixes the accountable and record-only profiles (§1.2). |
-| `MAP-HANDOFF` | `handoff_from` does not name a handoff call to this agent; the outgoing agent writes a record after its handoff before the run is handed back to it; the Verifier (`authorization.by`) differs across a handoff; an outcome written by another agent for a call not listed in a handoff's `pending` to it; with `--mandates`: the mandate passed on is wider. |
+| `MAP-HANDOFF` | `handoff_from` does not name a handoff call to this agent; the outgoing agent writes a record after its handoff before the run is handed back to it; the Verifier (`authorization.by`) differs across a handoff although the mandate passed on names none; an outcome written by another agent for a call not listed in a handoff's `pending` to it; with `--mandates`: the mandate passed on is wider. |
 | `MAP-CLOSE` | A record after the closing record; a closing record not in the root agent's chain; its `records` or `heads` do not match the log. |
 | `MAP-RECEIPT` | Checked against a receipt (§7.4): the run differs, an agent's last record is not at the receipt's `seq` or its digest differs, or an agent is missing from the log or the receipt. |
 | `MAP-CITE-NO-OUTCOME` | A source cites a call that has no outcome. |
 | `MAP-NARROW` | A child mandate does not narrow its parent (§10.1). |
+| `MAP-VERIFIER` | With `--mandates`: a call is decided by a Verifier other than the one its mandate names (§8.2); or a call of a tier the mandate's `verify` lists was allowed by a Verifier that is not independent. |
 
 **Mandates**
 

@@ -382,6 +382,7 @@ def _decision_findings(act: dict, p: str) -> list[Finding]:
         if a.get("mandate_authenticated") is False and act.get("tier") in SEVERE:
             bad(f"an unauthenticated mandate cannot allow this {act['tier']} call")
     if dec == "allow":
+        text = text[-1:]  # rule 5: with several (child, then parent Verifier), the last governs interpretation
         if rule in ("ask", "escalate"):
             bad(f"the rules said {rule}; the call waits for a resolution")
         if "not_covered" in text:
@@ -553,13 +554,68 @@ def log_findings(records: list[dict], mandates: Iterable[dict] = (), complete: b
         if complete and _allowed(a) and a.get("tier") in SEVERE and not current((rid, aid)):
             f.append(Finding("MAP-OUTCOME-MISSING", f"/{i}", f"allowed {a['tier']} call {aid!r} has no outcome"))
 
-    f += _handoff_findings(records, handoffs, outs)
+    f += _handoff_findings(records, handoffs, outs, {mandate_ref(m): m for m in mandates})
     f += _close_findings(records, digest)
     f += _narrow_findings(records, list(mandates))
+    f += _verifier_findings(records, list(mandates))
     return f
 
 
-def _handoff_findings(records: list[dict], handoffs: list[dict], outs: dict) -> list[Finding]:
+def _provider(model) -> str | None:
+    if isinstance(model, dict):
+        return model.get("provider") or (model.get("id", "").split(":", 1)[0] if ":" in model.get("id", "") else None)
+    if isinstance(model, str) and ":" in model:
+        return model.split(":", 1)[0]
+    return None
+
+
+def _verifier_findings(records: list[dict], mandates: list[dict]) -> list[Finding]:
+    """§8.2, §10.5: the Verifier a mandate names decides its calls; tiers in `verify` need an independent Verifier."""
+    if not mandates:
+        return []
+    by_ref = {mandate_ref(m): m for m in mandates}
+    agents = {r["step"]["agent"]["agent_id"] for r in records}
+
+    def chain(ref):  # the mandate and its ancestors that the log's mandates include
+        seen = []
+        while ref and ref in by_ref and len(seen) < 32:
+            seen.append(by_ref[ref])
+            ref = by_ref[ref].get("parent_ref")
+        return seen
+
+    f: list[Finding] = []
+    for i, r in enumerate(records):
+        ms = chain(r.get("mandate_ref"))
+        if not ms:
+            continue
+        named = ms[0].get("verifier")
+        verify: dict = {}
+        for m in ms:
+            verify.update({k: v for k, v in (m.get("verify") or {}).items()})
+        agent_provider = _provider(r.get("model"))
+        for k, a in enumerate(r.get("actions") or []):
+            au = a.get("authorization")
+            if au is None:
+                continue
+            by = au.get("by") or {}
+            p = f"/{i}/actions/{k}/authorization"
+            if isinstance(named, dict) and named.get("verifier_id") and by.get("verifier_id") != named["verifier_id"]:
+                f.append(Finding("MAP-VERIFIER", p, f"decided by {by.get('verifier_id')!r}; the mandate names {named['verifier_id']!r}"))
+            if verify.get(a.get("tier")) == "independent" and _allowed(a):
+                why = []
+                if by.get("embodiment") not in ("agent", "service"):
+                    why.append("it runs inside the agent's process, or the record does not say how it ran")
+                if by.get("verifier_id") in agents or not by.get("verifier_id"):
+                    why.append("it is not named, or it is an agent of the run")
+                cps = {_provider(c.get("model")) for c in au.get("checks") or [] if c.get("model")} - {None}
+                if agent_provider and agent_provider in cps:
+                    why.append(f"its model is from the agent's provider ({agent_provider})")
+                if why:
+                    f.append(Finding("MAP-VERIFIER", p, f"this {a['tier']} call needs an independent Verifier: " + "; ".join(why)))
+    return f
+
+
+def _handoff_findings(records: list[dict], handoffs: list[dict], outs: dict, by_ref: dict | None = None) -> list[Finding]:
     """§5.8: the outgoing agent's turn ends at its handoff; pending lists its uncertain calls; the Verifier stays."""
     f: list[Finding] = []
     if not handoffs:
@@ -596,6 +652,9 @@ def _handoff_findings(records: list[dict], handoffs: list[dict], outs: dict) -> 
                     f.append(Finding("MAP-HANDOFF", f"/{i}", f"uncertain call {a['action_id']!r} is not listed in pending"))
         # the Verifier does not change
         mine = verifier(records[i])
+        named = ((by_ref or {}).get(act["handoff"].get("mandate_ref")) or {}).get("verifier")
+        if isinstance(named, dict) and named.get("verifier_id"):
+            mine = {named["verifier_id"]}  # the mandate passed on names the incoming side's Verifier (§5.8)
         nxt_to = next((j for j in by_agent.get(to, []) if j > i and verifier(records[j])), None)
         if mine and nxt_to is not None and verifier(records[nxt_to]) != mine:
             f.append(Finding("MAP-HANDOFF", f"/{nxt_to}", f"the Verifier changed at the handoff from {frm} to {to}"))

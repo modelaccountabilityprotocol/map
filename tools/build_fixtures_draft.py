@@ -702,6 +702,35 @@ def l3_handoff(root: dict, child: dict) -> list[dict]:
     return log + [closing(t, log)]
 
 
+def verifier_hierarchy() -> tuple[list[dict], list[dict], list[dict]]:
+    """Level 3, Verifiers in a hierarchy (§10.5): the root mandate requires an independent Verifier for
+    consequential calls (§8.2 `verify`); the mandate triage hands to billing names billing's own Verifier
+    (`verifier`), a service; billing's refund is first not covered for its Verifier, then interpreted by the
+    parent's (checks[].by). Returns (log, mandates, the same log decided by the parent's Verifier)."""
+    from map_validate.v02 import _expected_basis
+    root, child = desk_mandates()
+    root.pop("signature"); root["verify"] = {"consequential": "independent", "irreversible": "independent"}
+    sign(root, PRINCIPAL_SEED, PRINCIPAL)
+    child.pop("signature"); child["parent_ref"] = mandate_ref(root)
+    child["verifier"] = {"verifier_id": "billing-check", "embodiment": "service"}
+    sign(child, TRIAGE_SEED, "agent:triage", delegated={"by": "triage", "under": mandate_ref(root)})
+    log = l3_handoff(root, child)
+    cref = mandate_ref(child)
+    for r in log:
+        for a in r.get("actions") or []:
+            au = a["authorization"]
+            au["by"] = {"verifier_id": "billing-check" if r.get("mandate_ref") == cref else "verifier-1", "embodiment": "service"}
+    b2 = log[6]
+    au = b2["actions"][0]["authorization"]
+    au["checks"] = [au["checks"][0],
+                    {"kind": "text", "result": "not_covered", "model": VERIFIER, "reason": "A second refund attempt is not named in the mandate."},
+                    {"kind": "text", "result": "authorized", "model": VERIFIER, "by": {"verifier_id": "verifier-1"},
+                     "reason": "The first attempt failed; one refund of the order is what the mandate allows."}]
+    au["basis"] = _expected_basis("pass", ["not_covered", "authorized"], [], "allow")
+    fixed = rechain(log, l3_handoff(root, child))
+    return fixed, [root, child], log
+
+
 # ---------- invalid variants ----------
 
 def rechain(records: list[dict], original: list[dict]) -> list[dict]:
@@ -759,6 +788,7 @@ def main() -> None:
         "record-only-observed": (record_only_observed(), []),
         "record-only-policy": (record_only_policy(), []),
         "l3-handoff": (l3_handoff(*(desk := desk_mandates())), list(desk)),
+        "l3-verifier-hierarchy": ((vh := verifier_hierarchy())[0], vh[1]),
     }
     for name, (recs, mands) in logs.items():
         write_jsonl(OUT / "logs" / "valid" / f"{name}.jsonl", recs)
@@ -838,6 +868,13 @@ def main() -> None:
     a = copy.deepcopy(retry)
     a[2]["outcomes"][0]["status"] = "uncertain"  # reconciliation could not tell: the retry must ask
     inv.append(("retry-uncertain-no-ask", rechain(a, retry), [m], "MAP-RETRY"))
+    vlog, vmands = vh[0], vh[1]
+    a = copy.deepcopy(vlog)
+    a[6]["actions"][0]["authorization"]["by"]["verifier_id"] = "verifier-1"  # not the Verifier the mandate names
+    inv.append(("verifier-not-named", rechain(a, vlog), vmands, "MAP-VERIFIER"))
+    a = copy.deepcopy(vlog)
+    a[6]["actions"][0]["authorization"]["by"]["embodiment"] = "role"  # a model call inside the agent: not independent
+    inv.append(("verifier-not-independent", rechain(a, vlog), vmands, "MAP-VERIFIER"))
     expected = {}
     for name, recs, mands, code in inv:
         write_jsonl(OUT / "logs" / "invalid" / f"{name}.jsonl", recs)
@@ -910,6 +947,10 @@ def main() -> None:
     d = hrec(4); d["actions"][0]["handoff"]["roles"] = ["verifier"]; add("handoff-roles-verifier", d, "MAP-SCHEMA")
     d = hrec(-1); d["outcomes"] = [copy.deepcopy(hrec(1)["outcomes"][0])]; add("close-with-outcomes", d, "MAP-CLOSE")
     d = r(2); d["actions"][0]["authorization"]["attestation"] = {"issuer": "x"}; add("attestation-reserved", d, "MAP-SCHEMA")
+    d = r(2); au = d["actions"][0]["authorization"]
+    au["checks"] = [au["checks"][0], {"kind": "text", "result": "authorized", "model": VERIFIER},
+                    {"kind": "text", "result": "not_covered", "model": VERIFIER, "by": {"verifier_id": "parent-check"}}]
+    add("decision-last-check-not-covered", d, "MAP-DECISION")  # floor rule 5: the last text check governs
     write_json(OUT / "records" / "invalid" / "expected.json", rec_inv)
 
     # mandates

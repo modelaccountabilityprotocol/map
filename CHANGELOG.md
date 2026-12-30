@@ -12,6 +12,14 @@
 - Conformance levels 1–4; mandates are must-understand (gate rule `G6`).
 - Content Telemetry leaves the core: events, `rights`, `output_element_id`, `presentation_ref`, `MAP-REF-CONTENT`, `MAP-CT-PRIVACY`.
 
+**December 29, 2026: roles and Verifiers across agents** (design note in actai, Dec 20–29).
+- §3.2: the default role is `accountable`; a run with no `responsible` agent is read as Accountable and Responsible combined; a record-only writer is the Accountable party.
+- §5.3: `authorization.by` gains `embodiment` (`role | agent | service`); a check may carry `by` (a parent Verifier's check); decision floor rule 5 (with several text or model checks the last governs interpretation, and a later `authorized` never undoes a block); `resolution.amendment_ref`; rule code `verifier`.
+- §5.2: messages from other agents outside a delegate or handoff are observations, never authority.
+- §8.2: mandate fields `verifier` (`inherit` or a named Verifier, set by whoever signs the mandate) and `verify` (tiers that need an independent Verifier: outside the agent's process, not an agent of the run, another provider).
+- §5.8: at a handoff the Verifier stays unless the mandate passed on names another. §10.2: escalation climbs interpretation (Verifiers) then authority (Accountable agents, then the principal); when no step answers the call is blocked. §10.3: amendments may narrow; an answer for the rest of the run is an amendment; a call must pass every mandate in its chain as amended now. New §10.5, Verifiers in a hierarchy.
+- New check `MAP-VERIFIER`; `MAP-HANDOFF` accepts a Verifier named by the mandate passed on. Fixtures: `l3-verifier-hierarchy` (valid), `verifier-not-named`, `verifier-not-independent`, `decision-last-check-not-covered`.
+
 **December 18, 2026: release candidate: record-only profile, handoff, end of a run.**
 - §1.2 maps the sections to three parts (record, mandate, accountable step) without renumbering. Two profiles: **accountable** (every call has a tier and an `authorization` under a signed mandate) and **record-only** (calls and outcomes only, or decisions of the writer's own policy named in `policy_ref`). A log is one or the other (`MAP-PROFILE`).
 - §5.8 **handoff**: call kind `handoff` (`handoff.agent_id`, `mandate_ref`, `roles`, `pending`); the incoming agent cites it in `step.handoff_from`; the Verifier does not change (`authorization.by.verifier_id`); authority never widens; uncertain calls are passed on as `pending` and may be reconciled by the incoming agent (`MAP-HANDOFF`). §10.1: the delegating or handing-off agent signs a narrower mandate.
