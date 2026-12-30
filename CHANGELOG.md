@@ -2,7 +2,10 @@
 
 **0.x versions may change in breaking ways.** Every breaking change bumps `map_version`. The validator keeps schemas and fixtures for every published version, so `map-validate` can check older records.
 
-## 0.2 — draft
+## 0.2
+
+**Released (tag `v0.2`)** with `map-validate` 0.2.0 and `mactp` 0.2.0. The text in `SPEC-0.2-draft.md` is now [SPEC.md](SPEC.md) (0.1 moved to [SPEC-0.1.md](SPEC-0.1.md)); `schemas/draft/` is [`schemas/0.2/`](schemas/0.2/) (`$id`s under `/schemas/0.2/`; the site also keeps serving them at `/schemas/draft/`) and `fixtures/draft/` is [`fixtures/0.2/`](fixtures/0.2/), byte for byte. The docs site serves 0.2 at `/specification/0.2/` and points `/specification/latest/` and the old draft URLs there. Entries below give the history of the draft; file names in them are as they were then.
+
 
 **December 7, 2026:** first full draft, on branch `spec/0.2-draft`. [`SPEC-0.2-draft.md`](SPEC-0.2-draft.md) (to replace SPEC.md at release), [`schemas/draft/`](schemas/draft/) (record and mandate), [`fixtures/draft/`](fixtures/draft/) (logs at levels 1–4, single records, mandates, phrasings). `map-validate` checks 0.2 records, `.jsonl` logs (`--mandates`, `--incomplete`) and mandates (`--kind mandate`). OTel: `act_ai.action.outcome` attribute and event.
 

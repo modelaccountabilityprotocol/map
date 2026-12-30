@@ -1,8 +1,8 @@
 # Attribution extension (`extensions.attribution`)
 
-**Status:** draft, with MAP 0.2 (December 8, 2026). Schema: [`schemas/draft/extensions/attribution.schema.json`](../../schemas/draft/extensions/attribution.schema.json).
+**Status:** registered with MAP 0.2 (written December 8, 2026). Schema: [`schemas/0.2/extensions/attribution.schema.json`](../../schemas/0.2/extensions/attribution.schema.json).
 
-MAP's core records what was in an agent's context, what its output cites, and how much each source weighed by a named method (SPEC-0.2-draft §4). This extension adds **measurements** of the output: claims extracted from it, whether each piece of content supports or refutes each part of the output (stance, entailment), each source's share of the grounding (contribution), and support metrics. They serve grounding checks ("is this answer supported?") and compensation ("what share is each source owed?"). They are not needed to hold an agent accountable, so they are outside the core. MAP 0.1 had them in the core; this is that material, moved.
+MAP's core records what was in an agent's context, what its output cites, and how much each source weighed by a named method (SPEC.md §4). This extension adds **measurements** of the output: claims extracted from it, whether each piece of content supports or refutes each part of the output (stance, entailment), each source's share of the grounding (contribution), and support metrics. They serve grounding checks ("is this answer supported?") and compensation ("what share is each source owed?"). They are not needed to hold an agent accountable, so they are outside the core. MAP 0.1 had them in the core; this is that material, moved.
 
 A record with this extension removed is still valid and complete MAP.
 

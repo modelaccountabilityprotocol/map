@@ -16,7 +16,7 @@ SDK support is planned per SDK, keyed to the levels below: Python in [python-sdk
 
 | Milestone | Spec | Validator | Python SDK |
 |---|---|---|---|
-| 0.1: content records | SPEC.md 0.1 | 0.1 schemas and checks | — |
+| 0.1: content records | SPEC-0.1.md | 0.1 schemas and checks | — |
 | 0.2: protocol complete (week 1) | Record, MANDATE.md, authority chain, DAG, conformance | 0.2 schemas, single-document checks | — |
 | Level 1 (weeks 2–3) | — | Per-agent hash chain over a log | `mactp` 0.2.0, 0.2.1 |
 | Level 2 (week 4) | — | Parallel calls within one step | 0.2.2 |
@@ -123,9 +123,9 @@ A 0.2 log was found not to be tamper-evident at its end: nothing commits to the 
 
 **When 0.2 is released** (not needed for the draft the site links; found Dec 15)
 
-- [ ] `schemas/draft` → `schemas/0.2`, `fixtures/draft` → `fixtures/0.2`, SPEC-0.2-draft.md → SPEC.md (0.1 kept as SPEC-0.1.md), tag `v0.2`
-- [ ] `map-validate` package version bumped (reports 0.1.0)
-- [ ] README: status table (still says the draft is on branch `spec/0.2-draft`) and the example record in the 0.2 vocabulary; MP-0001 samples rebuilt (§16)
+- [x] `schemas/draft` → `schemas/0.2`, `fixtures/draft` → `fixtures/0.2`, SPEC-0.2-draft.md → SPEC.md (0.1 kept as SPEC-0.1.md). Done Dec 30; the `v0.2` tag follows review
+- [x] `map-validate` package version bumped (reports 0.1.0). Done Dec 30: 0.2.0
+- [x] README: status table (still says the draft is on branch `spec/0.2-draft`) and the example record in the 0.2 vocabulary. Done Dec 30 (the example is a 0.2 fixture record); MP-0001 samples stay as history (§16 closed it that way)
 
 **Validator and fixtures**
 

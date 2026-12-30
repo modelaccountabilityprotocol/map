@@ -15,8 +15,12 @@ export default defineConfig({
   server: { port: 4321 },
   trailingSlash: 'ignore',
   redirects: {
-    '/specification/latest': '/specification/0.1/',
-    '/spec': '/specification/0.1/',
+    '/specification/latest': '/specification/0.2/',
+    '/spec': '/specification/0.2/',
+    // MAP 0.2 was published as a draft at /specification/draft/ until its release.
+    '/specification/draft': '/specification/0.2/',
+    '/specification/draft/spec': '/specification/0.2/spec/',
+    '/specification/0.1/changelog': '/specification/0.2/changelog/',
     '/docs/getting-started/intro': '/',
     '/docs/develop/add-a-gate': '/docs/develop/add-map-to-an-agent/',
   },

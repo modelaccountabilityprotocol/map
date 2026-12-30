@@ -1,6 +1,6 @@
 """Schema and semantic checks for MAP documents.
 
-Each finding has a stable ``code`` (see SPEC.md §8) so that invalid fixtures can
+Each finding has a stable ``code`` (see SPEC-0.1.md §8) so that invalid fixtures can
 assert *why* they fail, not just that they fail.
 """
 from __future__ import annotations
@@ -18,13 +18,13 @@ from referencing import Registry, Resource
 from . import alloc
 from .digest import sha256_text
 
-SUPPORTED_VERSIONS = ("0.1", "0.2")  # 0.2 is the working draft (schemas/draft/)
+SUPPORTED_VERSIONS = ("0.1", "0.2")  # schemas/0.1/ and schemas/0.2/
 KINDS = {
     "record": "record.schema.json",
     "event": "event.schema.json",
     "claim-ref": "claim-ref.schema.json",
     "ct-evidence": "bindings/ct/evidence-entry.schema.json",
-    "mandate": "mandate.schema.json",  # 0.2 draft only
+    "mandate": "mandate.schema.json",  # 0.2 only
 }
 # Binding member schemas (SPEC §12): binding name -> schema file. The member
 # on a record, source, evidence edge or event is validated against

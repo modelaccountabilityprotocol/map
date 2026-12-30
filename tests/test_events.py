@@ -1,4 +1,4 @@
-"""MAP 0.1 event streams (SPEC.md §11). The Content Telemetry (SPUR) view and its tests moved to
+"""MAP 0.1 event streams (SPEC-0.1.md §11). The Content Telemetry (SPUR) view and its tests moved to
 mactp.integrations.content_telemetry in python-sdk on Dec 8, 2026."""
 import json
 from pathlib import Path

@@ -129,6 +129,8 @@ verified instead.
 
 ## Not yet in the SDK
 
-The 0.2 draft also defines mandates written in text alone, with the rules derived from fixed phrasings
-([§8.3](/specification/draft/spec/#83-text-first-mandates)), spending limits summed across calls, and child mandates for
-delegation. The SDK supports them in later releases; see [status and limits](/docs/getting-started/status/).
+MAP 0.2 also defines mandates written in text alone, with the rules derived from fixed phrasings
+([§8.3](/specification/0.2/spec/#83-text-first-mandates)): `mactp mandate derive MANDATE.md` derives them and
+`mactp mandate sign --derive` signs the result. `mactp mandate draft tools.json` starts a standing mandate from an MCP
+server's tool list. Child mandates for delegation come with SDK support for conformance level 3; see
+[status and limits](/docs/getting-started/status/).

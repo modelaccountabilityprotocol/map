@@ -1,4 +1,4 @@
-"""MAP 0.2 draft: records, logs, mandates and phrasings (SPEC-0.2-draft.md §13)."""
+"""MAP 0.2: records, logs, mandates and phrasings (SPEC.md §13)."""
 import json
 from pathlib import Path
 
@@ -9,7 +9,7 @@ from map_validate.cli import main
 from map_validate.phrasing import derive
 from map_validate.v02 import log_findings, mandate_findings, mandate_ref, narrowing_problems
 
-FIX = Path(__file__).resolve().parents[1] / "fixtures" / "draft"
+FIX = Path(__file__).resolve().parents[1] / "fixtures" / "0.2"
 
 
 def load(p):

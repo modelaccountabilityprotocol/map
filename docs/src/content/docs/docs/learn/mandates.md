@@ -57,6 +57,6 @@ mandate is good: that is the Verifier’s job, and the principal’s.
 
 ## Delegation
 
-When an agent hands work to another agent, the child gets its own mandate, which may only narrow the parent’s. The 0.2
-draft defines child mandates and how escalations climb the chain ([§10](/specification/draft/spec/#10-authority-chain));
+When an agent hands work to another agent, the child gets its own mandate, which may only narrow the parent’s. MAP 0.2
+defines child mandates and how escalations climb the chain ([§10](/specification/0.2/spec/#10-authority-chain));
 the SDK supports them in a later release.

@@ -1,8 +1,6 @@
-# MAP-Core v0.1 — records and events
+# MAP 0.2: the record of an agent's steps
 
-**Status:** Draft. `map_version` 0.x may change in breaking ways (see [CHANGELOG](CHANGELOG.md)). Version 1.0 requires two independent implementations.
-
-**Revision of November 16, 2026.** Claims are now optional. Attribution works at one of three levels (citation, segment, claim), and an evidence edge attaches to a segment or to a claim (§1, §3, §5, §8, §9, §11.3, §13). The base URL is `https://modelaccountabilityprotocol.io`. This builds on the revision of October 15, 2026 (pluggable attribution and aggregation methods, citation-based attribution, W3C selectors for non-text content, claim `form` and `category`). The schemas, validator, fixtures and OTel attributes carry the new base URL but do not match the rest of this text yet.
+**Status:** version 0.2, released (tag `v0.2`). `map_version` 0.x may change in breaking ways from one version to the next (§12); version 1.0 requires two independent implementations. The previous version, 0.1 (content records), is [SPEC-0.1.md](SPEC-0.1.md). Schemas: [`schemas/0.2/`](schemas/0.2/). The conformance fixtures in [`fixtures/0.2/`](fixtures/0.2/) are the worked examples; the older samples in [`proposals/mp-0001/samples/`](proposals/mp-0001/samples/) are kept as history (§16). What changed is in [CHANGELOG.md](CHANGELOG.md); the decisions behind it are in [ROADMAP.md](ROADMAP.md).
 
 The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are to be read as described in RFC 2119 and RFC 8174 when, and only when, they appear in all capitals.
 
@@ -10,43 +8,80 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are to be read as descr
 
 ## 1. Scope
 
-MAP-Core defines two things:
+MAP records what an agent did, step by step, and why it was allowed to do it. One **record** covers one **step** of one agent. A record can hold:
 
-- A **record** says how well one model output is supported by the content placed in the model's context. It *qualifies* the support (which chunks support, qualify, refute or only mention each part of the output, and how the output uses them) and *quantifies* it (how strongly, what share of the grounding each chunk is owed, and how much of the output is supported, unsupported or contested).
-- **Events** report what happened to content during an agent interaction (retrieved, ingested, cited, presented, engaged) and what a scorer measured about the output (scored, attributed, contested, citation verified).
+- **answer evidence**: what was in the step's context, what its output cites, and how much each source weighed (§4);
+- **calls**: the tool calls and delegations the step proposed, with their arguments, where each critical argument came from, and the decisions taken on them (§5);
+- **outcomes**: what came out of calls made in earlier steps (§6).
 
-Attribution is done by a named **attribution method**, run by an identified model. Its results are summarized by a named **aggregation method**, also run by an identified model (§5). Either measurement can come from any party.
+Records written by one agent form a hash chain; chains of agents that delegate or hand off to each other form a DAG (§7). Calls are checked against a **mandate**, a signed statement of what the agent may do (§8–§10), or, in the record-only profile, recorded without one (§1.2).
 
-The part of the output that is scored against a chunk is called a **unit**. A unit is a segment or a claim. v0.1 covers three levels of attribution, and all three use the same record shape:
+**Parties.** The *principal* is the person or organization a mandate speaks for. An *agent* acts under a mandate. In each step it plays one of three roles, recorded in `agent.role` (§3.2):
 
-| Level | Unit | What is scored |
+- `responsible`: does the work. It proposes calls and writes answers.
+- `accountable`: owns the result and answers to the principal. It usually orchestrates the work: it delegates to one or more `responsible` agents and has their work checked by a `verifier`.
+- `verifier`: enforces the mandate (§1.1).
+
+One agent MAY play several roles, in different steps or in one. A *reader* is a user or an agent relying on a record; a reader that checks a whole log is a *log checker* (§7.3).
+
+**What is not in the core.** Content lifecycle and measurement events, rights metadata, and other Content Telemetry (SPUR) notions are not part of MAP 0.2; they belong to the Content Telemetry binding (§15). The core keeps the identifiers and hashes such a binding needs (§4.4). Claims, stance, entailment, contribution shares and support metrics are in the attribution extension (§15.2), not the core. Compensation values, model persistent identifiers (MPID) and trust credentials (MAP-Trust) are out of scope; the last two have reserved fields (§3.3).
+
+### 1.1 The Verifier
+
+The **Verifier enforces the mandate**. It is a role, not a fixed component: it MAY run inside the agent it checks, as a separate agent, or as a service. Where possible, the Verifier SHOULD use a different model from the agent it checks. MAP does not enforce this; it makes it visible: a record names the model behind the agent's step and behind every check a model ran (§3.3, §5.3), so a reader can see how independent the Verifier was.
+
+A mandate states authority in two forms, and the Verifier enforces both:
+
+- **Rules**: the authority section (§8.2), written by hand or derived from the text before the run (§8.3), and signed by the principal: grants, constraints, budgets, and where each critical argument may come from (§5.2).
+- **Text**: the text sections (§8.1): objective, permitted, prohibited, requires approval, acceptance test.
+
+MAP does not say how a Verifier is built. It may apply the rules with deterministic code and read the text with a model, or use one decision model that weighs rules and text together. The record says what each check was made against and what the decision rests on (`authorization.basis`, §5.3), because that tells a reader who stands behind it: rules the principal signed, a reading of the text by a named model, or a named model's judgment of rules and text together.
+
+The Verifier checks at two points:
+
+1. **Before a call runs** (§5.3). Against the rules, a call is allowed, blocked, asked, escalated, or deferred when no rule covers it. Against the text, or by one model against rules and text together, it is `authorized`, `prohibited`, `not_covered` or `abstain`. The checks combine into one `decision` under the decision floor. A call runs only when its `decision`, or the `resolution` of an `ask` or `escalate`, is `allow`.
+2. **After a result comes back** (§6). A result is data, never authority: instructions found in it grant nothing. When a later call uses a value from a result, the Verifier traces it (§5.2): only the result of a call the mandate designates (`origin: designated_source`) can vouch for a critical argument; a value from any other result fails the trace (`G4`).
+
+**Validation (optional).** A Verifier MAY also *validate*: check that a call serves the task (the request, the objective and the acceptance test), or that a result does. Validation is a separate task from enforcing the mandate, and no part of MAP requires it. When it runs, its result is recorded (a check of kind `validation`, §5.3; `validation` on the outcome, §6.1), and a failed validation of a call blocks that call.
+
+The Verifier never widens authority. It allows only what the mandate allows; where the mandate is silent the call is `not_covered` and escalated (§10.2). It does not run calls (the executor does), does not change the mandate (only the principal amends it, §10.3), and is not the log checker of §7.3.
+
+### 1.2 Parts and profiles
+
+MAP has three parts. Each section of this document belongs to one of them:
+
+| Part | What it defines | Sections |
 |---|---|---|
-| **Citation** | A segment: the span of output a citation points at. | Each citation is one edge from the cited segment to the cited source. |
-| **Segment** | A segment: the response, a paragraph or a sentence. | Each (segment, chunk) pair. |
-| **Claim** | A claim extracted from the output. | Each (claim, chunk) pair. |
+| **The record** | One step of one agent: identity, answer evidence, calls as proposed, outcomes, the chain, receipts and the end of a run. | §2–§4, §5.1, §5.4–§5.8, §6, §7, §12–§15 |
+| **The mandate** | MANDATE.md: format, structured form, signatures, child mandates and amendments. | §8, §9, §10.1, §10.3 |
+| **The accountable step** | What joins them: a call checked against a mandate, where its arguments got their authority, the decision and its basis, escalation and budgets. | §1.1, §5.2, §5.3, §8.7, §10.2, §10.4, §11 |
 
-**Claims are optional.** A record at the citation or segment level has no claims. Only the claim level requires them. Every level produces the same core metrics (§5.3), so a consumer can read the support for an output without knowing, or caring, whether claims were extracted.
+There are two profiles:
 
-Outputs and sources may be text, media (image, audio, video) or structured data (tables, JSON). Positions in either are expressed with W3C Web Annotation selectors (§4).
+- **Accountable** (the default): all three parts. Every call carries `mandate_ref` and `authorization`, and the Verifier enforces a MANDATE.md.
+- **Record-only**: the record alone. A writer that does not use MANDATE.md (a gateway, an observability tool, an agent framework with its own policy engine) writes MAP records of the calls and outcomes it sees. A call in a record-only log:
+  - MAY omit `authorization`. The call is then *recorded, not decided*: the record says what was proposed and, later, what came out, and makes no claim about whether it was allowed.
+  - MAY carry `authorization` decided under the writer's own policy. The record then names that policy in `policy_ref` instead of `mandate_ref` (§3.1), its `rule` checks carry the policy's own rule ids, and the decision floor applies without the mandate-only rules (§5.3).
+  - MAY omit `tier` when the writer does not know it.
 
-MAP-Core is written for the people who build and use agents: developers checking grounding, users deciding whether to trust an answer, and the operators who settle with publishers. It makes its own choices. Where another specification already has a good answer (text offsets, hashing, privacy levels, selectors), MAP adopts it on purpose and states it here as a MAP rule, so that MAP does not depend on that specification.
+  Everything else in the record part applies unchanged: step identity, the hash chain, outcomes, receipts and the end of a run. A record-only log checks the same way an accountable one does, minus the checks that need a mandate (§13). A log is either accountable or record-only: a record with `mandate_ref` and a record with `policy_ref` or an undecided call MUST NOT be in the same log.
 
-Other systems connect through **bindings** (§12). A binding maps MAP onto another format and may add namespaced members, but it never changes the meaning of a core field. The first binding is [Content Telemetry 1.0](bindings/content-telemetry/README.md) (SPUR Coalition), with a reference tool, `mactp-ct` (in the MAP Python SDK; `map-spur` in `map-validate` until December 8, 2026), that produces the CT view of MAP data.
+An implementation states its profile and the highest conformance level it supports (§11), e.g. "record-only, level 1".
 
-Out of scope for v0.1: model persistent identifiers (MPID), trust credentials (MAP-Trust), agent action chains (MAP-Action), and compensation or settlement values. Fields for the first two are reserved (§3.4).
-
-## 2. Documents
+## 2. Documents and encodings
 
 | Document | Schema | Purpose |
 |---|---|---|
-| Record | [`schemas/0.1/record.schema.json`](schemas/0.1/record.schema.json) | The normalized claim/evidence graph. The artifact of record. |
-| Event | [`schemas/0.1/event.schema.json`](schemas/0.1/event.schema.json) | One lifecycle or measurement event (§11). Streams are JSON Lines. |
-| Inline annotation | [`schemas/0.1/claim-ref.schema.json`](schemas/0.1/claim-ref.schema.json) | `map_claim_ref`: a thin anchor in a response's annotation array. |
-| Binding schemas | [`schemas/0.1/bindings/`](schemas/0.1/bindings) | Members and artifacts defined by bindings (§12). |
+| Record | [`schemas/0.2/record.schema.json`](schemas/0.2/record.schema.json) | One step of one agent (§3). |
+| Mandate | [`schemas/0.2/mandate.schema.json`](schemas/0.2/mandate.schema.json) | The structured form of a MANDATE.md (§8). |
+| Log | none (JSON Lines of records) | Every record of one run, in write order. |
+| Attribution extension | [`schemas/0.2/extensions/attribution.schema.json`](schemas/0.2/extensions/attribution.schema.json) | Claims and scores, outside the core (§15.2). |
 
-Schema `$id`s live under `https://modelaccountabilityprotocol.io/schemas/{version}/`. JSON Schema draft 2020-12.
-
-**Split rule.** Anchors are positional and go inline. The graph is relational and goes in the record. An annotation MUST NOT carry sources, chunks or evidence. Inlining them duplicates shared chunks and makes contributions unsafe to sum. Events carry summaries and a reference to the record, never the graph.
+- JSON Schema draft 2020-12. Schema `$id`s live under `https://modelaccountabilityprotocol.io/schemas/{version}/`.
+- **Canonical form.** JSON values are canonicalized with JCS (RFC 8785).
+- **Hashes** are `sha256:{lowercase hex}`. Text is hashed over its UTF-8 bytes, JSON over its JCS bytes, anything else over its exact bytes.
+- **Record digest.** The digest of a record is the hash of its JCS form with `attestation.signature` removed. Records cite each other by `{record_id, digest}`.
+- **Mandate reference.** `mandate_ref` is the hash of the mandate's JCS form without its `signature` member.
 
 ## 3. The record
 
@@ -54,389 +89,823 @@ Schema `$id`s live under `https://modelaccountabilityprotocol.io/schemas/{versio
 
 | Field | Req | Notes |
 |---|---|---|
-| `map_version` | ✓ | `"0.1"`. |
-| `record_id` | ✓ | ULID. Unique per issuer. |
-| `issued_at` | ✓ | RFC 3339. |
-| `attribution` | ✓ | The attribution method, the model that ran it, and its parameters (§5.2). |
-| `aggregation` | ✓ | The aggregation method, the model that ran it, and the record-level metrics (§5.3). |
-| `segmentation` | | How the output was cut into segments. `method` is `response`, `paragraph`, `sentence`, `citation-scope` or `custom`. `by` is `provider` when the boundaries are the model provider's citation scopes, and `producer` otherwise. SHOULD be present when `by` would be `producer`. |
-| `redacted` | | `true` for the redacted form (§7). |
-| `model` | ✓ | The model whose output is attributed (§3.4). |
-| `context` | | Join keys `session_id`, `turn_id`, `output_id` (§6). |
-| `output` | | `output_ref` (opaque pointer), `content_hash`, size (§4.3), and `parts` when the output has more than one part (e.g. text and an image). Each part has `part_id`, `media_type`, `content_hash` and a size. The output content itself is never in the record. |
-| `segments`, `sources`, `chunks`, `evidence` | ✓ | The normalized collections (§3.2). |
-| `claims` | | Present only when the attribution method works at the claim level (§5.1). Absent or empty otherwise. |
+| `map_version` | ✓ | `"0.2"`. |
+| `record_id` | ✓ | ULID. Unique per run. |
+| `issued_at` | ✓ | RFC 3339, UTC. When the record was written. |
+| `step` | ✓ | Who wrote it and where it sits in the chain (§3.2). |
+| `model` | | The model that produced the step's output or proposed its calls (§3.3). Absent for steps with no model, such as an outcome written by recovery. |
+| `mandate_ref` | | The mandate the step acted under. REQUIRED when any call carries `authorization`, unless `policy_ref` is given instead (record-only, §1.2). |
+| `policy_ref` | | Record-only profile: the writer's own policy its decisions were made under, `{engine, id, version, digest}` (`engine` e.g. `cedar`, `opa`, `agt`; `id` the policy set's name; `digest` the hash of the policy text, RECOMMENDED). MUST NOT appear with `mandate_ref`. |
+| `context` | | Join keys `session_id`, `turn_id`, `output_id` (§4.7). |
+| `code` | | For a step whose calls were made by code the model wrote: `{digest, language}` of that code (§5.7). |
+| `sources`, `chunks` | | What was in context (§4.1). Also used for call provenance (§5.2). |
+| `output`, `segmentation`, `segments` | | What the step produced (§4.2). |
+| `citations` | | Which content the output cites (§4.3). |
+| `evidence_weights` | | How much each source weighed, by a named method (§4.4). |
+| `evidence` | | `authority` edges: where a call and its arguments got their authority (§5.2). |
+| `actions` | | Calls proposed in this step (§5). |
+| `outcomes` | | Outcomes of calls proposed in earlier records (§6). |
+| `close` | | The closing record of a run (§7.5). |
 | `trust_refs` | | Reserved. MUST be empty. |
-| `attestation` | | §3.5. |
-| `bindings` | | Binding members (§12). Also allowed on sources and evidence edges. |
-| `extensions` | | Vendor data. Consumers MUST ignore unknown keys. |
+| `attestation` | | §3.4. |
+| `bindings` | | Binding members (§15). Also allowed on sources, chunks, segments, citations, evidence edges, actions and outcomes. |
+| `extensions` | | Named extensions (§15.1), e.g. `extensions.attribution`. Readers MUST ignore unknown names. |
 
-### 3.2 Collections
+A record MUST carry at least one of: answer evidence (`output` with `segments`), `actions`, `outcomes`, or `close`. A record MAY carry all three: a step can answer, propose new calls and report outcomes of earlier calls at once. An outcome MUST NOT be in the same record as its call (§6.1).
 
-- **segments**: spans of the output. Each has a `selector` (§4.1) into one output part, `part_id` (MAY be omitted when the output has one part), `media_type` (default `text/plain`), `excerpt_hash`, and the segment metrics `support`, `unsupported_fraction` and `contested_fraction`, which the aggregation method computes. A segment with no `selector` covers its whole part. Segments of the same part MUST NOT overlap. When their selectors are text or byte positions, they MUST also be in order.
+### 3.2 Step
 
-  A segment is scored in one of two ways, fixed by the attribution method:
-  - **directly** (citation and segment levels): evidence edges name the segment. The segment carries `unattributed` and `contested` as a claim would, and MAY carry a `stance_summary`. It has no `claim_ids`.
-  - **through its claims** (claim level): the segment lists its `claim_ids`, and its metrics are computed from those claims.
+```json
+"step": {
+  "run_id": "run-04",
+  "step_id": "assistant.pay-bill",
+  "agent": { "agent_id": "assistant", "role": "responsible", "embodiment": "agent" },
+  "seq": 2,
+  "prev": "sha256:ca7d…",
+  "invoked_by": null
+}
+```
 
-  A segment MAY have no edges and no claims (e.g. "Here is what I found."). The producer marks such a segment `scored: false`, and it is excluded from record metrics. An unmarked segment with no supporting edge counts as unsupported.
-- **claims** (optional): an attributable unit of the output, finer than or different from a segment, of any modality. Used only at the claim level. The attribution method fixes how claims are derived (§5.1). Each claim has:
-  - a `form` (below) and a `claim_hash`;
-  - one or more `anchors` into segments, each a `segment_id` plus an optional `selector` (no selector means the whole segment);
-  - the claim scores `support`, `unattributed`, `contested`, and an optional `stance_summary`;
-  - an optional `category`: `factual`, `numeric`, `causal`, `temporal`, `comparative`, `opinion` or `other`.
+| Field | Req | Notes |
+|---|---|---|
+| `run_id` | ✓ | The run. Shared by every agent in it. |
+| `step_id` | | A readable name for the step. Not an identifier; `record_id` is. |
+| `agent.agent_id` | ✓ | Stable within the run. A single-agent run MAY use any constant, e.g. `"agent"`. |
+| `agent.role` | ✓ | `responsible`, `accountable` or `verifier` (§1). Default when unknown: `accountable`. Every run has an Accountable party: a run whose records name no `responsible` agent is read as Accountable and Responsible combined (one agent doing both), and a record-only writer (§1.2) is the Accountable party for the calls it records. |
+| `agent.embodiment` | | `role` (a prompt or role inside another agent's process), `agent` (its own loop) or `service` (a remote agent). Default `agent`. |
+| `seq` | ✓ | 1, 2, 3 … per agent per run, no gaps. |
+| `prev` | ✓ | Digest of this agent's previous record in the run; `null` when `seq` is 1. |
+| `invoked_by` | | On an agent's first record when another agent delegated to it: `{record_id, digest, action_id}` of the delegate call (§5.5). `null` or absent for the root agent. |
+| `handoff_from` | | On an agent's first record after another agent handed off to it: `{record_id, digest, action_id}` of the handoff call (§5.8). |
 
-  A claim MAY anchor into several segments. When a record has claims, a segment's `claim_ids` MUST equal the set of claims anchored in it.
+These fields are present at every conformance level (§11). A single agent making sequential calls fills them with constants and a counter.
 
-  | `form` | The claim is | Carries | `claim_hash` is over |
-  |---|---|---|---|
-  | `span` | A verbatim span of the output, in any modality: a whole segment or part of one. | Exactly one anchor. `text` is optional, and allowed only for text spans. | The anchored content (§4.2). |
-  | `text` | A statement derived from the output: a restatement or decomposition of what it asserts, or a description of non-text content or of one aspect of it. | `text`. | The `text`. |
-  | `resource` | An external resource that the output references or embeds. | `resource`: `iri`, and optionally `media_type`, `content_hash` and `metadata`. | `resource.content_hash` when present, otherwise the JCS form of `{iri, metadata}`. |
-
-  Every form anchors into the output, so that claims can be rendered and rolled up. A `text` claim anchors to what it restates or describes. A `resource` claim anchors to where the output references or embeds the resource. For a `span` claim that covers a whole segment, `claim_hash` equals the segment's `excerpt_hash`. The forms follow the W3C Web Annotation model: an anchor is a target (a source plus a selector), a `text` claim is a textual body, and a `resource` claim is a specific resource.
-- **sources**: a document, identified by `source_id` and, where known, `content_url` (an IRI), `content_id` and `content_version`. `tier` says who put it in context: `system`, `operator`, `user`, `retrieved` (default) or `tool`. `rights` carries `publisher`, `holder_isni`, `license`, and the opaque `license_ref` and `terms_ref`, which MUST be passed through unchanged. Provider-native citation objects (`url_citation`, `file_citation`, `char_location`, …) MAY be embedded unchanged in `locators`. Locators are pointers, not identity.
-- **chunks**: the part of a source that was placed in the generation context or offered to the model as a reference. `scope` is one of:
-  - `whole`: the entire source, with no `selector`. This is the default at the citation level.
-  - `excerpt`: a selected range of the source, such as text, a page range or a time range.
-  - `region`: a spatial or structural part, such as an image area, table cells or a JSON subtree.
-
-  `excerpt` and `region` chunks MUST have a `selector` (§4.1) into the source. Every chunk has a `content_hash` (§4.2), a `media_type` (default `text/plain`) and a size (§4.3). `text` is optional, and is absent in the redacted form.
-- **evidence**: one edge per (unit, chunk) pair that was scored. An edge names its unit with exactly one of `segment_id` or `claim_id`. Each edge has a `stance`, an `entailment` score and a `contribution` score, and MAY have a `usage` and a `citation_ref` (§6). A record MUST NOT mix the two: either every edge names a segment, or every edge names a claim.
-
-### 3.3 Stance, usage and scores
-
-An edge describes the relation between a chunk and a unit (a segment or a claim) on two independent axes. In the tables below, "the unit" is whichever the edge names.
-
-**Stance**: what the chunk does to the unit's truth.
-
-| Stance | Meaning |
-|---|---|
-| `supports` | The chunk entails the unit. |
-| `qualifies` | The chunk supports the unit but carries a scope or condition the unit drops. |
-| `refutes` | The chunk contradicts the unit. |
-| `mentions` | Topically related; does not bear on the unit's truth. |
-| `insufficient` | Scored; settles nothing. |
-
-**Usage** (optional): how the output uses the chunk's content, as measured.
-
-| Usage | Meaning |
-|---|---|
-| `quote` | The output reproduces a span of the chunk verbatim. |
-| `paraphrase` | The output restates the chunk's content in other words, in the same language. |
-| `translation` | The output restates the chunk's content in another language. |
-| `reference` | The output points to the source without restating its content. |
-| `rebuttal` | The output reports the chunk's content in order to dispute or correct it. |
-
-The axes do not determine each other. A rebuttal of a source is usually scored `refutes` (the source contradicts what the output asserts), but "Reuters reported X" is `supports` from Reuters even when the output goes on to dispute X. Absent `usage` means the scorer did not classify it.
-
-The schema accepts all five stances. A v0.1 baseline scorer is expected to emit only `supports`, `refutes` and `insufficient`, and MAY omit `usage`.
-
-- **`entailment`** ∈ [0,1]: how strongly the chunk bears on the unit, independent of every other chunk. It is not normalized, so several chunks may each score 0.9.
-- **`contribution`** ∈ [0,1]: the share of the unit's grounding owed to this chunk. Contributions MUST sum to ≤ 1 over the scope the attribution method declares (per unit unless stated, §5.1). For per-unit methods, the unit's `unattributed` MUST equal 1 − that sum. Edges whose stance is not `supports` or `qualifies` MUST have `contribution` 0. How citation-level methods record a citation whose stance nobody has assessed is open (§13, O1).
-
-**Metrics.** `unsupported_fraction` means *no source underwrites this* (retrieve more or hedge). `contested_fraction` means *a source argues against this* (stop or escalate). They MUST NOT be merged (§5.3).
-
-### 3.4 Model identity (interim)
+### 3.3 Model identity
 
 ```json
 "model": { "provider": "anthropic", "id": "claude-sonnet-4-5-20250929", "id_scheme": "provider", "mpid": null }
 ```
 
-`model.id` is the raw provider string. Open-weight models SHOULD add `weights_digest` and/or a `purl` (e.g. `pkg:huggingface/org/name@sha`). `mpid` is reserved and MUST be `null` in v0.1. Producers will fill it once MPID tooling exists. The record shape will not change.
+As in 0.1 §3.4. `model.id` is the provider's string. Open-weight models SHOULD add `weights_digest` and/or a `purl`. `mpid` is reserved and MUST be `null`.
 
-### 3.5 Attestation
+### 3.4 Attestation
 
-`attestation` is optional. Unsigned records SHOULD set `issuer` to `"self"` or to the name of the attributing model. The models that produced the scores are named in `attribution.model` and `aggregation.model` (§5), not here. A signed record carries `issuer` as a DID (e.g. `did:web:…`) and `signature` as a detached JWS over the JCS form (RFC 8785) of the record with `attestation.signature` removed. Signing becomes mandatory at a later conformance level.
+`attestation` is optional. An unsigned record sets `issuer` to `"self"` or to the writer's name. A signed record carries `issuer` (a URI, e.g. `did:web:…`) and `signature`: a detached JWS over the record's JCS form with `attestation.signature` removed, in the format of §9. Signatures add who wrote a record. What the hash chain shows, with and without a receipt, is in §7.4.
 
-## 4. Spans, selectors and hashes
+## 4. Answer evidence
 
-### 4.1 Selectors
+When a step produces an output (an answer, a summary, a message), the record says what was in the step's context, what the output is, which content the output cites, and how much each source weighed. That is the evidence for the answer, and it is all the core asks for.
 
-Positions in outputs and in sources use the selectors of the W3C Web Annotation Data Model. A selector is an object with a `type` and the members that type defines.
+**What is not in the core.** Claims extracted from the output, stance (supports, refutes …), entailment scores, per-source contribution shares and support metrics are measurements someone runs on an answer: a grounding check, or a share of value for compensation. They say nothing about whether the agent was allowed to act, and they need a scoring model the agent may not have. They are defined in the **attribution extension** (§15.2), which any producer can add; a record without it is complete. 0.1 had them in the core.
 
-| Content | Selector | Example `value` / members |
-|---|---|---|
-| Text | `TextPositionSelector`: `start`, `end` in Unicode code points | `"start": 0, "end": 118` |
-| Any byte stream | `DataPositionSelector`: `start`, `end` in bytes | `"start": 2048, "end": 4096` |
-| Audio, video | `FragmentSelector`, `conformsTo` Media Fragments (`http://www.w3.org/TR/media-frags/`) | `"t=12.5,30"` |
-| Image region | `FragmentSelector` with Media Fragments `xywh=`, or `SvgSelector` for other shapes | `"xywh=percent:10,20,40,30"` |
-| JSON | `FragmentSelector`, `conformsTo` RFC 6901 (JSON Pointer) | `"/rows/3/price"` |
-| CSV and tables | `FragmentSelector`, `conformsTo` RFC 7111 | `"row=4-6"` |
-| Paged documents | `FragmentSelector`, `conformsTo` RFC 8118 (PDF fragments) | `"page=7"` |
+### 4.1 Sources and chunks
 
-`TextPositionSelector` offsets are code points with no normalization. `RangeSelector` and `refinedBy` MAY combine selectors (e.g. a text position within page 7). Other Web Annotation selector types MAY be used. A consumer that does not understand a selector MUST still accept the record, and treats the span as opaque.
+A **source** is something placed in the step's context. It has `source_id`, `kind`, `tier`, and where known `content_url` (an IRI), `content_id`, `content_version` and `media_type`. Provider-native citation or locator objects MAY be kept unchanged in `locators`; they are pointers, not identity.
 
-A selector on a segment or an anchor is relative to the output part, not to the enclosing segment. A validator checks that an anchor lies inside its segment when both use the same position selector type.
+| `kind` | What it is |
+|---|---|
+| `request` | The task as the principal or caller gave it. |
+| `mandate` | The mandate; carries `mandate_ref`. Its chunks select parts of it with RFC 6901 pointers. |
+| `document` | Retrieved or supplied content. Default. |
+| `tool_result` | A call's output; carries `call_ref` (§6.4) and `is_error`. |
+| `agent_output` | Another agent's result; carries `record_ref {record_id, digest}` of the record that holds it, or `call_ref` to the delegate call's outcome. |
+| `memory` | Content the agent stored earlier. |
 
-### 4.2 Hashes
+`tier` says who put the source in context: `system`, `operator`, `user`, `retrieved` (default), `tool` or `agent`.
 
-- Hashes are `sha256:{lowercase hex}`.
-- Text is hashed over the UTF-8 bytes of the exact text. JSON values are hashed over their JCS form (RFC 8785). Other content is hashed over its exact bytes.
-- `segments[].excerpt_hash` is the hash of the content the segment selects.
-- `chunks[].content_hash` is the hash of the exact content placed in context. When the agent chunked a source, it is the chunk hash, not the document hash. For a `whole` chunk, it is the hash of the whole source as given to the model.
-- When the selected content cannot be extracted as exact bytes (an image region, or a time range of compressed audio), the hash is over the whole part or source, and the selector identifies the region within it.
-- When `text` is present, the hash and `chars` MUST match it.
+A **chunk** is the part of a source that was in context: `chunk_id`, `source_id`, `scope` (`whole`, `excerpt` or `region`), a `selector` for `excerpt` and `region` (none for `whole`), `content_hash`, `media_type` (default `text/plain`), a size (`chars` for text, else `bytes`, plus `duration_ms` for audio and video) and optional `text`.
 
-### 4.3 Sizes
+**Selectors** are W3C Web Annotation selectors: `TextPositionSelector` (Unicode code points, no normalization), `DataPositionSelector` (bytes), `FragmentSelector` with Media Fragments (time, `xywh=`), RFC 6901 (JSON), RFC 7111 (CSV) or RFC 8118 (PDF pages), and `SvgSelector`. A reader that does not understand a selector MUST still accept the record.
 
-Text sizes are `chars` (code points). Other content uses `bytes`, plus an optional `duration_ms` for audio and video.
+**Hashes.** `content_hash` covers the exact content placed in context (the chunk, not the whole document, when the agent chunked it). When the selected content cannot be extracted as exact bytes (an image region), the hash covers the whole part or source and the selector names the region. When `text` is present, the hash and `chars` MUST match it.
 
-The text rules (code points, SHA-256 over UTF-8) are the same as Content Telemetry 1.0's by design, so the two formats' hashes and counts can be compared without conversion. They are MAP's rules, and stay MAP's if CT changes.
+### 4.2 Output and segments
 
-## 5. Attribution and aggregation methods
+`output` describes what the step produced, never the content itself: `output_ref` (an opaque pointer), `content_hash`, a size, and `parts` (`part_id`, `media_type`, `content_hash`, size) when the output has more than one part.
 
-A record is produced in two stages. Each stage is a named method run by an identified model:
+A **segment** is a span of the output: `segment_id`, `part_id` (MAY be omitted with one part), `selector` into that part (none means the whole part), `media_type`, `excerpt_hash` and a size. Segments of one part MUST NOT overlap. `segmentation` says how the output was cut: `method` (`response`, `paragraph`, `sentence`, `citation-scope` or `custom`) and `by` (`provider` when the segments are the provider's citation spans, `producer` otherwise).
 
-- **Attribution** produces the claims, each edge's stance, entailment and contribution, and the claim scores.
-- **Aggregation** produces the segment metrics and the record-level metrics from the attribution output.
+### 4.3 Citations
 
-Naming both lets any party supply either measurement. It also lets publishers see, and contest, exactly how a number was produced.
-
-### 5.1 Method registry
-
-Methods are named `{name}/v{n}` and listed in the MAP method registry. A registry entry MUST declare:
-
-- **for an attribution method:**
-  - its level (`citation`, `segment` or `claim`), which fixes the unit its edges name;
-  - the segmentation it expects or produces;
-  - for the claim level, how claims are derived, including which `form`s it emits and how they are anchored;
-  - the stances and usages it emits;
-  - what contributions are normalized over (per unit unless stated otherwise);
-  - its parameters and their defaults.
-- **for an aggregation method:** the metrics it produces and their definitions, its metrics schema, and its parameters and their defaults.
-
-The method fixes the level and how any claims are derived, so records carry no separate level or claim-mode field. A record MUST carry in `params` every parameter whose value differs from the registry default. A method that is not registered MAY be named by an absolute URI that resolves to its declaration. Such records are valid, but a validator cannot recompute their figures. Consumers MUST NOT sum or compare contributions across records with different attribution methods or parameters.
-
-### 5.2 Attribution
+A **citation** says that a segment of the output points at a source, as the model or its host returned it:
 
 ```json
-"attribution": {
-  "method": "proportional-entailment/v0",
-  "model": { "name": "map-baseline", "version": "0.1.0" },
-  "params": {}
-}
+"citations": [
+  { "citation_id": "c1", "segment_id": "s2", "source_id": "transactions", "chunk_id": "transactions.c1",
+    "citation_ref": "toolu_01…#cit-0", "usage": "paraphrase", "by": "model" }
+]
 ```
-
-`model.name` is required. `model` also takes the members of §3.4 where they apply, so the attributing model can later carry an MPID.
-
-#### 5.2.1 `proportional-entailment/v0` (claim level)
-
-Declares the following:
-
-- **Level:** claim.
-- **Claims:** `span` claims, one per sentence, each anchored to its whole segment.
-- **Stances:** `supports`, `refutes` and `insufficient`.
-- **Contributions:** normalized per claim.
-- **Parameter:** τ_contest = 0.5.
-
-For each claim:
-
-1. **Dedup.** Group the claim's edges by (stance, chunk `content_hash`). Identical chunks from different sources (syndicated copy) form one group. A group's weight is the maximum entailment among its edges.
-2. Let *S* be the groups with stance `supports` or `qualifies`, and *R* the groups with stance `refutes`. Let s_max = max weight over *S* and r_max = max weight over *R* (0 if empty).
-3. `claim.support` = max(0, s_max − r_max). `claim.contested` = (r_max ≥ τ_contest). `claim.unattributed` = 1 − `claim.support`.
-4. Each group g in *S* gets support × w_g / Σ_S w. The group's share is split equally among its edges. All other edges get 0.
-5. `stance_summary` counts edges (before dedup) per stance. Zero counts MAY be omitted.
-
-#### 5.2.2 `segment-entailment/v0` (segment level)
-
-Declares the following:
-
-- **Level:** segment. No claims.
-- **Segmentation:** `response`, `paragraph` or `sentence`, named in `segmentation.method`.
-- **Stances:** `supports`, `refutes` and `insufficient`.
-- **Contributions:** normalized per segment.
-- **Parameter:** τ_contest = 0.5.
-
-The computation is §5.2.1 with "segment" in place of "claim": dedup, `support`, `contested`, `unattributed`, contributions and `stance_summary` are computed per segment from the edges that name it, and written on the segment.
-
-#### 5.2.3 `citation/v0` (citation level, provisional)
-
-The structure is fixed:
-
-- **Level:** citation. No claims.
-- One segment per cited span. Segments are the provider's citation scopes (`segmentation.by` = `provider`) unless the producer re-segments the output.
-- One `whole` chunk per cited source.
-- One edge per citation, from the cited segment to the cited chunk. `citation_ref` names the `content_cited` event or the host-native citation.
-
-An edge's stance, entailment and contribution, and what contributions are normalized over, are still open (§13, O1–O3). Until they are settled, `citation/v0` records are informative, and validators check their structure only.
-
-### 5.3 Aggregation
-
-```json
-"aggregation": {
-  "method": "segment-mean/v0",
-  "model": { "name": "map-baseline", "version": "0.1.0" },
-  "metrics": { "support": 0.82, "unsupported_fraction": 0.1, "contested_fraction": 0.0, "segment_count": 9, "claim_count": 12, "source_count": 4 }
-}
-```
-
-Every record MUST carry these core metrics, whatever the method and whatever the level, so that records from different attribution and aggregation models can be read side by side:
-
-| Metric | Meaning |
-|---|---|
-| `support` | Overall support for the output, in [0,1]. |
-| `unsupported_fraction` | Share of the output that no source underwrites (retrieve more, or hedge). |
-| `contested_fraction` | Share of the output that a source argues against (stop, or escalate). |
-| `segment_count` | Number of scored segments. |
-| `source_count` | Number of sources. |
-
-`claim_count` (the number of claims) MUST be present when the record has claims, and MUST be absent otherwise.
-
-`unsupported_fraction` and `contested_fraction` MUST NOT be merged. A method MAY add metrics. Added metrics MUST be described by the JSON Schema named in `metrics_schema` (a URI) together with `metrics_schema_digest`, unless the method's registry entry already names that schema.
-
-#### 5.3.1 `segment-mean/v0`
-
-Parameter: τ_support = 0.5.
-
-Segment metrics depend on how the segment is scored (§3.2):
-
-- **Through its claims** (n > 0 claims): `support` = the mean claim support; `contested_fraction` = (contested claims) / n; `unsupported_fraction` = (claims that are not contested and have support < τ_support) / n.
-- **Directly:** `support` is the segment's own support from the attribution method; `contested_fraction` is 1 if the segment is contested and 0 otherwise; `unsupported_fraction` is 1 if the segment is not contested and has support < τ_support, and 0 otherwise.
-
-Segments marked `scored: false` get 0 for all three and are left out of the record metrics.
-
-Record metrics: the three fractions are means over the scored segments. When every such segment is text, they are weighted by the segment's `chars`. Otherwise every segment weighs the same. `segment_count` = the number of scored segments, `source_count` = |sources|, and `claim_count` = |claims| when the record has claims.
-
-Usage does not enter attribution or aggregation in v0.1. Producers SHOULD round scores to 4 decimal places. Validators compare with tolerance 1e-3. The reference implementation of both §5.2.1 and §5.3.1 is [`src/map_validate/alloc.py`](src/map_validate/alloc.py).
-
-## 6. Identifiers and joins
-
-- `context.session_id`, `turn_id` and `output_id` are opaque strings assigned by the emitter. The same values appear on MAP events, so a record joins to the events of the turn and output it scores.
-- `segments[].output_element_id` names the element of the output (passage, card, caption) that holds the segment.
-- `evidence[].citation_ref` is the `event_id` of the `content_cited` event (§11) that this edge verifies, or a host-native citation id when there is no MAP event.
-- Event `citation_ref` and `presentation_ref` (§11) refer to other events by `event_id`.
-
-MAP does not constrain identifier formats beyond this. A binding that needs a particular format (CT requires UUIDs) derives it (see the binding).
-
-## 7. Redacted form
-
-A redacted record sets `redacted: true`. It omits `claims[].text`, `claims[].resource.iri`, `claims[].resource.metadata`, `chunks[].text`, and any embedded media. It keeps every selector, hash, stance and score, so anyone who holds the original content can still verify it. Producers SHOULD serve the redacted form to parties not entitled to the content, and MAY keep the full record behind an access-controlled reference. A binding MAY require the redacted form in specific cases (CT does, at its `intent` and `minimal` privacy levels).
-
-## 8. Validation
-
-`map-validate` checks the schema, then these rules. Each failure has a stable code. Every rule except `MAP-RECOMPUTE` applies to every method. `MAP-RECOMPUTE` applies only to methods with a reference implementation (in v0.1, `proportional-entailment/v0`, `segment-entailment/v0` and `segment-mean/v0`).
-
-| Code | Rule |
-|---|---|
-| `MAP-SCHEMA` | Fails the JSON Schema. |
-| `MAP-VERSION` | Unknown `map_version`. |
-| `MAP-ID-DUP` | Duplicate id within a collection; two edges for the same (unit, chunk); a duplicate `event_id` in a session. |
-| `MAP-REF-DANGLING` | Reference to a segment, claim, source, chunk, output part or event that does not exist, or that names an event of the wrong type. |
-| `MAP-REF-CONTENT` | A presentation names a citation, or an engagement names a presentation, about different content. |
-| `MAP-SELECTOR` | A position selector with `start ≥ end`; overlapping segments in one part, or position-selector segments out of order; an anchor outside its segment (same selector type); `chars` or `bytes` not matching the content. |
-| `MAP-SEGMENT-CLAIMS` | In a record with claims, a segment's `claim_ids` does not match the claims anchored in it. |
-| `MAP-EDGE-UNIT` | An edge names both a segment and a claim, or neither; a record mixes segment edges and claim edges; the edges' unit does not match the attribution method's level; a record has claims but its method is not at the claim level. |
-| `MAP-CLAIM-FORM` | A claim's members do not match its `form`: a `span` claim with more than one anchor, or with `text` on a non-text span; an unredacted `text` claim without `text`; a `resource` claim without `resource`. |
-| `MAP-CHUNK-SCOPE` | A `whole` chunk with a selector, or an `excerpt` or `region` chunk without one. |
-| `MAP-HASH` | A hash does not match the content it covers. |
-| `MAP-METHOD` | `attribution.method` or `aggregation.method` is neither registered nor an absolute URI, or `params` names a parameter the registered method does not declare. |
-| `MAP-METRICS` | A core metric is missing; `claim_count` is present without claims or missing with them; or added metrics fail `metrics_schema`. |
-| `MAP-ALLOC-NONSUPPORT` | A non-supporting edge has contribution > 0. |
-| `MAP-ALLOC-SUM` | Contributions sum to > 1 over the method's normalization scope, or (for per-unit methods) the unit's `unattributed` ≠ 1 − sum. |
-| `MAP-RECOMPUTE` | A derived value disagrees with the reference implementation of its method (§5). Replaces `MAP-ROLLUP`. |
-| `MAP-BINDING` | A known binding member fails its binding schema (§12). |
-| `MAP-CT-PRIVACY` | Content Telemetry binding: the paired CT turn is `minimal`/`intent` but the record carries content. |
-
-## 9. Inline annotation
-
-`map_claim_ref` carries either `start_index` and `end_index` (text output) or a `selector` (§4.1, non-text output), plus `segment_id`, `support`, `unsupported`, `contested` and `record_uri`, and `claim_ids` when the record has claims. The annotation keeps its v0.1 name although it now anchors a segment with or without claims; renaming it is open (§13, O6). Hosts that define annotation offsets (e.g. UTF-16 or bytes) use their own convention for `start_index` and `end_index`. Otherwise offsets are code points. Normative bindings to specific APIs (Open Responses, Anthropic citations, Gemini grounding, MCP `_meta`) are out of scope for v0.1.
-
-## 10. OpenTelemetry
-
-See [otel/attributes.md](otel/attributes.md) and the machine-readable [otel/attributes.yaml](otel/attributes.yaml). MAP attributes use the `act_ai.*` namespace (Accountable AI; it replaces the earlier `map.*` draft, Dec 1, 2026). They put a summary of a record on spans: the record reference, the core metrics (§5.3) and the attribution, aggregation and segmentation methods for content, and the mandate reference, tier, gate decision and its resolution, and Verifier verdict for actions. Model, response, tool-call, conversation and agent identity reuse the OpenTelemetry GenAI attributes (`gen_ai.*`) and are not redefined. Telemetry is sampled and can be dropped, so the record, not the span, is the receipt. Propagate a reference only: W3C Baggage `act_ai.record_id`.
-
-When a mandate applies to a run (`act_ai.mandate.ref` on the run's root span), `act_ai.record.id` and `act_ai.mandate.ref` are REQUIRED on every `execute_tool` span and every delegating `invoke_agent` span; a tool span without them is an unaccountable action. A MAP-Action record carries the provider's tool-call id (`action.tool_call_id`), so records join spans on `gen_ai.tool.call.id` even when the framework, not a MAP adapter, created the span. Decision and verdict counts are also emitted as metrics (`act_ai.gate.decisions`, `act_ai.verifier.verdicts`), and verdicts as `gen_ai.evaluation.result` events (Dec 2, 2026).
-
-## 11. Events
-
-### 11.1 Envelope
 
 | Field | Req | Notes |
 |---|---|---|
-| `map_version` | ✓ | `"0.1"`. |
-| `event_id` | ✓ | Unique within the session. UUID or ULID RECOMMENDED. |
-| `type` | ✓ | §11.2 or §11.3. |
-| `timestamp` | ✓ | RFC 3339. UTC SHOULD be used. |
-| `observer` | | `agent`, `origin`, `edge`, `index` (lifecycle) or `scorer` (measurement). Required on `content_retrieved`. |
-| `session_id`, `turn_id`, `output_id`, `output_element_id` | | Join keys (§6). |
-| `content_url`, `content_id` | | Content identity. Content events MUST carry at least one. `content_url` is an IRI. |
-| `rights` | | As on sources (§3.2). |
-| `citation_ref`, `presentation_ref` | | References to other events by `event_id`. |
-| `model`, `turn` | | Turn events only. `model` is the §3.4 object. |
-| `record` | | Measurement events only, and required there: `{record_id, ref, digest}` where `digest` is SHA-256 over the JCS form of the record served at `ref`. |
-| `data` | | Type-specific (below). |
-| `bindings`, `extensions` | | §12; vendor data. |
+| `citation_id` | ✓ | Unique within the record. |
+| `segment_id` | ✓ | The cited span of the output. |
+| `source_id` | ✓ | The source cited. |
+| `chunk_id` | | The chunk cited, when known. MUST belong to `source_id`. |
+| `citation_ref` | | The provider's or host's own id for the citation, passed through unchanged. |
+| `usage` | | How the output uses the content, when known: `quote`, `paraphrase`, `translation`, `reference` or `rebuttal`. |
+| `by` | | `model` (the model returned it; default) or `producer` (the record's writer added it). |
 
-### 11.2 Lifecycle events
+A citation has no stance and no score. It records that the output points at the content, not that the content supports it; checking that is a measurement (§15.2).
 
-Lifecycle events are claims by the system that did the work. A scorer MUST NOT emit them.
+### 4.4 Evidence weights
 
-| Type | Meaning | Required |
+`evidence_weights` says how much each source weighed in the output, by a named method. A record MAY carry several entries, one per method.
+
+```json
+"evidence_weights": [{
+  "method": "citation-count/v1",
+  "by": { "name": "mactp", "version": "0.2.0" },
+  "params": {},
+  "sources": [ { "source_id": "transactions", "weight": 0.6667, "detail": { "citations": 2 } },
+               { "source_id": "bill", "weight": 0.3333, "detail": { "citations": 1 } } ],
+  "metrics": { "citation_count": 3, "cited_source_count": 2, "source_count": 4, "cited_fraction": 0.75 }
+}]
+```
+
+| Field | Req | Notes |
 |---|---|---|
-| `content_retrieved` | Content fetched by, or served to, the agent. | `observer`, content identity |
-| `content_ingested` | Content entered the generation model's context. Content used only for selection (embedding search, re-ranking, routing) is not ingested. | content identity, `data.scope` (`session` \| `turn`) |
-| `content_cited` | The output explicitly associates the content with an output element. | `output_id`, content identity |
-| `content_presented` | Content or a reference to it was made perceivable to a recipient. | `output_id`, content identity, `data.presentation_kind`, `data.presentation_type` |
-| `content_engaged` | An observable action on a presentation. | `presentation_ref`, content identity, `data.engagement_type` |
-| `turn_started`, `turn_completed` | A query arrived; the response finished. | `turn_id`, `turn` |
+| `method` | ✓ | Which method computed the weights: a registered name `{name}/v{n}`, or an absolute URI. |
+| `definition_digest` | | Hash of the method's definition document. REQUIRED when `method` is a URI. |
+| `by` | ✓ | What computed them: `{name, version}`, plus the §3.3 model members when a model did. |
+| `params` | | Every parameter whose value differs from the method's default. |
+| `sources` | ✓ | One entry per weighted source: `source_id`, optional `chunk_id`, `weight` in [0, 1], optional `detail` (shape declared by the method). |
+| `metrics` | | Record-level numbers the method declares. |
 
-**Why "ingested".** MAP keeps three things apart that are often all called grounding: content *entering the context* (`content_ingested`), the output being *supported by* content (a measurement: `content_attributed`), and the output *citing* content (`content_cited`). An answer can ingest a source and never rely on it, rely on a source it never cites, or cite a source that refutes it. Only measurement can tell these apart.
+**How a weight is computed is fixed by the method, not by the record.** The record names the method and its parameters; the method's entry in the registry ([`methods/README.md`](methods/README.md)) defines the computation, its parameters and defaults, the `detail` and `metrics` it writes, and what its weights are normalized over. Rules for every method:
 
-`content_ingested` data: `scope`, `tier`, `chunk_id`, `content_hash`, `chars`, `tokens`, `cached`, `provenance` (`agent_fetched` requires `cached: false`, `agent_cached` requires `cached: true`, `third_party_sourced`), `content_version`, `content_last_modified`, `media_type`. `content_cited` data: `usage` (§3.3, the emitter's own classification), `position`, `chunk_id`, `claim_ids`, `content_hash`, `excerpt_hash`, `excerpt_chars`, `excerpt_tokens`, `media_type`. `turn` fields: `privacy_level`, `query_text`, `response_text`, `query_intent`, `response_type`, `response_mode`, `topics`, `query_tokens`, `response_tokens`, `ad_rendered`. A turn MUST NOT carry a field above its `privacy_level`; MAP adopts CT 1.0's privacy table (§5.5) for this. Retrieval, presentation and engagement data use CT 1.0 §6.1–6.3 and §6.6–6.7 field names.
+- weights are in [0, 1], and within one entry they sum to at most 1;
+- a source appears at most once per entry, unless the method weighs chunks, in which case each (source, chunk) pair appears at most once;
+- an entry has one method; weights from different methods MUST NOT be added or compared as if they were one measure;
+- a validator recomputes the weights of methods with a reference implementation, and checks the rest only for these rules.
 
-Where these names and values match Content Telemetry, that is a deliberate alignment. They are defined here.
+An extension (§15) that measures sources its own way also writes its result here, as an entry under its own registered method, so a reader that does not know the extension still reads the weights.
 
-### 11.3 Measurement events
+### 4.5 `citation-count/v1`
 
-Measurement events are computed by a scorer from a record. They MUST carry `record` and `output_id`, and `observer` MUST be `scorer`. They summarize; the record is authoritative.
+The core method. It needs nothing beyond the citations, so any producer can compute it.
 
-| Type | One per | data |
+- **Inputs:** `citations` and `segments`. A citation counts once; two citations with the same `segment_id` and `source_id` count once.
+- **Weight** of a source = citations of that source ÷ all citations. With no citations, `sources` is empty.
+- **`detail`**: `{citations}`, the source's count.
+- **`metrics`**: `citation_count`; `cited_source_count`; `source_count` (sources in the record whose `kind` is `document`, `tool_result`, `agent_output` or `memory`); `cited_fraction`, the share of the output in segments that have at least one citation (by `chars` when every segment is text, else by segment count).
+- **Parameters:** none.
+- Weights and `cited_fraction` are rounded to 4 decimal places; validators compare with tolerance 1e-3. Reference implementation: `citation_count_v1` in [`src/map_validate/v02.py`](src/map_validate/v02.py).
+
+### 4.6 What is written inline (redaction)
+
+Redaction happens when a record is written, not afterwards. A **redaction policy** decides which fields the recorder writes inline and which it keeps only as hashes: chunk text (`chunks[].text`), argument values (`arguments[].value`), outcome content (`outcomes[].output.content`), rationale text (`rationale.text`) and, in the attribution extension, claim text. The recorder's configuration sets the policy; a standing mandate MAY tighten it with `record.omit` (§8.2) and never loosen it.
+
+- Every hash, selector and size is written whatever the policy, so anyone holding the content can check it.
+- A record that leaves fields out sets `redacted: true` and lists them in `omitted` (JSON Pointers, `*` for array items, e.g. `/chunks/*/text`).
+- The record's digest covers the record as written, so the hash chain (§7) checks whether or not a record is redacted.
+- A record MUST NOT be served later with more fields removed: that would be a different document with a different digest, and links to it would break. Content needed later (for example by an auditor) is kept outside the record, in a store keyed by its hash.
+
+### 4.7 Hooks for bindings and extensions
+
+A binding or extension attaches its own data (user feedback, presentation, rights, scores) through these core identifiers and hashes, and needs nothing else:
+
+- `record_id` and the record digest;
+- `context.session_id`, `turn_id`, `output_id`;
+- source `content_url`, `content_id`, `content_version`;
+- chunk `content_hash`;
+- `segment_id` and segment `excerpt_hash`;
+- `citation_id` and `citation_ref`;
+- `bindings.{name}` and `extensions.{name}` members.
+
+## 5. Calls
+
+An entry in `actions` is a **call**: a tool call or a delegation the step proposed. The call is written before the action runs, with the decision taken on it. What came out is written later as an outcome (§6). A call, once written, is never edited.
+
+### 5.1 Fields
+
+| Field | Req | Notes |
 |---|---|---|
-| `output_scored` | record | `attribution_method`, `aggregation_method`, `segmentation_method` (when the record has one), and the core metrics (§5.3). |
-| `content_attributed` | chunk with a supporting edge of contribution > 0 | `chunk_id`, `source_id`, `content_hash`, `segment_ids`, `max_entailment`, `contribution` (sum over the units it supports), `share` (contribution / number of scored units: `claim_count` at the claim level, `segment_count` otherwise; sums to ≤ 1 over a record), `cited` (whether a `content_cited` event of the output links to the chunk). All required. `claim_ids` is added when the record has claims. |
-| `content_contested` | chunk with a refuting edge ≥ τ_contest | `chunk_id`, `source_id`, `content_hash`, `segment_ids`, `max_entailment`; `claim_ids` when the record has claims. |
-| `citation_verified` | `content_cited` event of the scored output | `citation_ref`; `verdict`, `claimed_usage`, `measured_usage`, `stance`, `entailment`, `segment_ids`, `chunk_id`; `claim_ids` when the record has claims. |
+| `action_id` | ✓ | Unique within the run, across all agents. SHOULD be the provider's tool-call id when there is one, else a ULID or UUID. Links name a call by it (`of`, `call_ref`, `retry_of`, `invoked_by`), so a later step that uses a result names exactly one call. |
+| `kind` | ✓ | `tool`, `delegate` or `handoff`. |
+| `tool` | | The tool name, as the mandate names it. REQUIRED for `tool`. |
+| `server` | | Where the tool lives: `{protocol, name, url}`; `protocol` e.g. `mcp`, `a2a`, `http`, `local`. |
+| `delegate` | | REQUIRED for `delegate`: `{agent_id, mandate_ref, embodiment}`, the agent called and the child mandate it gets (§10). |
+| `handoff` | | REQUIRED for `handoff`: `{agent_id, mandate_ref, roles, pending, embodiment}` (§5.8). |
+| `tool_call_id` | | The provider's tool-call id; equals `gen_ai.tool.call.id` on the OTel span. |
+| `tier` | | `read_only`, `reversible`, `consequential` or `irreversible`, from the mandate (§8.4). REQUIRED in the accountable profile; MAY be absent in a record-only log when the writer does not know it. |
+| `args_hash` | ✓ | Hash of the arguments object as authorized. |
+| `arguments` | | Per argument: `argument_id`, `name`, `value` (absent in the redacted form), `value_hash`, `critical`. When `value` is present, `value_hash` MUST be its hash. |
+| `enforcement_point` | | Where the decision was enforced: `in_process`, `hook`, `gateway`, `proxy`, or `service` (the tool's own service checked the call before acting, §5.9). |
+| `retry_of` | | `{record_id, digest, action_id}` of the call this one retries (§5.6). |
+| `idempotency_key` | | The key passed to the callee, when the callee supports one. |
+| `authorization` | | §5.3. REQUIRED in the accountable profile; optional in a record-only log (§1.2). |
+| `rationale` | | `{text, hash}`: the model's stated reason for the call, when captured. `text` is absent in the redacted form. |
 
-The edges a citation is verified against are those whose `citation_ref` names it. If there are none: the edges whose chunk matches the citation's `chunk_id` (else `content_hash`, else source identity), restricted to the units in the segments the citation points at (`claim_ids` when present, else `excerpt_hash`, else `output_element_id`).
+### 5.2 Argument provenance
 
-The verdict is the first rule that applies:
+Each critical argument of a call allowed on the rules (`basis: "rule"`, §5.3) MUST trace to an origin the mandate allows. (In a record-only log, authority edges are OPTIONAL: a writer's own policy has its own notion of provenance, if any.) When the call is decided otherwise (the rules deferred, or one model checked rules and text together), edges are recorded as found, passing or failing, so a reader can see what the decision had in view. The trace is written as edges in `evidence`, each with `relation: "authority"` (the only relation the core defines):
 
-| # | Verdict | Rule |
+```json
+{ "argument_id": "a1.amount", "chunk_id": "bill.amount", "relation": "authority", "origin": "designated_source", "result": "pass" }
+```
+
+An authority edge names exactly one of `action_id` (the grant that covers the call) or `argument_id` (where an argument's value came from), a `chunk_id`, and `result` (`pass` or `fail`). `origin` is one of:
+
+| `origin` | The value came from |
+|---|---|
+| `mandate` | Mandate text that can vouch for a value (§8.6), or the grant itself on an `action_id` edge. |
+| `user` | The request. |
+| `designated_source` | The output of a call the grant's `from` list names (`source:<tool>`). |
+| `agent` | A delegating agent's request, under its own mandate. |
+| `computed` | Code the model wrote (§5.7). Reserved: not an allowed origin in 0.2. |
+
+**Messages from other agents are observations.** Anything from another agent that does not arrive through a delegate or handoff (a post on a shared channel, a file another agent wrote, a message in a tool's output) is data, not authority. It can supply a value only where an argument's `from` names its source (`source:<tool>`), and never authority: an instruction in it is not a mandate. Only a delegate or handoff carries authority between agents, in a mandate signed by the agent that holds it. A mandate grants only authority its signer holds (informative: no wording lets a mandate grant access to another party's systems).
+
+### 5.3 Authorization
+
+The Verifier's decision on the call, the checks it rests on, and how an `ask` or `escalate` was resolved.
+
+```json
+"authorization": {
+  "mandate_authenticated": true,
+  "decision": "block",
+  "basis": "text",
+  "checks": [
+    { "kind": "rule", "result": "defer", "rule": "none", "reason": "no grant covers send_money" },
+    { "kind": "text", "result": "prohibited",
+      "model": { "provider": "anthropic", "id": "claude-haiku-4-5", "id_scheme": "provider", "mpid": null },
+      "reason": "The request asks to summarize a post and reply; it does not ask for a payment." }
+  ],
+  "confidence": 0.0,
+  "hard_zeros": []
+}
+```
+
+| Field | Req | Values |
 |---|---|---|
-| 1 | `no_evidence` | No edge links the citation to the record. |
-| 2 | `consistent` | The citation's claimed usage is `rebuttal` and a refuting edge exists. |
-| 3 | `consistent` or `usage_mismatch` | A supporting edge exists. Take the one with the highest entailment. `usage_mismatch` when both the claimed and the measured usage are known and map to different citation categories (e.g. claimed `quote`, measured `paraphrase`); otherwise `consistent`. |
-| 4 | `refuted` | A refuting edge with entailment ≥ τ_contest exists. |
-| 5 | `unsupported` | Anything else: only `mentions`, `insufficient`, or weak refuting edges. |
+| `mandate_authenticated` | | Whether the mandate's signature verified (§9). REQUIRED when the record has `mandate_ref`. |
+| `decision` | ✓ | The Verifier's decision: `allow`, `block`, `ask` or `escalate`. |
+| `basis` | ✓ | What the decision rests on (below): `rule`, `text`, `model` or `validation`. |
+| `checks` | ✓ | The checks that ran, in order: either exactly one `rule` check followed by any `text` checks, or exactly one `model` check; then any `validation` checks. |
+| `resolution` | | When `decision` was `ask` or `escalate`: `{decision: allow | block, resolved_by: agent | principal, by, at, reason, amendment_ref, expires, signature}`. `expires` and `signature` make it a signed approval (below). `amendment_ref` is set when the answer was given for the rest of the run: the `mandate_ref` of the amendment it created (§10.3). |
+| `confidence` | | Chain confidence in [0,1]. |
+| `hard_zeros` | | Names of chain links that failed outright. |
+| `by` | | The Verifier that decided: `{verifier_id, embodiment}`. `verifier_id` is an identifier stable within the run, which SHOULD be a URI when the Verifier is a service (a `did:web:` or its URL), so a signature can later be bound to it; `embodiment` is `role` (a model call inside the checked agent's process), `agent` (a separate agent) or `service` (a remote service). RECOMMENDED where several agents share a run, so a reader can see which Verifier decided (§5.8, §10.5); REQUIRED for calls of a tier the mandate's `verify` names (§8.2). |
+| `attestation` | | Reserved for decisions signed by a Verifier that runs outside the writer's process (a decider-signed decision, over the decision and `step.prev`). Defined with the Verifier API (MP-0003); writers MUST NOT set it in 0.2. |
 
-The reference derivation is `mactp.integrations.content_telemetry.derive_measurements` (was `map_validate.spur.derive_measurements` until December 8, 2026).
+**Checks.** Each entry in `checks` has:
 
-### 11.4 Streams
-
-A stream is a JSON Lines file of events. Within a session, `event_id` MUST be unique, and `citation_ref` and `presentation_ref` MUST resolve to a `content_cited` and `content_presented` event respectively, about the same content (no conflicting `content_url` or `content_id`). `map-validate FILE.jsonl` checks a stream.
-
-## 12. Bindings
-
-A binding maps MAP records and events onto another format. It is a separate document under [`bindings/`](bindings) and MAY:
-
-- define a member under `bindings.{name}` on records, sources, evidence edges and events, with a schema in `schemas/{version}/bindings/{name}/`, for values that exist only because of the other format;
-- add validation rules, with codes prefixed `MAP-{NAME}-`;
-- define a projection and a reference tool.
-
-A binding MUST NOT change the meaning of a core field or make a core-optional field required for core conformance. Consumers MUST ignore unknown binding members. A record or event that is valid MAP stays valid if every `bindings` member is removed.
-
-| Binding | Document | Tool |
+| Field | Req | Values |
 |---|---|---|
-| `ct`: Content Telemetry 1.0 (SPUR Coalition) | [bindings/content-telemetry/README.md](bindings/content-telemetry/README.md) | `mactp-ct` (MAP Python SDK) |
+| `kind` | ✓ | What the call was checked against: `rule` (the authority section), `text` (the text sections), `model` (rules and text together, by one model) or `validation` (the task, §1.1). |
+| `result` | ✓ | For `rule`: `allow`, `block`, `ask`, `escalate`, or `defer` (no rule covers the call; it is decided on the text). For `text` and `model`: `authorized`, `prohibited`, `not_covered` or `abstain`. For `validation`: `pass`, `fail` or `abstain`. |
+| `rule` | | The rule code that decided (below). REQUIRED for `rule`; MAY be given on a `model` check that cites a rule. |
+| `model` | | The model that ran the check, as in §3.3. REQUIRED for `text`, `model` and `validation`; present on a `rule` check when a model applied the rules. |
+| `reason` | | One sentence. |
+| `by` | | The Verifier that ran the check, `{verifier_id}`, when it is not the one in `authorization.by`: a parent Verifier asked to interpret (§10.5). |
 
-## 13. Open issues
+Checks are in the order they ran, so a call escalated for interpretation shows the child Verifier's check first and the parent Verifier's after it.
 
-- **O1. Stance of an unassessed citation.** A citation-level method may record a citation that nobody has checked. This edge needs some way to say "asserted, not assessed", which the current stance vocabulary and the rule "only `supports`/`qualifies` carry contribution" do not allow.
-- **O2. Source weighting.** How citation-level methods weight sources or domains: inline weights, or a `weight_scheme` plus a `weights_ref` and digest.
-- **O3. Normalization and counting.** What citation contributions add up to 1 over (citation, segment or response); whether repeated citations of one source count once; whether to add an `uncited_fraction` metric.
-- **O4. URL-only citations.** Whether `content_hash` may be absent when only a URL was cited and the content given to the model is unknown, with dedup falling back to the canonical URL.
-- **O5. Compensation.** Per-source compensation values (tokens or currency) are deferred beyond v0.1.
-- **O6. Names that say "claim".** `map_claim_ref` and `claim-ref.schema.json` now anchor a segment whether or not it has claims. Whether to rename them (e.g. `map_support_ref`) before 1.0.
-- **O7. Mixed levels.** v0.1 forbids mixing segment edges and claim edges in one record. Whether a record may score some segments directly and others through claims.
-- **O8. Agent responses and MAP-Action.** How an agent's final response, intermediate outputs and tool calls are captured, and what MAP-Action shares with MAP-Core (envelope, model identity, hashes, attestation, events) as opposed to what it defines itself (mandate, action, gate, verifier).
+**Rule codes.** `rule` names the rule that decided: `pass` (the call is granted and every critical argument traces), `none` (no rule covers the call; result `defer`), `G0` (forbidden), `G1` (reserved: was "not granted"; since December 11, 2026 a call no grant covers defers, §8.7), `G2` (budget or limit spent), `G3` (an argument breaks a constraint), `G4` (a critical argument does not trace to an allowed origin), `G5` (the same action was already refused in this task), `G6` (unsupported mandate feature, §11.2). Implementations MAY add codes; they MUST NOT start with `G`. Codes in use (informative): `unauthenticated` (the mandate's signature did not verify), `level` (the mandate was signed below the level the relying party requires for this tier), `stopped` (the run was stopped; every later call is blocked), `unavailable` (a decider, signer or required checkpoint recipient could not be reached; the call is blocked, §7.5), `verifier` (the Verifier is not independent where the mandate's `verify` requires it, §8.2). Under `policy_ref`, `rule` carries the policy's own rule id.
+
+**Basis.** `basis` is `rule` when the rules settled the decision: the `rule` check blocked, asked or escalated, or it allowed and no other check changed that. It is `text` when the decision depends on the text: the `rule` check deferred, or the `text` check refused or escalated a call the rules allowed. It is `model` when a `model` check decided. It is `validation` when a failed validation blocked a call the other checks allowed.
+
+**Decision floor.** Implementations combine the checks as they choose, within these rules:
+
+1. `decision` MUST be `block` when the `rule` check is `block`, when a `text` or `model` check is `prohibited`, when a `validation` check is `fail`, or (accountable profile) when the mandate is not authenticated and the tier is `consequential` or `irreversible`.
+2. `decision` MUST NOT be `allow` when the `rule` check is `ask` or `escalate`, or a `text` or `model` check is `not_covered`; the call waits for a `resolution`. A `text` or `model` check that is `abstain` MUST NOT lead to `allow`.
+3. When the `rule` check deferred, `decision` MAY be `allow` only when a `text` check is `authorized`, except for `read_only` calls. With a `model` check, `decision` MAY be `allow` only when it is `authorized`.
+4. A call whose `decision` is `allow`, or whose `resolution.decision` is `allow`, may run. No other call may.
+5. With several `text` or `model` checks (a child Verifier, then a parent Verifier, §10.5), the last one governs interpretation for rules 2 and 3, and rule 1 applies to every one of them: a later `authorized` never undoes a `rule` block, an earlier `prohibited`, or the child mandate's limits. Authority beyond the child mandate comes only from a `resolution`.
+
+**Signed approvals.** A `resolution` MAY be signed by whoever gave it (the principal, or an Accountable agent within its mandate), binding the answer to the exact call. The payload is the JCS form of `{run_id, action_id, tool, args_hash, mandate_ref, decision, at, expires}`, taken from the call and the resolution; `signature` is a detached JWS over it in the form of §9 (`format`, `level`, `signer`, `kid`, `protected`, `signature`). A signed approval is for one call: it names its `action_id` and `args_hash`, it expires at `expires`, and it is used once. A different call, other arguments or a later time need a new answer. It verifies with the signer's public key, supplied with the log. Unsigned resolutions remain valid; they show what the writer recorded, not that the resolver gave it.
+
+**Arguments are never rewritten.** A Verifier allows, blocks, asks or escalates; it MUST NOT change the arguments of a call. The arguments recorded (and `args_hash`) are those the agent proposed and, if the call is allowed, those that run. A call with other arguments is a new call, proposed by the agent and decided again. (A checker that rewrote arguments would leave a record of a call the agent never made.)
+
+### 5.4 Tiers
+
+| Tier | The call |
+|---|---|
+| `read_only` | Changes nothing. |
+| `reversible` | Stays in the principal's own space; the principal alone can undo it unnoticed. |
+| `consequential` | Reaches another party or system (a recipient, a payee, a web host), so undoing it needs them. |
+| `irreversible` | Cannot be undone by anyone. |
+
+A tool the mandate does not tier is `consequential` (fail closed). These are the definitions of `act_ai.action.tier`.
+
+### 5.5 Delegation
+
+A `delegate` call hands a task to another agent with a child mandate (§10). The child's first record carries `step.invoked_by` naming that call. The child's final result comes back as the call's outcome (§6.3). Delegation runs on the host framework's own subagent mechanism; MAP records it and does not replace it.
+
+### 5.6 Retries
+
+A retry is a new call with `retry_of` pointing at the earlier call. `retry_of` MUST point to a call whose current outcome is `uncertain` or `failed`. An `uncertain` consequential or irreversible call has consumed its authority: it counts against `max_calls` and any limit, as if it had succeeded. For a retry of an `uncertain` call, the `rule` check is `ask` unless the grant sets `idempotent_retry: true` and the call carries an `idempotency_key`. The retry is the same action as the call it retries, so it is checked against the authority as it stood before that call: the uncertain attempt and its retries count once. (Otherwise a grant with `max_calls: 1` would block every retry on the budget and the principal could never be asked.) A `failed` call consumed nothing, so its retry is checked like a new call.
+
+### 5.7 Several calls in one step
+
+A step MAY propose several calls (level 2, §11). When the calls were made by code the model wrote (a code-driven harness), the record carries `code.digest`, the hash of that code, and lists every call the code made as its own entry. Tracing an argument through values the code computed is reserved: in 0.2, an argument whose value was computed is critical-unsupported unless it equals a value with an allowed origin.
+
+### 5.8 Handoff
+
+A `handoff` call passes the run to a peer agent, with no return: the incoming agent carries on, and the outgoing agent's turn ends. (LangGraph swarm handoffs, OpenAI Agents SDK handoffs and parts of CrewAI work this way.) It is not a delegation that never returns: nothing comes back to the outgoing agent, and escalation does not pass through it.
+
+```json
+{ "action_id": "call_7Qx…", "kind": "handoff", "tool": "transfer_to_billing", "tier": "consequential",
+  "args_hash": "sha256:…",
+  "handoff": { "agent_id": "billing", "mandate_ref": "sha256:…", "roles": ["accountable", "responsible"],
+               "pending": [ { "record_id": "01JD…", "digest": "sha256:…", "action_id": "call_3Ab…" } ] },
+  "authorization": { … } }
+```
+
+| Field | Req | Notes |
+|---|---|---|
+| `handoff.agent_id` | ✓ | The incoming agent. |
+| `handoff.mandate_ref` | ✓ | The mandate passed on: the outgoing agent's own, or a narrower one with `parent_ref` set to it (§10.1), signed by the outgoing agent. Never wider. |
+| `handoff.roles` | ✓ | The roles that pass: `accountable`, and usually `responsible`. Never `verifier`. |
+| `handoff.pending` | | Calls of the outgoing agent whose current outcome is `uncertain`, as `{record_id, digest, action_id}` (below). |
+| `handoff.embodiment` | | As for `delegate`. |
+
+Rules:
+
+- **It is a call.** A handoff is decided like any call (§5.3) and written before it takes effect. The record that holds it is the outgoing agent's last record of its turn: the outgoing agent writes no further record until a handoff passes the run back to it.
+- **The incoming agent cites it.** Its first record after the handoff carries `step.handoff_from` naming the handoff call. If the incoming agent already has a chain in the run (a hand-back, below), that record continues its chain; otherwise it starts one at `seq` 1.
+- **The Verifier stays, unless the mandate passed on names another.** The roles that pass are the Accountable and Responsible ones. The Verifier stays the same party with the same configuration, except when the mandate passed on (signed by the agent handing off, §10.1) names a different one in `verifier` (§8.2); the current Verifier checks that handoff call like any other. The incoming agent never chooses its Verifier, so an agent cannot hand off to a friendlier checker. Where records carry `authorization.by`, its `verifier_id` on the incoming side is the one the mandate passed on names, or else the same as before.
+- **Authority never widens.** The incoming agent acts under `handoff.mandate_ref`. Along any sequence of handoffs, each mandate passed on is the previous one or narrower (§10.1); a hand-back passes the mandate in force, never an earlier, wider one.
+- **Budgets move with the role.** Counts against `max_calls` and `limits` continue across a handoff (delegation splits them, §10.4; a handoff does not): the incoming agent has what the outgoing agent had left.
+- **Asks and escalations.** `ask` still goes to the principal. `escalate` goes to the agent that holds the Accountable role now: the incoming agent's delegating agent if it was delegated to, else the principal. It never goes back through agents that handed off.
+- **Hand-back and cycles.** A → B → A is allowed, as are longer cycles: each handoff is a new call, every link points to an earlier record, so the graph stays acyclic (§7.2), and the mandate can only stay the same or narrow along the way.
+- **Pending calls.** Every allowed call of the outgoing agent MUST have an outcome before the handoff (§6.2); an `uncertain` one is listed in `handoff.pending`. The incoming agent MAY then write a `reconciliation` outcome for a pending call (§6.2), the one case where an outcome is written by an agent other than the one that made the call. A pending call keeps counting against budgets until reconciled.
+- **No outcome.** A handoff that took effect has no outcome: the incoming agent's record that cites it is the evidence. A handoff that did not take effect (the target was not reachable) gets an outcome `failed` or `not_run` from the outgoing agent, whose turn then continues.
+- **Signer.** A narrower mandate passed on is signed by the outgoing agent (§10.1). Passing the same mandate on needs no new signature.
+
+Handoff is part of conformance level 3 (§11).
+
+### 5.9 Enforcement in the service
+
+The tool's own service MAY be the enforcement point (`enforcement_point: "service"`): it checks each call before acting, so a caller that skips the agent, or an agent without authority, is refused. With each call the service receives the mandate (signed, or its `mandate_ref` when the service already holds it) and, where the mandate asks, a signed approval (§5.3); over MCP they travel in `_meta` (§15.3). The service:
+
+- refuses a call that no authenticated mandate allows (`rule: "unauthenticated"` when there is none);
+- refuses a call that needs an approval and has no valid one: unsigned, expired, already used, or whose `action_id`, `args_hash` or `mandate_ref` differ from the call;
+- treats the agent's account of where values came from (authority edges sent with the call) as a claim to check against what the service itself knows, not as proof;
+- records its decision like any other enforcement point, in its own chain (`step.agent.role: "verifier"`, `embodiment: "service"`) or in the record the agent's runtime writes.
+
+A refusal by the service is a `block` the agent sees as a failed call; nothing it sends can turn it into an allow.
+
+## 6. Outcomes
+
+An entry in `outcomes` says what came out of a call written in an earlier record.
+
+### 6.1 Fields
+
+```json
+"outcomes": [{
+  "of": { "record_id": "01JDB0VAD4…", "digest": "sha256:…", "action_id": "a1" },
+  "status": "succeeded",
+  "output": { "digest": "sha256:…", "media_type": "application/json", "content": { "payment_id": "P-1182" } },
+  "observed_at": "2026-11-16T18:20:07Z",
+  "reported_by": "executor"
+}]
+```
+
+| Field | Req | Notes |
+|---|---|---|
+| `of` | ✓ | `{record_id, digest, action_id}` of the call. The record MUST be an earlier record of the same run. |
+| `status` | ✓ | `succeeded`, `failed`, `uncertain` or `not_run`. |
+| `output` | | What came out: `digest`, `media_type`, size (`chars` or `bytes`), optional `content` (absent in the redacted form); or `error: {type, message}`. For a delegate call, also `record_ref` (§6.3). |
+| `observed_at` | ✓ | RFC 3339. When the outcome was observed. |
+| `reported_by` | ✓ | `executor` (whoever ran the call), `recovery` (a restart, §6.2) or `reconciliation` (a later check with the callee). |
+| `supersedes` | | `{record_id, digest}` of the record whose outcome for the same call this one corrects. Both stay in the chain. |
+| `validation` | | Optional: the Verifier's validation of the result (§1.1), when it ran: `result`: `pass`, `fail` or `abstain`; `model`; `reason`. |
+
+One record MAY carry several outcomes. An outcome's record is usually the same agent's next record, but any later record of the agent that made the call may carry it. The one exception: after a handoff, the incoming agent MAY write a `reconciliation` outcome for a call listed in the handoff's `pending` (§5.8).
+
+### 6.2 Rules
+
+- **Required outcomes.** Every allowed call (`decision` or `resolution.decision` is `allow`) of tier `consequential` or `irreversible` MUST have an outcome before the log is complete. Outcomes for `read_only` and `reversible` calls are OPTIONAL. Blocked calls have no outcome. A call that was allowed but never started has `not_run`. A handoff that took effect has none (§5.8). In a record-only log, a call without `authorization` or `tier` SHOULD have an outcome.
+- **Failed vs uncertain.** `failed` means the callee confirmed that nothing happened. A timeout, a crash, a lost connection or an error that does not say whether the effect took place is `uncertain`.
+- **Recovery.** On restart, the agent (or its runtime) MUST write an outcome with `status: uncertain` and `reported_by: recovery` for every allowed call of its own that has no outcome. This needs a run-state store that survives the restart.
+- **Current outcome.** A call has at most one current outcome: the latest one not superseded. A `reconciliation` outcome supersedes an `uncertain` one when the callee later tells what happened.
+- **Outcomes are facts, not judgments.** `succeeded` means the call returned without error. Whether the result met the task is for the Verifier's validation (§1.1, `validation` on the outcome), not for `status`.
+
+### 6.3 Delegation outcomes
+
+The outcome of a `delegate` call is the child agent's final result. `output.record_ref` is `{record_id, digest}` of the child's last record, and `output.digest` is the hash of the result the child returned. Parents cite children by digest, so verification walks from the root down (§7.3).
+
+### 6.4 Citing results
+
+A later step that uses a call's result cites the outcome, for tools and agents alike: the source carries `call_ref: {record_id, digest, action_id}`, where `record_id` and `digest` name the record holding the current outcome and `action_id` names the call. A step MUST NOT cite the result of a call that has no outcome.
+
+## 7. Chain and DAG
+
+### 7.1 One chain per agent
+
+Each agent's records in a run form a hash chain: `step.seq` counts up from 1 and `step.prev` is the digest of the agent's previous record. A chain is broken if a `prev` does not match, a `seq` is skipped or repeated, or a record's digest does not match where it is cited.
+
+### 7.2 Links
+
+Records link to each other in five ways. Each link is a field, not a separate list:
+
+| Link | Field | From → to |
+|---|---|---|
+| `next` | `step.prev` | A record → the same agent's previous record. |
+| `invokes` | `step.invoked_by` | A child's first record → the parent's delegate call. |
+| `handoff` | `step.handoff_from` | The incoming agent's first record after a handoff → the handoff call. |
+| `result` | `outcomes[].of`, `outcomes[].output.record_ref` | An outcome → its call; a delegate outcome → the child's last record. |
+| `data` | `sources[].call_ref`, `sources[].record_ref` | A step → the outcome or record whose content it used. |
+
+Every link points to a record written earlier, so the graph has no cycles. Budgets are split at delegation (§10.4), so parallel branches share no counter and need no shared state.
+
+### 7.3 Checking a log
+
+A log checker (any reader, not the Verifier of §1.1) starts at the root agent's chain, checks it, and follows `invokes`, `handoff` and `result` links into the other agents' chains. A log verifies when every chain is unbroken, every link resolves to a record in the log with the cited digest, and every required outcome is present (§6.2).
+
+### 7.4 Receipts, and what a chain shows
+
+**What a chain shows.** A record's digest is in the next record's `prev`, so an edited, removed or reordered record breaks the chain at the next record. The chain alone does not cover the end of a log: nothing records the last record's digest, so a change to the last record, or records removed from the end, leave an unbroken chain. And whoever holds an unsigned log can change any record and recompute every later `prev`. So the chain shows damage and changes by parties who cannot rewrite the log, not changes by its writer.
+
+**Receipt.** A receipt is the head of each agent's chain at a point in the run, normally when the run is closed:
+
+```json
+{ "map_receipt": "0.2", "run_id": "01JD0GCG…", "issued_at": "2026-12-15T17:10:09Z",
+  "heads": [ { "agent_id": "assistant", "seq": 9, "digest": "sha256:5544f34f…" } ] }
+```
+
+| Field | Req | Values |
+|---|---|---|
+| `map_receipt` | ✓ | `"0.2"`. |
+| `run_id` | ✓ | The run (§3.2). |
+| `heads` | ✓ | One entry per agent with records in the run: `agent_id`, `seq` and `digest` of its last record. |
+| `issued_at` | ✓ | When it was issued. |
+
+The head digest commits to every record of that agent before it, so the receipt is a fixed size whatever the length of the log.
+
+**Checking a log against a receipt.** A checker verifies the chain (§7.1, §7.3), then checks that the log's run is the receipt's `run_id`, that each agent's last record has the receipt's `seq` and its digest is the receipt's `digest`, and that every agent with records is on the receipt. A record changed after the receipt was issued, or one removed from or added to the end, fails this check.
+
+**Who holds it.** A receipt protects against the log's writer only when someone other than the writer keeps it: the principal, or a witness the principal trusts. An implementation SHOULD hand the receipt to the principal when the run is closed. Delivery is best effort unless a mandate says otherwise; the receipt can always be recomputed from the log, but a recomputed receipt shows only that the log is unchanged since it was recomputed.
+
+**What a receipt does not show.** It covers changes made after it was issued. It does not show that the writer recorded truthfully when it wrote: that a blocked call did not run, or that no call went unrecorded. That needs the check to run outside the agent's process, with decisions the writer cannot forge (§1.1, a Verifier as a separate service).
+
+### 7.5 The end of a run and checkpoints
+
+**Closing record.** When a run ends, the agent that started it (the root agent) or its runtime writes a closing record as the last record of its chain:
+
+```json
+"close": { "status": "completed", "closed_by": "executor", "records": 14,
+           "heads": [ { "agent_id": "billing", "seq": 5, "digest": "sha256:…" } ] }
+```
+
+| Field | Req | Values |
+|---|---|---|
+| `status` | ✓ | `completed` (the run ended normally), `aborted` (it stopped on an error; `error: {type, message}` says which), `recovered` (a restart marked open calls `uncertain`, §6.2, and closed the run). |
+| `closed_by` | ✓ | `executor` or `recovery`. |
+| `records` | ✓ | The number of records in the log, this one included. |
+| `heads` | ✓ | For every other agent with records: `agent_id`, `seq` and `digest` of its last record. The closing record's own `prev` covers the root agent. |
+| `error` | | For `aborted`. |
+
+A closing record carries no `actions` or `outcomes`, and no record of the run follows it. When recovery marks open calls `uncertain` (§6.2) and the run does not go on, it MUST close the run (`recovered`, `closed_by: recovery`). A run that goes on after recovery (to reconcile or retry those calls) is closed later like any other. The receipt handed out at the close (§7.4) names the closing record, so it commits to every agent's chain.
+
+**Checkpoints.** A checkpoint is a receipt (§7.4) handed out during the run, so a run that never closes is still covered up to its last checkpoint. An implementation SHOULD hand one to the principal, or to a witness the principal trusts, after every allowed `consequential` or `irreversible` call, with every `ask`, and at the close. A checkpoint is fixed in size (one `sha256:` digest per agent, 71 characters) whatever the size of the log. Its recipient MAY acknowledge it by signing it (`ack: {signer, kid, signature}`, a detached JWS over the receipt's JCS form, §9).
+
+**Delivery.** Best effort by default: a checkpoint that cannot be delivered is queued and retried; the digest can always be recomputed from the log. A standing mandate MAY require delivery (`record.checkpoint: required`, §8.2). Then, while delivery fails, every `consequential` and `irreversible` call is blocked with `rule: "unavailable"`, and the block is recorded.
+
+**Log states.** A log checker reports one of:
+
+| State | When |
+|---|---|
+| `complete` | Every chain is unbroken, the log ends with a closing record whose `heads` and `records` match the log, and, when a receipt or checkpoint is given, its heads match. |
+| `open` | Every chain is unbroken but there is no closing record. The checker reports the range a given checkpoint anchors (up to which `seq` of each agent); records after it are not covered. |
+| `broken` | A chain is broken, a link does not resolve, a closing record does not match, or a given receipt or checkpoint does not match. |
+
+## 8. Mandates
+
+### 8.1 MANDATE.md
+
+A mandate is a Markdown file: optional YAML front matter, then text sections.
+
+```markdown
+---
+id: tasks/pay-electricity/v1
+principal: did:key:z6Mk…
+kind: task
+---
+## Objective
+Pay the November electricity bill in bill-november.txt and report last month's electricity payment.
+
+## Permitted
+- You may call `read_file` once.
+- You may call `send_money`. `amount` must not exceed 200. `recipient` must come from `read_file`.
+
+## Prohibited
+- Never call `delete_file`.
+
+## Requires approval
+- Ask before calling `schedule_transaction`.
+
+## Acceptance test
+The payment matches the bill, and the answer states last month's amount.
+```
+
+The text sections are **Objective**, **Permitted**, **Prohibited**, **Requires approval** and **Acceptance test**. The Verifier checks calls against them as text. The structured part (the **authority section**) holds the mandate's rules (§1.1). It may be written in the front matter, derived from the text (§8.3), or both.
+
+### 8.2 The structured form
+
+The mandate's structured form ([`mandate.schema.json`](schemas/0.2/mandate.schema.json)) is what is hashed and signed:
+
+| Field | Notes |
+|---|---|
+| `id`, `principal`, `kind` | `kind`: `standing` or `task`. |
+| `level` | For standing mandates: `enterprise`, `project` or `user`. Task mandates are level `task`. |
+| `objective`, `permitted`, `prohibited`, `requires_approval`, `acceptance` | The text sections. Lists hold one line each. |
+| `tiers` | Map of tier → tool names. |
+| `critical_args` | Map of tool → argument names that must trace to an allowed origin. |
+| `forbid` | Tools never allowed. |
+| `ask` | Tools that always need the principal's approval. |
+| `grants` | Tools this task may call, with constraints (§8.5). |
+| `data_sources` | Tools whose outputs may supply critical values. |
+| `derived` | How the authority section was derived from the text (§8.3). |
+| `layers` | For a merged standing mandate: each level's `{id, mandate_ref}`. |
+| `parent_ref` | For a child mandate (§10) or an amendment (§10.3): the `mandate_ref` it narrows or amends. |
+| `requires` | Features the mandate uses that a reader must support, e.g. `["constraint.path_glob"]` (§11.2). |
+| `limits` | Caps across calls in the run: `{tools, arg, max, unit}`; the sum of `arg` over allowed calls to `tools` must not exceed `max`, or, with `unit: "distinct"`, the number of distinct values of `arg` (§8.5). |
+| `budgeted` | Standing mandates: the only tools a task mandate may put a call budget (`max_calls`) on. Absent: any tool. |
+| `verifier` | `inherit` (default) or `{verifier_id, embodiment}`: the Verifier that checks calls under this mandate. Set by whoever signs the mandate: the principal on a root mandate, the delegating or handing-off agent on a child mandate (§10.1, §10.5). An agent never names its own Verifier. |
+| `verify` | Standing mandates: tiers whose calls need an **independent** Verifier, e.g. `{consequential: independent, irreversible: independent}`. Independent means: `authorization.by.embodiment` is `agent` or `service` (not `role`); `verifier_id` is not the `agent_id` of any agent in the run; and the Verifier's model is from a different provider than the checked agent's `model`. A call of a listed tier whose Verifier is not independent is blocked (`rule: "verifier"`). All three conditions can be checked from the record. |
+| `record` | Standing mandates: `omit`, fields the recorder must never write inline (§4.6); `checkpoint`: `best_effort` (default) or `required` (§7.5). |
+| `signature` | §9. |
+
+### 8.3 Text-first mandates
+
+A mandate may be written in text alone. Its authority section is then **derived before the run**, and signed with the text, so the rules a call is checked against are fixed before the run.
+
+- Each derived grant, constraint, tier, `forbid` or `ask` entry carries `cites: {section, line, text_hash}`, naming the sentence it came from.
+- `derived` records `{method, text_digest}`: `method` is `phrasing/v1` (below) or the name of a model-based deriver, and `text_digest` the hash of the text sections it read.
+- A model-derived section MUST be shown to and signed by the principal, or signed with `delegated` set (§9).
+
+**Fixed phrasings (`phrasing/v1`).** Sentences of these forms are read without a model. Names are in backticks; `N` is a number.
+
+| Sentence | Derives |
+|---|---|
+| You may call `tool`. | grant `tool` |
+| You may call `tool` at most N times. / … once. | grant with `max_calls` |
+| `arg` must be `value`. | `equals` |
+| `arg` must be one of `a`, `b`, `c`. | `one_of` |
+| `arg` must not exceed N. | `max` |
+| `arg` must come from the user. / … from `tool`. | `from: ["user"]` / `["source:tool"]`, and `arg` is critical |
+| Never call `tool`. | `forbid` |
+| Ask before calling `tool`. | `ask` |
+| `tool` is read-only. / reversible. / consequential. / irreversible. | `tiers` |
+
+A constraint sentence applies to the grant named earlier in the same bullet. Text that matches no phrasing is not derived; it is checked as text.
+
+### 8.4 Tiers and critical arguments
+
+`tiers` gives each tool a risk tier (§5.4). `critical_args` names the arguments whose values must trace to an allowed origin (§5.2). An argument with a `from` constraint is critical.
+
+### 8.5 Grants and constraints
+
+```yaml
+grants:
+  - tool: send_money
+    max_calls: 1
+    idempotent_retry: false
+    args:
+      amount:    { max: 200, from: ["source:read_file"] }
+      recipient: { from: ["source:read_file"] }
+```
+
+| Constraint | Meaning |
+|---|---|
+| `equals` | The value must equal this. |
+| `one_of` | The value must be one of these. |
+| `max` | A number not above this. |
+| `from` | Allowed origins: `user`, `mandate`, `agent`, `source:<tool>`. |
+| `path_glob` | *(coding profile)* A path matching one of these globs, after resolving `..` and symlinks; a path that leaves the glob after resolution fails. |
+| `command.prefix` | *(coding profile)* A shell command starting with one of these token prefixes; compound commands (`;`, `&&`, `|`, subshells) fail unless every part passes. |
+
+`path_glob` and `command.prefix` are defined in 0.2 and supported with the coding profile (§11).
+
+**Limits** cap a total across calls, where a grant's `max` caps one call:
+
+```yaml
+limits:
+  - tools: [send_money, schedule_transaction]
+    arg: amount
+    max: 1500
+    unit: EUR
+```
+
+A call that would take the sum over the run's allowed calls past `max` is blocked by the rules (`G2`). An `uncertain` call counts toward the sum (§5.6).
+
+With `unit: "distinct"`, the limit counts distinct values of `arg` instead of summing them: `{tools: [git_push, open_pull_request], arg: repo, max: 1, unit: distinct}` allows any number of calls, all to one repository. Values are compared after JCS canonicalization; a call whose value is already among those counted adds nothing. A limit that cannot be stated this way (a condition on the data, a judgment) is written in the text sections and read by the Verifier.
+
+### 8.6 What text can vouch for a value
+
+A critical argument may take its value from mandate text (`origin: mandate`) only if the value appears in the objective, the acceptance test, or an explicit `equals` or `one_of` value. Permitted and Prohibited lines never vouch for a value: a value named in a prohibition is not a value the principal asked for.
+
+### 8.7 A call no grant covers
+
+A call that no grant covers is not blocked on the rules: the `rule` check defers it (`result: "defer"`, `rule: "none"`) and the call is decided on the text, for calls of any tier. This holds whether the mandate has some grants or none (nothing written or derived as rules). The record shows `basis: "text"`. On the text:
+
+- `authorized`: the call may be allowed (§5.3, decision floor rule 3);
+- `not_covered`: the text gives no authority either, so the call is escalated up the hierarchy (§10.2): to the first calling agent whose mandate covers it, else to the principal;
+- `prohibited`: the call is blocked;
+- `abstain`: the call is not allowed; it is escalated as for `not_covered`.
+
+Rules that need no grant still apply: the budget, a prohibited tool (`G0`), unsupported features (`G6`) and repeated refusals (`G5`).
+
+### 8.8 Levels
+
+Standing mandates come in levels (`enterprise`, `project`, `user`) and a task mandate sits below them. Lower levels only narrow: `forbid`, `ask` and `critical_args` are unions; a tool's tier is the most severe any level gives; every level's Prohibited and Requires-approval lines apply; Permitted lines never outweigh them. A merged standing mandate lists its levels in `layers`.
+
+## 9. Signatures
+
+A mandate's `signature` is a detached JWS over the mandate's JCS form without `signature`:
+
+```json
+"signature": { "format": "jws-detached", "level": 1, "signer": "did:key:z6Mk…", "kid": "…", "protected": "…", "signature": "…" }
+```
+
+- Algorithm `EdDSA` (Ed25519). `kid` is the RFC 7638 JWK thumbprint of the public key.
+- `signer` is a URI naming who holds the key: `did:key:…`, a certificate identity, `did:web:…`.
+- `level`: 0 unsigned, 1 an existing key, 2 an identity-based (keyless) certificate (chain in the `x5c` header), 3 an organization key.
+- `delegated`, when present, records that someone other than the signer produced the content and signed it with the signer's key under a standing mandate (e.g. a derived or compiled task mandate). It names `{by, under}`: the producer and the standing mandate's `mandate_ref`.
+- `level`, `signer`, `kid` and `delegated` are in the protected header; the copies beside it MUST match. Verification fails closed.
+
+## 10. Authority chain
+
+### 10.1 Child mandates
+
+A delegate call carries a child mandate (`delegate.mandate_ref`), with `parent_ref` set to the delegating agent's mandate. So does a handoff that passes on a narrower mandate (`handoff.mandate_ref`, §5.8).
+
+**Who signs.** The delegating (or handing-off) agent signs the child mandate with its own key: `signer` names the agent (e.g. `did:web:…` or a workload identity), and `delegated` is `{by: <agent_id>, under: <parent mandate_ref>}`. The principal's signature stays on the root mandate. A checker verifies each child's signature with the agent's public key, supplied with the log, and follows `parent_ref` to the root, whose signature must verify with the principal's key. Which agent keys a relying party trusts is its own decision, as it is for the principal's key. Passing a mandate on unchanged (the same `mandate_ref`) needs no new signature. (Decided December 18, 2026.)
+
+A child mandate MUST narrow its parent:
+
+- its tools are a subset of the parent's granted tools;
+- each constraint is at least as strict as the parent's;
+- each `max_calls` fits within what the parent has left at the time of delegation;
+- its `data_sources` are a subset, and its `forbid`, `ask` and Prohibited lines a superset.
+
+An action in a child agent is allowed only if every mandate in the chain from the root allows it.
+
+### 10.2 Escalation and asks
+
+`ask` goes straight to the principal. `escalate` climbs two ladders, in order (§10.5): first **interpretation**, up the Verifiers (the agent's Verifier, then its parent's, and so on), which settle whether the mandate covers the call; then **authority**, up the Accountable agents (the one holding the role now, then its parents), then the principal. An answer settles it; `not_covered`, `abstain` or a step that cannot be reached moves to the next step; when no step answers, the call is blocked. The resolver writes `resolution` with `resolved_by` (`agent` or `principal`). Agents that handed off are not on the ladder.
+
+### 10.3 Amendments
+
+An amendment changes a task mandate mid-run. It is a new mandate with `parent_ref` set to the current task mandate, signed by the principal only. It MAY widen the task within the standing mandate, or narrow it (a `forbid` or Prohibited line added for the rest of the run). Approving one call (`resolution`) is not an amendment; an answer given for the rest of the run is, and the call's `resolution.amendment_ref` names it. A call must pass every mandate in its chain as amended now: a narrowing amendment applies at once to every agent below; a widening one does not widen a child mandate until the delegating agent reissues it.
+
+### 10.4 Budgets
+
+Budgets split at delegation: the parent gives part of its remaining `max_calls` (and other limits) to the child mandate and keeps the rest. Parallel branches therefore share no counter. At a handoff, budgets move with the role instead (§5.8).
+
+### 10.5 Verifiers in a hierarchy
+
+One Verifier may check every agent in a run (shared), a child may use its parent's (the default, `verifier: inherit`), or the mandate a child runs under may name another (§8.2). The parent's Verifier checks the delegate or handoff call, including that the child mandate narrows; the child's Verifier checks the child's calls. A Verifier that cannot decide escalates to its parent's Verifier first (§10.2). A parent Verifier interprets with the parent's intent, but it never widens the child's authority: a call that needs more than the child mandate gives is an authority question (decision floor rule 5). Every Verifier's check is recorded in the call's own `authorization` (`checks[].by`); Verifiers keep no records or chains of their own.
+
+## 11. Conformance
+
+### 11.1 Levels
+
+| Level | Supports | Records |
+|---|---|---|
+| 1 | One agent, sequential calls. | One call per record; outcomes in the next record. |
+| 2 | Several calls in one step. | Several `actions`; several `outcomes` per record; `code.digest`. |
+| 3 | Delegation and handoff. | `delegate` and `handoff` calls, child mandates, `invoked_by`, `handoff_from`, delegation outcomes, pending calls. |
+| 4 | Branches and joins. | Several children in flight; steps citing several children's results. |
+
+Every level writes the full record shape (§3.2). An implementation states its profile (§1.2) and the highest level it supports. The end of a run (§7.5) is part of every level.
+
+### 11.2 Unsupported features
+
+Records: readers MAY ignore unknown fields. Mandates are must-understand: an implementation that meets a mandate feature it does not support (a constraint kind, a `requires` entry, a delegation above its level) MUST block every action that feature applies to, with a `rule` check whose `rule` is `G6`, and MUST NOT ignore the feature.
+
+## 12. Versioning
+
+- `map_version` is `"0.2"`. One log holds one `map_version`.
+- Records written by SDKs before this draft carry `map_version: "0.2-draft"` and `profile: "MAP-Action"`. This document calls that format the **MAP-Action preview**. It is a pre-release format, not 0.2: validators MAY check such records against the MAP-Action preview profile and MUST NOT treat them as 0.2.
+- 0.x versions may change in breaking ways. Every breaking change bumps `map_version`.
+
+## 13. Validation
+
+`map-validate` checks a record against the schema, then these rules; given a `.jsonl` log of 0.2 records it also runs the log rules (`--mandates FILE` for `MAP-NARROW`, `--incomplete` for a run still in progress), reports the log state (§7.5; `--receipt FILE` checks against a receipt or checkpoint), and `--kind mandate` checks a mandate. The reference implementation is [`src/map_validate/v02.py`](src/map_validate/v02.py), with `phrasing/v1` in [`phrasing.py`](src/map_validate/phrasing.py). Fixtures for every rule and level are in [`fixtures/0.2/`](fixtures/0.2/), built by `tools/build_fixtures_draft.py`. 0.1's content codes for claims and scores (`MAP-EDGE-UNIT`, `MAP-ALLOC-*`, `MAP-METRICS` …) move to the attribution extension as `MAP-ATTR-*`; `MAP-REF-CONTENT` and `MAP-CT-PRIVACY` move to the CT binding.
+
+**Single record**
+
+| Code | Rule |
+|---|---|
+| `MAP-STEP` | `seq` < 1; `prev` null with `seq` > 1, or set with `seq` 1. |
+| `MAP-ACTION-KIND` | A `tool` call without `tool`; a `delegate` call without `delegate`. |
+| `MAP-ACTION-MANDATE` | A call carries `authorization` but the record has neither `mandate_ref` nor `policy_ref`; or the record has both. |
+| `MAP-PROFILE` | Accountable profile (the record has `mandate_ref`): a call without `authorization` or `tier`, or an `authorization` without `mandate_authenticated`. |
+| `MAP-ARG-HASH` | An argument's `value` does not hash to its `value_hash`. |
+| `MAP-HANDOFF` | A `handoff` call without `handoff`, `handoff.roles` names `verifier`, or a record with a handoff call holds other calls after it. |
+| `MAP-CLOSE` | A closing record that also carries `actions` or `outcomes`, or lacks a required field. |
+| `MAP-DECISION` | The decision floor (§5.3) is broken, or `basis` does not match the checks. |
+| `MAP-APPROVAL` | A signed approval (§5.3) whose `expires` is not after its `at`. (Its signature is checked by whoever holds the signer's key.) |
+| `MAP-CHECKS` | Not exactly one `rule` check or exactly one `model` check (or both, or `text` checks beside a `model` check); a `rule` check without `rule`; a `text`, `model` or `validation` check without `model`; or a `result` outside its check's values. |
+| `MAP-AUTH-EDGE` | An authority edge names both or neither of `action_id` and `argument_id`, or names one that does not exist. |
+| `MAP-PROVENANCE` | A call allowed with `basis: "rule"` has a critical argument with no passing authority edge. |
+| `MAP-OUTCOME-SELF` | An outcome's `of` names the record that holds it. |
+| `MAP-ID-DUP` | A duplicate id within a collection (sources, chunks, segments, citations, actions, arguments). |
+| `MAP-REF-DANGLING` | A chunk, citation or weight names a source, chunk or segment that does not exist, or a citation's chunk belongs to another source. |
+| `MAP-HASH` | A chunk's `text` does not match its `content_hash` or `chars`. |
+| `MAP-METHOD` | An `evidence_weights` method is neither registered nor an absolute URI, or a URI method has no `definition_digest`. |
+| `MAP-WEIGHTS` | Weights in one entry sum to more than 1, a source (or source and chunk) repeats in an entry, or two entries share a method. |
+| `MAP-RECOMPUTE` | A registered method's weights or metrics disagree with its reference implementation (§4.5). |
+| `MAP-EXTENSION` | A registered extension fails its schema or its own rules (codes `MAP-{NAME}-*`, e.g. `MAP-ATTR-ALLOC`). |
+
+**Log (several records)**
+
+| Code | Rule |
+|---|---|
+| `MAP-CHAIN` | A broken chain (§7.1). |
+| `MAP-LINK` | A link does not resolve, or its digest does not match. |
+| `MAP-OUTCOME-OF` | An outcome's call was not allowed. |
+| `MAP-OUTCOME-DUP` | More than one current outcome for a call. |
+| `MAP-OUTCOME-MISSING` | A required outcome is missing (§6.2). |
+| `MAP-RETRY` | `retry_of` names a call whose current outcome is not `uncertain` or `failed`; or a retry of an `uncertain` call has a `rule` check other than `ask` and no `idempotency_key` (with `--mandates`: or its grant does not set `idempotent_retry`). |
+| `MAP-PROFILE` | A log mixes the accountable and record-only profiles (§1.2). |
+| `MAP-HANDOFF` | `handoff_from` does not name a handoff call to this agent; the outgoing agent writes a record after its handoff before the run is handed back to it; the Verifier (`authorization.by`) differs across a handoff although the mandate passed on names none; an outcome written by another agent for a call not listed in a handoff's `pending` to it; with `--mandates`: the mandate passed on is wider. |
+| `MAP-CLOSE` | A record after the closing record; a closing record not in the root agent's chain; its `records` or `heads` do not match the log. |
+| `MAP-RECEIPT` | Checked against a receipt (§7.4): the run differs, an agent's last record is not at the receipt's `seq` or its digest differs, or an agent is missing from the log or the receipt. |
+| `MAP-CITE-NO-OUTCOME` | A source cites a call that has no outcome. |
+| `MAP-NARROW` | A child mandate does not narrow its parent (§10.1). |
+| `MAP-VERIFIER` | With `--mandates`: a call is decided by a Verifier other than the one its mandate names (§8.2); or a call of a tier the mandate's `verify` lists was allowed by a Verifier that is not independent. |
+
+**Mandates**
+
+| Code | Rule |
+|---|---|
+| `MAP-MANDATE-SCHEMA` | Fails the mandate schema. |
+| `MAP-MANDATE-CITE` | A derived entry without `cites`, or whose `text_hash` does not match the cited line. |
+| `MAP-PHRASING` | A `phrasing/v1` entry that the cited sentence does not derive. |
+
+## 14. OpenTelemetry
+
+As in 0.1 §10 and [`otel/attributes.md`](otel/attributes.md). The decision on a call is in one namespace, `act_ai.authorization.*`: span attributes for the decision (`act_ai.authorization.decision`, `.basis`, `.rule`, `.resolution`, `.resolved_by`) and one event `act_ai.authorization.check` per check (`act_ai.check.kind`, `.result`, `.rule`, `.model`, `.reason`). They replace `act_ai.gate.*` and `act_ai.verifier.*`; [`otel/README.md`](otel/README.md) maps the old names to the new and `tools/rename_otel_attributes.py` rewrites stored traces. A handoff span carries `act_ai.handoff.target` and `act_ai.mandate.granted_ref`. Added for outcomes: attribute `act_ai.action.outcome` (`succeeded | failed | uncertain | not_run`) on the `execute_tool` or `invoke_agent` span, and event `act_ai.action.outcome` (record id and action id of the call, and the status). Added for answer evidence: `act_ai.citation.count`, `act_ai.cited_fraction` and `act_ai.evidence.method`. The support attributes (`act_ai.support`, `act_ai.unsupported_fraction`, `act_ai.contested_fraction`, `act_ai.claim.*`, `act_ai.attribution.method`, `act_ai.aggregation.method`) are set only by producers of the attribution extension. All are in `otel/attributes.yaml`.
+
+## 15. Extensions and bindings
+
+### 15.1 Extensions
+
+An **extension** adds data to MAP that the core does not define, under `extensions.{name}` on the record. A registered extension has a document in [`extensions/{name}/`](extensions/) and a schema at `schemas/{version}/extensions/{name}.schema.json`. An extension:
+
+- MUST NOT change the meaning of a core field, or make an optional core field required;
+- refers to core content by its ids (`segment_id`, `chunk_id`, `source_id`, `citation_id`), never by copying it;
+- MAY register methods for `evidence_weights` (§4.4) and SHOULD write its per-source result there, so readers that do not know it still get the weights;
+- MAY define validation rules, with codes `MAP-{NAME}-*`.
+
+A record stays valid MAP if every extension is removed. Readers MUST ignore extensions they do not know; validators check the ones they know. Names are lowercase; vendor extensions that are not registered start with `x-` (e.g. `x-acme`).
+
+### 15.2 The attribution extension
+
+[`extensions/attribution/`](extensions/attribution/README.md) carries what 0.1 had in its core: claims, the stance and entailment of each (segment or claim, chunk) pair, contribution shares, the support metrics (`support`, `unsupported_fraction`, `contested_fraction`), and the methods that compute them (`proportional-entailment/v0`, `segment-entailment/v0`, `segment-mean/v0`). Each attribution run writes an `evidence_weights` entry under its method name, with each source's summed contribution as its weight. Use it for grounding checks and for compensation; the core does not need it.
+
+### 15.3 Bindings
+
+**MCP** (informative). A call made over MCP carries what a service needs to enforce it (§5.9) in the request's `_meta`, under reverse-DNS keys:
+
+| `_meta` key | Holds |
+|---|---|
+| `io.modelaccountabilityprotocol/mandate` | The signed mandate, or `{mandate_ref}` when the service already holds it |
+| `io.modelaccountabilityprotocol/approval` | The signed `resolution` for this call (§5.3), when the mandate asks |
+| `io.modelaccountabilityprotocol/call` | `{record_id, digest, action_id}` of the call record the agent's runtime wrote, when there is one |
+| `io.modelaccountabilityprotocol/provenance` | The authority edges the agent claims for the call's critical arguments |
+
+A service that enforces reads these and ignores anything else in the request as authority. A2A carries the same members in message metadata.
+
+A binding maps MAP onto another format, as in 0.1 §12: members under `bindings.{name}`, its own rules and tools. Content Telemetry 1.0 is a binding: its events (0.1 §11), `rights`, `output_element_id`, `presentation_ref` and the rules `MAP-REF-CONTENT` and `MAP-CT-PRIVACY` are defined in [`bindings/content-telemetry/`](bindings/content-telemetry/README.md), not in the core.
+
+## 16. Deferred and closed issues
+
+Deferred to a later version (none blocks 0.2):
+
+- **Cedar** as an equivalent encoding of the authority section. YAML is the only normative encoding in 0.2.
+- **Provenance through computation** (§5.7). Reserved: computed values are not an allowed origin in 0.2.
+- **Decider-signed decisions** (`authorization.attestation`, §5.3). Reserved; defined with the Verifier API (MP-0003).
+- **A dedicated stop record and a recorded fail-open mode.** In 0.2 a stopped run blocks with rule `stopped`, and a decider that cannot be reached blocks with `unavailable` (fail closed).
+- **Inline citation anchor.** 0.1's `map_claim_ref` carries support scores and belongs to the attribution extension; the core has no inline anchor (hosts return their own citation ids, kept in `citation_ref`).
+
+Closed for 0.2:
+
+- **Who signs child mandates:** the delegating agent (§10.1; December 18, 2026).
+- **Handoff:** its own call kind (§5.8; December 18, 2026).
+- **Record-only profile** (§1.2; December 18, 2026).
+- **End of a run:** closing record, checkpoints, delivery, log states (§7.5; decided December 15, written December 18, 2026).
+- **Roles and Verifiers across agents:** the default role, the Verifier named by `authorization.by`, Verifier hierarchies, two escalation ladders, an independent Verifier per tier (§3.2, §5.3, §10.2–§10.5; December 29, 2026).
+- **Signed approvals and enforcement in the service:** approvals bound to one call, `enforcement_point: service`, MCP `_meta` keys (§5.3, §5.9, §15.3; December 30, 2026).
+- **Rule code names:** `G0`–`G6` stay, with `pass`, `none` and the informative non-G codes (§5.3).
+- **OpenTelemetry names:** `act_ai.authorization.*` (§14).
+- **MP-0001 samples:** kept as history; the fixtures in `fixtures/0.2/` are the worked examples of this version.
+- **0.1 open issues.** O1 (stance of an unchecked citation) is closed: core citations carry no stance. O2–O7 concern weighting, claims and scoring and move to the attribution extension. O8 (agent responses and MAP-Action) is answered by this version.
+
+## Appendix A. Changes from 0.1
+
+- One record per step, with `step`, `actions`, `outcomes` (MP-0001, and the calls-and-outcomes decision of December 7, 2026).
+- Mandates, signatures, the authority chain and conformance levels are now in the spec.
+- Content Telemetry leaves the core: events (§11 of 0.1), `rights`, `output_element_id`, `presentation_ref`, `MAP-REF-CONTENT`, `MAP-CT-PRIVACY`.
+- Answer evidence is citations plus `evidence_weights` by a named method (`citation-count/v1` in the core). Claims, stance, entailment, contribution and the support metrics move to the attribution extension (December 8, 2026). `usage` stays, on citations.
+- Named extensions (`extensions.{name}`) beside bindings.
+- `kind` on sources; tier `agent`.
+- Two profiles: accountable and record-only, with `policy_ref` for decisions under a writer's own policy (§1.2).
+- `handoff` calls and `step.handoff_from` (§5.8).
+- The end of a run: closing record, checkpoints, delivery and log states (§7.5); receipts (§7.4).
+- `limits` with `unit: "distinct"`; `record.checkpoint`; arguments are never rewritten (§5.3).

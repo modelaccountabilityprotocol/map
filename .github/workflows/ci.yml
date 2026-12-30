@@ -32,7 +32,7 @@ jobs:
         # git status, not git diff: it also catches fixture files the builders write that were never committed.
         run: |
           python tools/build_fixtures.py
-          python tools/build_fixtures_draft.py
+          python tools/build_fixtures_0_2.py
           changed="$(git status --porcelain fixtures/)"
           if [ -n "$changed" ]; then
             echo "::error::fixtures/ differs from what tools/build_fixtures*.py write; rebuild and commit them"
@@ -42,10 +42,10 @@ jobs:
       - run: pytest -q -rs
       - name: All valid fixtures pass
         run: map-validate fixtures/0.1/valid/*.json
-      - name: 0.2 draft logs and mandates pass
+      - name: 0.2 logs and mandates pass
         run: |
-          for f in fixtures/draft/logs/valid/*.jsonl; do map-validate "$f" --mandates "${f%.jsonl}.mandates.json"; done
-          map-validate --kind mandate fixtures/draft/mandates/valid/*.json
+          for f in fixtures/0.2/logs/valid/*.jsonl; do map-validate "$f" --mandates "${f%.jsonl}.mandates.json"; done
+          map-validate --kind mandate fixtures/0.2/mandates/valid/*.json
 
   docs:
     name: docs

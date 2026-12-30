@@ -46,8 +46,10 @@ reads the mandate, not the agent’s reasoning.
 | In the agent’s process | `mactp` around your tool loop | `in_process` |
 | In a hook the host calls before each tool | A Claude Code `PreToolUse` hook (planned) | `hook` |
 | In a gateway between the agent and its tools | An MCP gateway (planned) | `gateway`, `proxy` |
+| In the tool's own service, before it acts | `mactp.service.ServiceCheck` in an MCP tool server | `service` |
 
 The further the Verifier sits from the agent, the less the agent’s own process can interfere with it or with the log.
-`mactp` 0.2.0a2 runs in process; see [status and limits](/docs/getting-started/status/).
+`mactp` 0.2.0 runs in process, and its `ServiceCheck` lets a tool's own service check each call again (§5.9); see
+[status and limits](/docs/getting-started/status/).
 
 See [Mandates](/docs/learn/mandates/) and [Records](/docs/learn/records/).

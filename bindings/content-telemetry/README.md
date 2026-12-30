@@ -200,7 +200,7 @@ The SDK's tests (`python-sdk/tests/test_content_telemetry.py`) validate the view
 
 ## 12. MAP 0.2 records
 
-*Added December 8, 2026, with the MAP 0.2 draft (SPEC-0.2-draft.md). Sections 2–9 describe MAP 0.1 events and records; this section says what changes for 0.2.*
+*Added December 8, 2026, with the MAP 0.2 draft (SPEC.md). Sections 2–9 describe MAP 0.1 events and records; this section says what changes for 0.2.*
 
 MAP 0.2 has no event stream in its core: a record already states what was in the step's context (`sources`, `chunks`) and what the output cites (`citations`). So the CT lifecycle events that a 0.1 producer had to emit come from the records themselves:
 
@@ -213,11 +213,11 @@ MAP 0.2 has no event stream in its core: a record already states what was in the
 - **Session.** `context.session_id`, else the record's `step.run_id`. `bindings.ct.session_id` still overrides.
 - **Content identity.** CT needs `content_url` or `content_id` on content events. A source without either gets a derived `content_id`: `map:call:{record_id}:{action_id}` for a tool result (the call it came from), `map:record:{record_id}` for another agent's output, else `map:{record_id}:{source_id}`. The report lists each derived id.
 - **Evidence.** `data.evidence` uses the scheme `https://modelaccountabilityprotocol.io/map/0.2`; `digest` is the 0.2 record digest (JCS without `attestation.signature`) of the record as served.
-- **Privacy.** As section 8. A 0.2 record is served redacted (SPEC-0.2-draft §4.6: no chunk text, argument values, outcome content, rationale text, or claim text in the attribution extension) when the paired turn requires it or no level is known.
+- **Privacy.** As section 8. A 0.2 record is served redacted (SPEC.md §4.6: no chunk text, argument values, outcome content, rationale text, or claim text in the attribution extension) when the paired turn requires it or no level is known.
 - **Findings** (MAP-side, never projected): each `evidence_weights` entry; and, when the record carries the attribution extension, per run: citation verdicts (section 5's rules, using the run's edges for the citation: those naming its `citation_id`, else those on the cited chunk for the cited segment or its claims), content with contribution that was never cited, and content that refutes the output. Without the extension there are no verdicts: a 0.2 citation carries no stance.
 - One run of the tool takes records of one `map_version`.
 
-The SDK's tests check the 0.2 view against CT's conformance runner (CT @ 7da55f2) on the level 1 and level 4 fixture logs of `map-spec/fixtures/draft/`.
+The SDK's tests check the 0.2 view against CT's conformance runner (CT @ 7da55f2) on the level 1 and level 4 fixture logs of `map-spec/fixtures/0.2/`.
 
 ## 11. Open items for the CT maintainers
 

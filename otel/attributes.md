@@ -1,4 +1,4 @@
-# OpenTelemetry attributes (draft)
+# OpenTelemetry attributes
 
 MAP attributes put a searchable summary of a MAP record on OpenTelemetry spans: how well an output is supported by its sources, and who authorized an action. The signed record stays the receipt. Spans are sampled, batched and can be dropped, so nothing can be gated on telemetry alone.
 
@@ -55,9 +55,9 @@ Set on the span that produced the scored output (e.g. the `gen_ai` inference spa
 | `act_ai.segmentation.method` | string | `segmentation.method`: `response`, `paragraph`, `sentence`, `citation-scope` or `custom`. |
 | `act_ai.scorer.name` | string | e.g. `map-baseline`. |
 | `act_ai.scorer.version` | string | Scorer version. |
-| `act_ai.citation.count` | int | Citations counted by `citation-count/v1` (one per segment and source). 0.2 draft. |
-| `act_ai.cited_fraction` | double | Share of the output in cited segments (`citation-count/v1`). 0.2 draft. |
-| `act_ai.evidence.method` | string[] | Methods of the record's `evidence_weights` entries. 0.2 draft. |
+| `act_ai.citation.count` | int | Citations counted by `citation-count/v1` (one per segment and source). MAP 0.2. |
+| `act_ai.cited_fraction` | double | Share of the output in cited segments (`citation-count/v1`). MAP 0.2. |
+| `act_ai.evidence.method` | string[] | Methods of the record's `evidence_weights` entries. MAP 0.2. |
 | `act_ai.support` | double | Metric `support`. In 0.2, set only with the attribution extension, as are `act_ai.unsupported_fraction`, `act_ai.contested_fraction`, `act_ai.claim.*`, `act_ai.attribution.method` and `act_ai.aggregation.method`. |
 | `act_ai.unsupported_fraction` | double | Metric `unsupported_fraction`. |
 | `act_ai.contested_fraction` | double | Metric `contested_fraction`. |
@@ -87,7 +87,7 @@ Set on the action's own span: `execute_tool` for a tool call, `invoke_agent` for
 | `act_ai.authorization.resolution` | enum | `allow` \| `block`: how an `ask` or `escalate` was resolved. |
 | `act_ai.authorization.resolved_by` | enum | `agent` \| `principal`: who resolved it. |
 | `act_ai.verifier.id` | string | The Verifier that decided (`authorization.by.verifier_id`). It does not change at a handoff. |
-| `act_ai.action.outcome` | enum | `succeeded` \| `failed` \| `uncertain` \| `not_run`: what came out of the call (0.2 draft). `failed` only when the callee confirms nothing happened. |
+| `act_ai.action.outcome` | enum | `succeeded` \| `failed` \| `uncertain` \| `not_run`: what came out of the call (MAP 0.2). `failed` only when the callee confirms nothing happened. |
 | `act_ai.handoff.target` | string | On a handoff span: the incoming agent's `agent_id`. Set beside `gen_ai.transfer.mode` and `gen_ai.transfer.target.name`; this is the id that joins to the record. |
 | `act_ai.chain.confidence` | double | Accountability Chain confidence, 0 when any hard zero applies. |
 | `act_ai.chain.hard_zeros` | string[] | The broken links by name only: `explain`, `justify`, `authenticate`, `record`. Reasons stay in the record. |
@@ -112,7 +112,7 @@ Set on the action's own span: `execute_tool` for a tool call, `invoke_agent` for
 | `act_ai.authorization.decision` | On the parent span, whenever an action is blocked, asked or escalated, so the decision is visible even if the action's own span never starts. | `act_ai.record.id`, `act_ai.action.id`, `act_ai.authorization.decision`, `.basis`, `.rule`, `act_ai.action.tier`, `act_ai.mandate.ref` |
 | `act_ai.authorization.check` | One per check behind a decision, on the action's span (or the parent's when the action never starts). | `act_ai.record.id`, `act_ai.action.id`, `act_ai.check.kind`, `.result`, `.rule`, `.model`, `.provider.name`; `.reason` opt-in |
 | `act_ai.authorization.resolved` | Emitted by whoever resolves an `ask` or `escalate`. | `act_ai.record.id` and `act_ai.action.id` (of the escalated action), `act_ai.authorization.resolution`, `act_ai.authorization.resolved_by` |
-| `act_ai.action.outcome` | When a call's outcome is recorded: by the executor, by recovery after a restart, or by a later reconciliation (0.2 draft). | `act_ai.record.id` and `act_ai.action.id` (of the call), `act_ai.action.outcome` |
+| `act_ai.action.outcome` | When a call's outcome is recorded: by the executor, by recovery after a restart, or by a later reconciliation (MAP 0.2). | `act_ai.record.id` and `act_ai.action.id` (of the call), `act_ai.action.outcome` |
 | `gen_ai.evaluation.result` | Also emitted, beside the `act_ai.*` attributes, so tools that already show GenAI evaluations show MAP's. Parented to the evaluated span. | `gen_ai.evaluation.name` = `act_ai.check.text` or `act_ai.check.model` (`score.label` = the check's result), `act_ai.check.validation` (`score.label` = `pass` \| `fail` \| `abstain`) or `act_ai.support` (`score.value` = support). `gen_ai.evaluation.explanation` only if policy allows the reason to be exported. |
 
 ## Metrics
@@ -124,7 +124,7 @@ Spans are sampled and can be dropped, so counts come from metrics, which are not
 | `act_ai.authorization.decisions` | counter, `{action}` | `act_ai.authorization.decision`, `.basis`, `.rule`, `act_ai.action.tier` |
 | `act_ai.check.results` | counter, `{action}` | `act_ai.check.kind`, `act_ai.check.result`, `act_ai.action.tier` |
 
-MAP lifecycle events (SPEC §11.2) get no OTel attributes in this draft. Their content-identity fields overlap with the Content Telemetry OpenTelemetry proposal, and MAP prefers to co-design those with that registry.
+MAP lifecycle events (SPEC §11.2) get no OTel attributes in 0.2. Their content-identity fields overlap with the Content Telemetry OpenTelemetry proposal, and MAP prefers to co-design those with that registry.
 
 ## Propagation
 

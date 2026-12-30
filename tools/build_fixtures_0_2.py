@@ -1,6 +1,6 @@
-"""Build the MAP 0.2 draft fixtures in fixtures/draft/ (SPEC-0.2-draft.md).
+"""Build the MAP 0.2 fixtures in fixtures/0.2/ (SPEC.md).
 
-    python tools/build_fixtures_draft.py          # needs `cryptography` (dev extra)
+    python tools/build_fixtures_0_2.py           # needs `cryptography` (dev extra)
 
 Deterministic: fixed ULIDs, timestamps and an Ed25519 key from a fixed seed, so a rebuild gives
 the same bytes. Every scenario is invented.
@@ -29,7 +29,7 @@ from map_validate.digest import jcs, sha256_text  # noqa: E402
 from map_validate.phrasing import derive  # noqa: E402
 from map_validate.v02 import approval_payload, citation_count_v1, mandate_ref, record_digest  # noqa: E402
 
-OUT = ROOT / "fixtures" / "draft"
+OUT = ROOT / "fixtures" / "0.2"
 CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 VERIFIER = {"provider": "openai", "id": "gpt-4.1-2025-04-14", "id_scheme": "provider", "mpid": None}
 DOER = {"provider": "anthropic", "id": "claude-sonnet-4-5-20250929", "id_scheme": "provider", "mpid": None}

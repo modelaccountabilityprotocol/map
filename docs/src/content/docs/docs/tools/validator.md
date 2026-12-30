@@ -20,6 +20,6 @@ Exit status 0 means valid, 1 invalid. Each finding has a code (`MAP-CHAIN`, `MAP
 
 ## Conformance
 
-`fixtures/draft/` in the map repo holds valid and invalid records, logs and mandates for every 0.2 feature, at each
+`fixtures/0.2/` in the map repo holds valid and invalid records, logs and mandates for every 0.2 feature, at each
 conformance level; each invalid file is tagged with the finding it must raise. An SDK copies them at a pinned commit and
 runs them as its conformance tests (`mactp` does: `schema/PINNED.json`). The 0.1 fixtures are in `fixtures/0.1/`.

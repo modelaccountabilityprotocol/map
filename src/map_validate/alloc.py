@@ -1,4 +1,4 @@
-"""Reference math for allocation method ``proportional-entailment/v0`` (SPEC.md §5).
+"""Reference math for allocation method ``proportional-entailment/v0`` (SPEC-0.1.md §5).
 
 Everything here is deterministic and dependency-free so that SDKs in other
 languages can port it line by line. Values are compared with ``TOLERANCE``.

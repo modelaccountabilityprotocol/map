@@ -1,4 +1,4 @@
-"""Checks for MAP 0.2 (draft): records, logs and mandates (SPEC-0.2-draft.md §13).
+"""Checks for MAP 0.2: records, logs and mandates (SPEC.md §13).
 
 Single-document checks run on one record or one mandate. Log checks need every record of a
 run, in write order, and (for MAP-NARROW) the mandates the records cite.
@@ -18,7 +18,7 @@ from .checks import Finding, _errors, _schema_dir, _validator, load_schema
 from .digest import jcs, sha256_text
 
 VERSION = "0.2"
-SCHEMA_DIR = "draft"  # schemas/draft/ until 0.2 is released
+SCHEMA_DIR = "0.2"  # schemas/0.2/ (released with MAP 0.2)
 SEVERE = ("consequential", "irreversible")
 TOL = 1e-3
 EVIDENCE_KINDS = ("document", "tool_result", "agent_output", "memory")
@@ -167,7 +167,7 @@ def record_findings(rec: dict) -> list[Finding]:
 # ---------- answer evidence (§4) ----------
 
 def citation_count_v1(rec: dict) -> tuple[list[dict], dict]:
-    """Reference implementation of ``citation-count/v1`` (SPEC-0.2-draft §4.5): (sources, metrics)."""
+    """Reference implementation of ``citation-count/v1`` (SPEC.md §4.5): (sources, metrics)."""
     pairs = []
     for c in rec.get("citations") or []:
         if (c["segment_id"], c["source_id"]) not in pairs:
