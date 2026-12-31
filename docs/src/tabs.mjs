@@ -19,11 +19,10 @@ export const TOPICS = [
   {
     id: 'spec',
     label: 'Specification',
-    link: '/specification/0.1/',
+    link: '/specification/0.2/',
     icon: 'document',
     items: [
-      { label: 'Version 0.1 (latest)', items: ['specification/0.1', 'specification/0.1/record', 'specification/0.1/changelog'] },
-      { label: 'Draft 0.2', items: auto('specification/draft') },
+      { label: 'Version 0.2 (latest)', items: auto('specification/0.2') },
       { label: 'Extensions', items: auto('extensions') },
     ],
   },

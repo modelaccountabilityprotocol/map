@@ -16,7 +16,7 @@ SDK support is planned per SDK, keyed to the levels below: Python in [python-sdk
 
 | Milestone | Spec | Validator | Python SDK |
 |---|---|---|---|
-| 0.1: content records | SPEC.md 0.1 | 0.1 schemas and checks | — |
+| 0.1: content records | 0.1 (tag `validator-v0.1.0`) | 0.1 schemas and checks | — |
 | 0.2: protocol complete (week 1) | Record, MANDATE.md, authority chain, DAG, conformance | 0.2 schemas, single-document checks | — |
 | Level 1 (weeks 2–3) | — | Per-agent hash chain over a log | `mactp` 0.2.0, 0.2.1 |
 | Level 2 (week 4) | — | Parallel calls within one step | 0.2.2 |
@@ -24,10 +24,10 @@ SDK support is planned per SDK, keyed to the levels below: Python in [python-sdk
 | Level 4 (week 6) | — | Root-to-leaves DAG walk | 0.2.4 |
 | Coding profile | Constraint kinds already in 0.2 | Fixtures | Coding release |
 
-## 0.1: content records (current)
+## 0.1: content records (kept at the [`validator-v0.1.0`](https://github.com/modelaccountabilityprotocol/map/tree/validator-v0.1.0) tag; not on `main` since Dec 30, 2026)
 
 - [x] SPEC.md 0.1: one record per model output, segments, sources, chunks, evidence, three attribution levels
-- [x] JSON Schemas, `map-validate`, valid and invalid fixtures, SPUR Content Telemetry view
+- [x] JSON Schemas, `map-validate`, valid and invalid fixtures
 - [x] OpenTelemetry attributes in `act_ai.*` (Dec 1), OTel review applied (Dec 2)
 - [x] MP-0001 samples for the one-record draft (`proposals/mp-0001/samples/`, 01–05)
 - [ ] README rewrite (example record, assumptions table, repository family table are stale)
@@ -46,7 +46,7 @@ Everything below is written into the spec in this milestone, including features 
 **Spec**
 
 - [x] **Answer evidence without scoring in the core** (decided Dec 8): citations (segment → source or chunk, as the model gave them, no stance or score) and `evidence_weights` by a named method; the method registry defines how weights are computed; core method `citation-count/v1`. Claims, stance, entailment, contribution and support metrics move to the attribution extension (`extensions.attribution`), which writes its result as an `evidence_weights` entry; named extensions beside bindings
-- [x] Take SPUR / Content Telemetry out of the core: lifecycle and measurement events (§11), event schema and streams, `sources[].rights`, `output_element_id`, `presentation_ref`, `MAP-REF-CONTENT`, `MAP-CT-PRIVACY` move to the CT binding; `contribution` becomes optional, defined by the attribution method; `usage` stays in the core (agents report it when they can). Wording is neutral (the party relying on a record is a user or an agent); publisher and content-creator notions move to the binding. The core keeps the hooks a binding needs: `record_id` + record digest, `session_id` / `turn_id` / `output_id`, source `content_url` / `content_id` / `content_version`, chunk `content_hash`, `segment_id` + `excerpt_hash`, `citation_ref`, `bindings.{name}` members
+- [x] Take content lifecycle and measurement events out of the core: events (§11), event schema and streams, `sources[].rights`, `output_element_id`, `presentation_ref`, `MAP-REF-CONTENT` and the binding privacy check leave the core; `contribution` becomes optional, defined by the attribution method; `usage` stays in the core (agents report it when they can). Wording is neutral (the party relying on a record is a user or an agent); publisher and content-creator notions move to the binding. The core keeps the hooks a binding needs: `record_id` + record digest, `session_id` / `turn_id` / `output_id`, source `content_url` / `content_id` / `content_version`, chunk `content_hash`, `segment_id` + `excerpt_hash`, `citation_ref`, `bindings.{name}` members
 - [x] Promote MP-0001 into SPEC.md 0.2: one record per step, `actions[]` with `authorization`, `sources` with `call_ref {record_id, digest, action_id}`, ULID `record_id`, `issued_at`
 - [x] Step identity, present from level 1 with defaults: `step.run_id`, `step.agent.agent_id`, `step.agent.role`, `step.seq`, `step.prev`
 - [x] Action fields: `kind` (`tool | delegate`), `delegate.agent_id`, `delegate.mandate_ref`, `tool_call_id`, `enforcement_point` (`in_process | hook | gateway | proxy`), `embodiment` (`role | agent | service`)
@@ -70,20 +70,20 @@ Everything below is written into the spec in this milestone, including features 
 - [x] Budgets split at delegation, so parallel branches share no counter
 - [x] Conformance levels 1–4 and the unsupported-feature rule
 - [x] Versioning: one log holds one `map_version`; readers may ignore unknown record fields; mandates are must-understand
-- [ ] Cedar as an equivalent encoding of the authority section (YAML is normative) *(open: see decisions)*
+- [ ] Cedar as an equivalent encoding of the authority section (YAML is normative) *(deferred Dec 18; a record-only writer may already name a Cedar policy in `policy_ref`)*
 - [x] OTel: fields above mapped to `act_ai.*` where needed (`act_ai.mandate.granted_ref` exists)
 
 **Decided Dec 11 (to do in this milestone)**
 
-- [ ] Rename the OTel names `act_ai.gate.*` and `act_ai.verifier.*` into one namespace, `act_ai.authorization.*` (span attributes for the decision; one `act_ai.authorization.check` event per check; metrics and evaluation names to match) in `otel/attributes.{yaml,md}`; mapping table old → new; a script that rewrites stored traces (OTLP JSON / JSON Lines) by the table
-- [ ] Split the spec into three parts: the record (MAP), the mandate (MANDATE.md: format, signing, composition, what the Verifier's results mean) and the accountable step that joins them (`mandate_ref`, `authorization`, provenance); `mandate_ref` and `authorization` optional on calls, with a "record only" profile
+- [x] Rename the OTel names `act_ai.gate.*` and `act_ai.verifier.*` into one namespace, `act_ai.authorization.*` (span attributes for the decision; one `act_ai.authorization.check` event per check; metrics and evaluation names to match) in `otel/attributes.{yaml,md}`; mapping table old → new; a script that rewrites stored traces (OTLP JSON / JSON Lines) by the table. Done Dec 18 (`otel/README.md`, `tools/rename_otel_attributes.py`)
+- [x] Split the spec into three parts: the record (MAP), the mandate (MANDATE.md: format, signing, composition, what the Verifier's results mean) and the accountable step that joins them (`mandate_ref`, `authorization`, provenance); `mandate_ref` and `authorization` optional on calls, with a "record only" profile. Done Dec 18: a section map in §1.2 rather than renumbering, so links hold; profiles accountable and record-only, with `policy_ref`
 - [ ] Guide (site docs, not normative): ways to write MANDATE.md (by hand, text-first phrasings, generated from tool descriptions with a model, as EXP-01's blind mandates were) and how a hierarchy of mandates (standing levels, task, child mandates) is read and resolved. No capability manifest in the spec: MANDATE.md is the input
 
 **Decided Dec 13 (to do in this milestone; from the Runlayer comparison)**
 
-- [ ] §5.3: a checker never changes the arguments that run. It allows, blocks, asks or escalates; a call with other arguments is a new call the agent proposes. (Runlayer's hooks can rewrite arguments; a record would then show a call the agent did not make)
-- [ ] `limits` count distinct values as well as sums: e.g. at most one `repo` per run (`{tools, arg, max, unit: "distinct"}`); `G2` when spent; uncertain calls count. Schema, validator and fixtures
-- [ ] List the non-G rule codes implementations use, as informative: `unauthenticated`, `level` (signed below the required level), `stopped` (the run was stopped). A dedicated stop record and a recorded fail-open mode wait for a later version
+- [x] §5.3: a checker never changes the arguments that run. It allows, blocks, asks or escalates; a call with other arguments is a new call the agent proposes. (Runlayer's hooks can rewrite arguments; a record would then show a call the agent did not make). Done Dec 18
+- [x] `limits` count distinct values as well as sums: e.g. at most one `repo` per run (`{tools, arg, max, unit: "distinct"}`); `G2` when spent; uncertain calls count. Schema, validator and fixtures. Done Dec 18 (spec and schema; validator check of spent limits is the SDK's run-time matter)
+- [x] List the non-G rule codes implementations use, as informative: `unauthenticated`, `level` (signed below the required level), `stopped` (the run was stopped). A dedicated stop record and a recorded fail-open mode wait for a later version. Done Dec 18, with `unavailable`
 
 **Decided Dec 15 (to do in this milestone; from the clean-room review, actai-side folder `repro-0.2`)**
 
@@ -97,24 +97,40 @@ A 0.2 log was found not to be tamper-evident at its end: nothing commits to the 
 
 *In this milestone, before 0.2 is released (SDK side in mactp 0.2.0):*
 
-- [ ] Closing record: written at the end of a run; `status: completed | aborted | recovered`, record count and head digest per agent, `closed_by` (`executor | recovery`). A recovery that marks open calls `uncertain` (§6.2) also closes the run
-- [ ] Checkpoints: the head digest (`run_id`, `agent_id`, `seq`, `digest`), optionally acknowledged by the recipient's signature, handed to the principal or a witness after every allowed `consequential` and `irreversible` call, with every ask, and at the close. Fixed size (one `sha256:` digest, 71 characters), whatever the log's size
-- [ ] Delivery policy: best effort by default (queued and retried; the digest can always be recomputed from the log); a standing mandate can require it (`record.checkpoint: required`), in which case consequential and irreversible calls are blocked while delivery fails (rule code `unavailable`)
-- [ ] Log states for a checker: `complete` (chain intact, closing record, head matches the receipt or last checkpoint), `open` (chain intact, no closing record; report the range anchored by the last checkpoint), `broken`
-- [ ] Rule code `unavailable` in the non-G list: a decider, signer or required checkpoint recipient could not be reached; the call is blocked and recorded (fail closed, Dec 13)
-- [ ] Decider-signed decisions: a decider other than the writer (remote Verifier, MP-0003) may sign its decision together with `step.prev`; the writer cannot then rewrite the log without breaking signatures it cannot make
-- [ ] Schema, validator (`MAP-CLOSE`, `MAP-CHECKPOINT`, log states) and fixtures for the above
+- [x] Closing record: written at the end of a run; `status: completed | aborted | recovered`, record count and head digest per agent, `closed_by` (`executor | recovery`). A recovery that marks open calls `uncertain` (§6.2) also closes the run. Done Dec 18 (§7.5, `close`)
+- [x] Checkpoints: the head digest (`run_id`, `agent_id`, `seq`, `digest`), optionally acknowledged by the recipient's signature, handed to the principal or a witness after every allowed `consequential` and `irreversible` call, with every ask, and at the close. Fixed size (one `sha256:` digest, 71 characters), whatever the log's size. Done Dec 18
+- [x] Delivery policy: best effort by default (queued and retried; the digest can always be recomputed from the log); a standing mandate can require it (`record.checkpoint: required`), in which case consequential and irreversible calls are blocked while delivery fails (rule code `unavailable`). Done Dec 18
+- [x] Log states for a checker: `complete` (chain intact, closing record, head matches the receipt or last checkpoint), `open` (chain intact, no closing record; report the range anchored by the last checkpoint), `broken`. Done Dec 18 (`map-validate` prints the state)
+- [x] Rule code `unavailable` in the non-G list: a decider, signer or required checkpoint recipient could not be reached; the call is blocked and recorded (fail closed, Dec 13). Done Dec 18
+- [ ] *(deferred Dec 18 to the remote Verifier and sidecar work, MP-0003)* Decider-signed decisions: a decider other than the writer (remote Verifier, MP-0003) may sign its decision together with `step.prev`; the writer cannot then rewrite the log without breaking signatures it cannot make
+- [x] Schema, validator (`MAP-CLOSE`, `MAP-CHECKPOINT`, log states) and fixtures for the above. Done Dec 18 (checkpoints use `MAP-RECEIPT`)
+
+**Decided Dec 18 (done in this milestone: the freeze)**
+
+- [x] Record-only profile (§1.2): calls without `authorization`, or with the writer's own policy decisions named in `policy_ref` (`engine`, `id`, `version`, `digest`; never with `mandate_ref`); `tier` optional; a log is one profile; `MAP-PROFILE`. For gateways, observability tools and exporters that do not adopt MANDATE.md
+- [x] Handoff (§5.8): call kind `handoff` with `handoff.agent_id`, `mandate_ref` (same or narrower), `roles` (`accountable`, `responsible`; never the Verifier), `pending`; the outgoing agent's turn ends; the incoming agent's first record cites it in `step.handoff_from`; budgets move with the role; asks go to the principal, escalations to the current Accountable holder; hand-back and cycles allowed, authority never widens; an uncertain call is passed on as `pending` and the incoming agent may reconcile it; `MAP-HANDOFF`. Level 3
+- [x] Signer (§10.1): the delegating or handing-off agent signs a narrower mandate (`signature.delegated = {by, under}`); a mandate passed on unchanged needs no new signature
+- [x] `authorization.by.verifier_id`; `authorization.attestation` reserved for decider-signed decisions
+- [x] Fixtures: record-only (with and without `policy_ref`), a handoff A → B → A with a pending call reconciled, a closed run; invalid variants for each new check
+
+**Decided Dec 29 (done in this milestone)**
+
+- [x] Default role `accountable`; `authorization.by.embodiment`; `checks[].by`; decision floor rule 5; `resolution.amendment_ref`; amendments may narrow and reach every agent below; mandate fields `verifier` and `verify` (independent Verifier per tier, rule code `verifier`); §5.8 Verifier named by the mandate passed on; §10.2 two ladders; §10.5 Verifiers in a hierarchy; peer messages are observations. `MAP-VERIFIER`; fixtures. Done Dec 29
+
+**Decided Dec 30 (done in this milestone)**
+
+- [x] Signed approvals bound to one call (`resolution.expires`, `resolution.signature`, `MAP-APPROVAL`); `enforcement_point: service` and §5.9; MCP `_meta` keys (§15.3); `verifier_id` as a URI for services. Done Dec 30
 
 **When 0.2 is released** (not needed for the draft the site links; found Dec 15)
 
-- [ ] `schemas/draft` → `schemas/0.2`, `fixtures/draft` → `fixtures/0.2`, SPEC-0.2-draft.md → SPEC.md (0.1 kept as SPEC-0.1.md), tag `v0.2`
-- [ ] `map-validate` package version bumped (reports 0.1.0)
-- [ ] README: status table (still says the draft is on branch `spec/0.2-draft`) and the example record in the 0.2 vocabulary; MP-0001 samples rebuilt (§16)
+- [x] `schemas/draft` → `schemas/0.2`, `fixtures/draft` → `fixtures/0.2`, SPEC-0.2-draft.md → SPEC.md (0.1 left `main`; kept at the `validator-v0.1.0` tag). Done Dec 30; the `v0.2` tag follows review
+- [x] `map-validate` package version bumped (reports 0.1.0). Done Dec 30: 0.2.0
+- [x] README: status table (still says the draft is on branch `spec/0.2-draft`) and the example record in the 0.2 vocabulary. Done Dec 30 (the example is a 0.2 fixture record); MP-0001 samples stay as history (§16 closed it that way)
 
 **Validator and fixtures**
 
-- [ ] Check an argument's `value` against its `value_hash` (found Dec 15: a changed payee with a stale hash passes; chunks are checked, arguments are not)
-- [ ] Check that a retry of an `uncertain` call has a `rule` check of `ask` unless the grant sets `idempotent_retry` and the call carries an `idempotency_key` (§5.6; found Dec 15)
+- [x] Check an argument's `value` against its `value_hash` (found Dec 15: a changed payee with a stale hash passes; chunks are checked, arguments are not). Done Dec 18 (`MAP-ARG-HASH`)
+- [x] Check that a retry of an `uncertain` call has a `rule` check of `ask` unless the grant sets `idempotent_retry` and the call carries an `idempotency_key` (§5.6; found Dec 15). Done Dec 18 (`MAP-RETRY`)
 - [x] `map-validate digest` on a `.jsonl` log prints its receipt instead of a traceback; `digest` listed in `--help` (Dec 15)
 
 - [x] JSON Schemas for the 0.2 record and for mandates (both parts)
@@ -178,13 +194,13 @@ Oldest first. Each line: date, decision, where it is written up.
 - **Dec 6, 2026** *(decided)* Week 1 is spec plus validator; checks that read several documents land with the SDK level that needs them.
 - **Dec 7, 2026** *(decided)* Repositories follow MCP's split: the spec repo holds the protocol and its roadmap; each SDK holds its own roadmap, keyed to conformance levels; 0.2 is worked on in `schemas/draft/`.
 - **Dec 7, 2026** *(decided)* Examples live in `python-sdk/examples/`, a uv workspace member that is not published, one self-checking scenario per folder run in CI (MCP's `examples/stories/` pattern). A separate repo only for large showcase demos later.
-- **Dec 7, 2026** *(decided)* SPUR / Content Telemetry is not part of core MAP: events, rights and publisher notions move to the CT binding; the core keeps ids and hashes a binding can attach user feedback to; `usage` stays in the core; `contribution` becomes optional, defined by the attribution method. The CT export code moves from `map-validate` to `mactp.integrations.content_telemetry`; the binding document, its schemas and fixtures stay in `bindings/content-telemetry/`.
+- **Dec 7, 2026** *(decided)* Content lifecycle events, rights and publisher notions are not part of core MAP (a binding may define them); the core keeps ids and hashes a binding can attach user feedback to; `usage` stays in the core; `contribution` becomes optional, defined by the attribution method. The export code moves from `map-validate` to an SDK integration.
 - *(open)* Who signs child mandates: the delegating agent's key (MP-0001 sample 05 does this) or the principal up front. Proposed: the agent.
 - *(open)* What the launch links as the spec: 0.1 with 0.2 marked as draft (proposed), or wait for 0.2.
 - **Dec 7, 2026** *(decided)* Calls and outcomes: the call (inputs and decisions) is written before it runs, the outcome (what came out, with `status` succeeded / failed / uncertain / not_run) after, as a separate entry in the agent's chain; same envelope, no separate event type. Delegate outcomes cite the child's result. Retries carry `retry_of`; an uncertain consequential call consumes its authority. Several calls per step with a code digest; provenance through computation reserved. From the Perdura review.
 - **Dec 7, 2026** *(decided)* The 0.2 draft writes `map_version: "0.2"`. Records the SDK wrote before it (`"0.2-draft"`, `profile: "MAP-Action"`, one action per record) are a pre-release format, not 0.2; the SDK adds a `"0.2"` serializer in 0.2.0 and keeps the old one for the experiments. SPEC-0.2-draft.md §12.
 - **Dec 8, 2026** *(decided)* Claims and attribution leave the core. The core keeps the evidence for an answer: sources and chunks, the output's segments, the model's citations, and per-source `evidence_weights` by a named method (`citation-count/v1` in the core; how a method computes its weights is in `methods/README.md`, the record names the method and its parameters). Claims, stance, entailment, contribution and the support metrics are the attribution extension; it and any other method plug in through `extensions.{name}` and `evidence_weights`. Completes the Oct 15 "pluggable attribution" decision, which had made methods pluggable but kept their output shape in the core. SPEC-0.2-draft.md §4, §15.
-- **Dec 8, 2026** *(done)* The CT export code (`spur.py`, `spur_cli.py`, `map-spur`) moved from `map-validate` to `mactp.integrations.content_telemetry` (`mactp-ct`), as decided Dec 7. It still reads 0.1 records; a 0.2 version is SDK work.
+- **Dec 8, 2026** *(done)* The content export code moved from `map-validate` to an integration in the Python SDK, as decided Dec 7. **Dec 30, 2026:** its binding document followed, and 0.1 left `main` (kept at the `validator-v0.1.0` tag).
 - **Dec 9, 2026** *(decided)* The Verifier is the role that enforces the mandate. A mandate states authority as **rules** (the authority section, written or derived before the run, signed) and as **text** (the text sections); the Verifier enforces both. The spec does not say how a Verifier is built (deterministic code for rules and a model for text, or one decision model for both). It may run inside the agent, as a separate agent or as a service; a different model from the agent is recommended where possible, not enforced: the record names the models. Validation (does the call or result serve the task) is an optional Verifier task whose result MAP stores. SPEC-0.2-draft.md §1.1.
 - **Dec 9, 2026** *(decided)* `authorization` records one decision, its `basis` (`rule`, `text`, `model` or `validation`: signed rules, a reading of the text by a named model, or one named model judging rules and text together) and the `checks` it rests on (`kind`, `result`, `rule`, `model`, `reason`). A rule check can `defer` when no rule covers a call. Replaces the sibling `gate` / `verifier` / `validation` blocks. SPEC-0.2-draft.md §5.3.
 - **Dec 9, 2026** *(decided)* A mandate with no grants: the rule check defers every call and the call is decided on the text, for any tier (revises the Dec 6 "block above reversible"). Provenance tracing is required for calls allowed on the rules. SPEC-0.2-draft.md §5.2, §8.7.
@@ -199,3 +215,5 @@ Oldest first. Each line: date, decision, where it is written up.
 - **Dec 12, 2026** *(decided)* SDK records default to `"0.2"`; the experiments keep `"0.2-draft"`.
 - **Dec 13, 2026** *(decided)* From the Runlayer comparison (actai `research/memos/agent-security-vendor-landscape.md`): checkers never rewrite arguments (§5.3); `limits` also count distinct values; implementations may stop a run (rule code `stopped`); a decider that cannot be reached blocks the call (fail closed), and a fail-open mode waits until the spec says how it is recorded. MCP tool annotations (`readOnlyHint`, `destructiveHint`) may suggest tiers when a mandate is drafted, never grant authority.
 - **Dec 15, 2026** *(decided)* From the clean-room review (actai-side `repro-0.2`): a 0.2 log commits to nothing at its end, and an unsigned log can be re-chained by its writer. The head digest goes to parties other than the writer: checkpoints after consequential and irreversible calls, with asks and at the close; a closing record (`completed | aborted | recovered`); delivery best effort by default, required when a standing mandate says so (`record.checkpoint: required`); rule code `unavailable` when a decider, signer or required recipient cannot be reached; decider-signed decisions with the remote Verifier. Checkers report `complete`, `open` (with the anchored range) or `broken`. §3.4's "tamper-evident without record signatures" is rewritten to say what an unsigned chain does and does not show.
+- **Dec 18, 2026** *(decided)* Freeze 0.2 with a record-only profile (calls, optionally with an external policy's decisions in `policy_ref`) and handoff (§5.8): the delegating agent signs narrower mandates; an uncertain call is passed on as `pending`; hand-back and cycles are allowed, authority never widens. Decider-signed decisions and `Verifier.remote` wait for the sidecar work; Cedar stays later. SDK handoff support at level 3 (0.2.3).
+- **Dec 29, 2026** *(decided)* Roles and Verifiers across agents (actai design note `mactp-roles-agents-integrations.md`): Accountable always present; Verifier hierarchy (shared, inherited, named by the signer of the mandate); two escalation ladders; one record per call; answers for the rest of the run are amendments; an independent Verifier per tier is in 0.2.

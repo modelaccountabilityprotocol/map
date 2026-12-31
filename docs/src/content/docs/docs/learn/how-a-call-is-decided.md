@@ -77,7 +77,7 @@ reason}`. With no one to ask, the call does not run.
 
 ## The decision floor
 
-Implementations may combine checks as they choose, within these rules (spec [§5.3](/specification/draft/spec/#53-authorization)):
+Implementations may combine checks as they choose, within these rules (spec [§5.3](/specification/0.2/spec/#53-authorization)):
 
 1. The decision is `block` when the rule check blocks, a text check is `prohibited`, validation is `fail`, or the
    mandate is not authenticated for a consequential or irreversible call.

@@ -16,6 +16,27 @@ A MAP record covers **one step of one agent**. Depending on the step, it holds:
 Every record names the run, the agent, its role and its model (`step`, `model`), and the mandate it ran under
 (`mandate_ref`).
 
+## Two profiles
+
+A log is written in one of two profiles ([spec §1.2](/specification/0.2/#12-parts-and-profiles)):
+
+| Profile | Who writes it | What its calls carry |
+| --- | --- | --- |
+| **Accountable** | An agent running under a signed mandate (MANDATE.md), with a Verifier | Every call has a tier and an `authorization`: the decision and the checks behind it |
+| **Record-only** | A gateway, an observability tool or an agent framework that records what agents did, without a mandate | Calls and outcomes, chained and receipted. A call may carry no decision, or the decision of the writer’s own policy engine, named in `policy_ref` (engine, id, version, digest) |
+
+A record-only log shows what was called, with which arguments, and how it came out. It does not show that anyone
+authorized it. A log is one profile or the other, never both; a tool states which it writes and at which level.
+
+## Handing off to another agent
+
+Delegation keeps the caller in charge: it waits for the child’s result. A **handoff** passes the turn on for good. The
+outgoing agent writes a `handoff` call naming the incoming agent and the mandate passed on (the same, or narrower,
+signed by the outgoing agent), and its turn ends there. The incoming agent’s first record cites the handoff by digest
+in `step.handoff_from`. The Accountable role passes, budgets move with it, and the Verifier stays the same. If a call
+was still uncertain at the handoff, the handoff lists it as `pending` and the incoming agent may reconcile it. Hand-back
+and cycles are allowed; authority never widens ([spec §5.8](/specification/0.2/#58-handoff)).
+
 ## Calls, then outcomes
 
 A call is written **before** it runs, with the decision taken on it. Its outcome is written **after**, as the next
@@ -33,7 +54,16 @@ an unsigned log can change a record and recompute every digest after it. The **r
 closes, the digest of each agent’s last record, which commits to every record before it, is handed to the principal.
 Whoever holds it can tell whether any record was changed, removed or added since. A receipt covers changes after it
 was issued; it does not show that the writer recorded truthfully at the time. See
-[spec §7.4](/specification/draft/).
+[spec §7.4](/specification/0.2/).
+
+## The end of a run
+
+A run ends with a **closing record** in the root agent’s chain: its status (`completed`, `aborted` or `recovered`),
+how many records the log holds, and the head of every other agent’s chain. Receipts can also be handed out during
+the run (**checkpoints**), so a crash or a stolen log still leaves the principal holding a digest of everything up to
+that point. A mandate can make delivery required (`record.checkpoint: required`): if a checkpoint cannot be delivered,
+consequential and irreversible calls are blocked. A checker reports each log as **complete** (closed and consistent),
+**open** (not closed; consistent up to its last checkpoint) or **broken** ([spec §7.5](/specification/0.2/#75-the-end-of-a-run-and-checkpoints)).
 
 ## What is written inline
 
@@ -47,7 +77,7 @@ the record as written, a log with values left out still checks. (The SDK’s red
 | --- | --- | --- |
 | `0.1` | Content records, the first release | [Released](/specification/0.1/) |
 | `0.2-draft` (the **MAP-Action preview**) | `mactp` before 0.2.0a1, including our published experiment runs | Pre-release, not 0.2; still verified by `mactp` |
-| `0.2` | `mactp` 0.2.0a1 and later (receipts from 0.2.0a2) | [Draft](/specification/draft/) |
+| `0.2` | `mactp` 0.2.0a1 and later (receipts from 0.2.0a2) | [Released](/specification/0.2/) (the alphas wrote it as a draft) |
 
 One log holds one version. Records are never rewritten to a newer version: they are receipts.
 
@@ -82,4 +112,4 @@ A record for one blocked call (shortened):
 }
 ```
 
-The full field list is in the [0.2 draft](/specification/draft/spec/#3-the-record).
+The full field list is in [MAP 0.2](/specification/0.2/spec/#3-the-record).

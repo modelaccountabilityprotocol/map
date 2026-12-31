@@ -15,8 +15,15 @@ export default defineConfig({
   server: { port: 4321 },
   trailingSlash: 'ignore',
   redirects: {
-    '/specification/latest': '/specification/0.1/',
-    '/spec': '/specification/0.1/',
+    '/specification/latest': '/specification/0.2/',
+    '/spec': '/specification/0.2/',
+    // MAP 0.2 was published as a draft at /specification/draft/ until its release.
+    '/specification/draft': '/specification/0.2/',
+    '/specification/draft/spec': '/specification/0.2/spec/',
+    '/specification/0.1/changelog': '/specification/0.2/changelog/',
+    // MAP 0.1 left main on Dec 30, 2026; it is kept at the validator-v0.1.0 tag.
+    '/specification/0.1': 'https://github.com/modelaccountabilityprotocol/map/tree/validator-v0.1.0',
+    '/specification/0.1/record': 'https://github.com/modelaccountabilityprotocol/map/blob/validator-v0.1.0/SPEC.md',
     '/docs/getting-started/intro': '/',
     '/docs/develop/add-a-gate': '/docs/develop/add-map-to-an-agent/',
   },

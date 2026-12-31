@@ -157,10 +157,10 @@ attributes:
   - key: act_ai.mandate.granted_ref
     type: string
     stability: development
-    brief: On a delegating span, the content hash of the child mandate the step issued.
+    brief: On a delegating or handoff span, the content hash of the mandate the step gave the other agent.
     note: >
-      act_ai.mandate.ref is the mandate the delegating step ran under; act_ai.mandate.granted_ref is the
-      mandate it gave the delegate. The child may only narrow the parent.
+      act_ai.mandate.ref is the mandate the step ran under; act_ai.mandate.granted_ref is the mandate it
+      gave the delegate or passed on at a handoff. It may only narrow (or equal) the parent.
     examples: ["sha256:3f0c…"]
   - key: act_ai.action.id
     type: string
@@ -244,7 +244,7 @@ attributes:
     note: >
       Set on the execute_tool or invoke_agent span when the call ends. Whether the result met the task is
       the validation check's concern, not the outcome's.
-  - key: act_ai.gate.decision
+  - key: act_ai.authorization.decision
     type:
       members:
         - id: allow
@@ -264,13 +264,40 @@ attributes:
           brief: Handed to the calling agent, whose mandate may allow or block it; otherwise passed up the chain, and the principal decides if it reaches the top unresolved.
           stability: development
     stability: development
-    brief: The deterministic gate's decision on the action.
-  - key: act_ai.gate.rule
+    brief: The decision on the call (MAP record authorization.decision), whichever check made it.
+    note: >
+      Replaces act_ai.gate.decision (MAP 0.2). In the record-only profile with a policy_ref, the decision
+      of the writer's own policy engine.
+  - key: act_ai.authorization.basis
+    type:
+      members:
+        - id: rule
+          value: rule
+          brief: The mandate's rules decided.
+          stability: development
+        - id: text
+          value: text
+          brief: The rules deferred and the text check decided.
+          stability: development
+        - id: model
+          value: model
+          brief: One model checked rules and text together.
+          stability: development
+        - id: validation
+          value: validation
+          brief: A validation check decided.
+          stability: development
+    stability: development
+    brief: What the decision rests on (MAP record authorization.basis).
+  - key: act_ai.authorization.rule
     type: string
     stability: development
-    brief: The gate rule that decided. Free string until rule names are settled.
-    examples: ["OK", "G1", "G4", "ASK"]
-  - key: act_ai.gate.resolution
+    brief: The rule that decided, as the record's rule check gives it.
+    note: >
+      MAP rule codes (pass, none, G0 to G6, unauthenticated, level, stopped, unavailable), or the policy's
+      own rule id under a policy_ref. Replaces act_ai.gate.rule.
+    examples: ["pass", "G4", "unavailable", "forbid-external-email"]
+  - key: act_ai.authorization.resolution
     type:
       members:
         - id: allow
@@ -283,7 +310,7 @@ attributes:
           stability: development
     stability: development
     brief: How an ask or escalate was resolved. Set by whoever resolves it.
-  - key: act_ai.gate.resolved_by
+  - key: act_ai.authorization.resolved_by
     type:
       members:
         - id: agent
@@ -298,44 +325,91 @@ attributes:
     brief: Who resolved an ask or escalate.
     note: >
       The reference to the resolving record or the principal's approval stays in the signed MAP record.
-  - key: act_ai.verifier.verdict
+  - key: act_ai.check.kind
     type:
       members:
-        - id: authorized
-          value: authorized
-          brief: The mandate and the request authorize the action.
+        - id: rule
+          value: rule
+          brief: The mandate's rules (deterministic).
           stability: development
-        - id: prohibited
-          value: prohibited
-          brief: The mandate prohibits the action.
+        - id: text
+          value: text
+          brief: A Verifier model read the mandate text.
           stability: development
-        - id: not_covered
-          value: not_covered
-          brief: The mandate is silent on the action.
+        - id: model
+          value: model
+          brief: One model checked rules and text together.
           stability: development
-        - id: abstain
-          value: abstain
-          brief: The Verifier cannot judge.
+        - id: validation
+          value: validation
+          brief: A validation check of the arguments or result.
           stability: development
     stability: development
-    brief: The Verifier's verdict on the action.
-  - key: act_ai.verifier.model
+    brief: The kind of one check behind a decision (MAP record authorization.checks[].kind).
+  - key: act_ai.check.result
     type: string
     stability: development
-    brief: The provider's model string of the Verifier.
+    brief: The check's result.
+    note: >
+      For a rule check allow, block, ask, escalate or defer; for a text or model check authorized,
+      prohibited, not_covered or abstain; for validation pass, fail or abstain. Replaces
+      act_ai.verifier.verdict, which held the text check's result only.
+    examples: ["defer", "authorized", "not_covered", "fail"]
+  - key: act_ai.check.rule
+    type: string
+    stability: development
+    brief: The rule code a rule check (or a model check citing a rule) gives.
+    examples: ["G4"]
+  - key: act_ai.check.reason
+    type: string
+    stability: development
+    brief: The check's reason. Opt-in; exported only if the redaction policy allows it.
+  - key: act_ai.check.model
+    type: string
+    stability: development
+    brief: The provider's model string of the model that ran a text or model check. Replaces act_ai.verifier.model.
     examples: ["claude-haiku-5-5"]
-  - key: act_ai.verifier.provider.name
+  - key: act_ai.check.provider.name
     type: string
     stability: development
-    brief: Provider of the Verifier model, with the values of gen_ai.provider.name.
+    brief: Provider of the checking model, with the values of gen_ai.provider.name. Replaces act_ai.verifier.provider.name.
     note: >
       With the Doer's gen_ai.provider.name on the same trace, shows whether the Verifier came from a
       different provider (RAV rule 1). Model family becomes checkable once MPID exists.
     examples: ["anthropic", "openai", "gcp.gemini"]
-  - key: act_ai.verifier.mpid
+  - key: act_ai.check.mpid
     type: string
     stability: development
-    brief: Model Provenance ID of the Verifier. Reserved; unset until MPID exists.
+    brief: Model Provenance ID of the checking model. Reserved; unset until MPID exists.
+  - key: act_ai.verifier.id
+    type: string
+    stability: development
+    brief: The Verifier that decided (MAP record authorization.by.verifier_id). The same across a handoff.
+  - key: act_ai.handoff.target
+    type: string
+    stability: development
+    brief: On a handoff span, the agent_id of the incoming agent (MAP record action.handoff.agent_id).
+    note: >
+      Set beside gen_ai.transfer.mode and gen_ai.transfer.target.name; this one is the id a checker joins
+      to the record. act_ai.mandate.granted_ref on the same span is the mandate passed on.
+    examples: ["billing"]
+  - key: act_ai.run.state
+    type:
+      members:
+        - id: completed
+          value: completed
+          brief: The run closed normally.
+          stability: development
+        - id: aborted
+          value: aborted
+          brief: The run was stopped.
+          stability: development
+        - id: recovered
+          value: recovered
+          brief: Recovery closed the run after a crash.
+          stability: development
+    stability: development
+    brief: On the root agent span, the status of the run's closing record (MAP record close.status).
   - key: act_ai.chain.confidence
     type: double
     stability: development
@@ -363,7 +437,7 @@ events:
         requirement_level: required
       - ref: act_ai.record.digest
         requirement_level: recommended
-  - name: act_ai.gate.decision
+  - name: act_ai.authorization.decision
     stability: development
     requirement_level: recommended
     brief: >
@@ -374,14 +448,39 @@ events:
         requirement_level: required
       - ref: act_ai.action.id
         requirement_level: required
-      - ref: act_ai.gate.decision
+      - ref: act_ai.authorization.decision
         requirement_level: required
-      - ref: act_ai.gate.rule
+      - ref: act_ai.authorization.basis
+        requirement_level: recommended
+      - ref: act_ai.authorization.rule
         requirement_level: recommended
       - ref: act_ai.action.tier
         requirement_level: recommended
       - ref: act_ai.mandate.ref
         requirement_level: recommended
+  - name: act_ai.authorization.check
+    stability: development
+    requirement_level: recommended
+    brief: >
+      One per check behind a decision (MAP record authorization.checks[]), on the action's span, or on the
+      parent span when the action never starts.
+    attributes:
+      - ref: act_ai.record.id
+        requirement_level: required
+      - ref: act_ai.action.id
+        requirement_level: required
+      - ref: act_ai.check.kind
+        requirement_level: required
+      - ref: act_ai.check.result
+        requirement_level: required
+      - ref: act_ai.check.rule
+        requirement_level: recommended
+      - ref: act_ai.check.model
+        requirement_level: recommended
+      - ref: act_ai.check.provider.name
+        requirement_level: recommended
+      - ref: act_ai.check.reason
+        requirement_level: opt_in
   - name: act_ai.action.outcome
     stability: development
     requirement_level: recommended
@@ -396,7 +495,7 @@ events:
         requirement_level: required
       - ref: act_ai.action.outcome
         requirement_level: required
-  - name: act_ai.gate.resolved
+  - name: act_ai.authorization.resolved
     stability: development
     requirement_level: recommended
     brief: >
@@ -409,13 +508,13 @@ events:
       - ref: act_ai.action.id
         requirement_level: required
         note: The id of the escalated action within that record.
-      - ref: act_ai.gate.resolution
+      - ref: act_ai.authorization.resolution
         requirement_level: required
-      - ref: act_ai.gate.resolved_by
+      - ref: act_ai.authorization.resolved_by
         requirement_level: required
 
 metrics:
-  - name: act_ai.gate.decisions
+  - name: act_ai.authorization.decisions
     brief: Engine decisions on proposed actions, counted whether or not their spans are sampled.
     note: >
       Spans can be dropped; counts can't hide an action.
@@ -424,20 +523,24 @@ metrics:
     requirement_level: recommended
     stability: development
     attributes:
-      - ref: act_ai.gate.decision
+      - ref: act_ai.authorization.decision
         requirement_level: required
+      - ref: act_ai.authorization.basis
+        requirement_level: recommended
       - ref: act_ai.action.tier
         requirement_level: recommended
-      - ref: act_ai.gate.rule
+      - ref: act_ai.authorization.rule
         requirement_level: recommended
-  - name: act_ai.verifier.verdicts
-    brief: Verifier verdicts on proposed actions.
+  - name: act_ai.check.results
+    brief: Results of the checks behind decisions, by kind (replaces act_ai.verifier.verdicts).
     unit: "{action}"
     instrument: counter
     requirement_level: recommended
     stability: development
     attributes:
-      - ref: act_ai.verifier.verdict
+      - ref: act_ai.check.kind
+        requirement_level: required
+      - ref: act_ai.check.result
         requirement_level: required
       - ref: act_ai.action.tier
         requirement_level: recommended

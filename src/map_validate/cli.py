@@ -1,10 +1,11 @@
 """map-validate: check MAP documents against the spec.
 
-    map-validate FILE...               validate records, events, annotations, CT evidence entries;
-                                       a .jsonl file is an event stream (SPEC §11.4)
-    map-validate --kind claim-ref F    force a document kind
+    map-validate FILE...               validate MAP 0.2 records; a .jsonl file is a 0.2 log (one run)
+    map-validate --kind mandate F      validate a mandate
     map-validate --json FILE...        machine-readable output
-    map-validate digest FILE           print the CT data.evidence digest of a record
+    map-validate digest FILE           print the digest of a record, or the receipt of a log (.jsonl)
+
+MAP 0.1 documents: map-validate 0.1 (tag validator-v0.1.0).
 
 Exit status: 0 all valid, 1 at least one invalid, 2 usage or I/O error.
 """
@@ -15,8 +16,7 @@ import json
 import sys
 
 from . import __version__
-from .checks import KINDS, validate, validate_stream
-from .digest import record_digest
+from .checks import KINDS, Finding, validate
 
 
 def _load(path: str):
@@ -40,11 +40,11 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(receipt_of(recs), indent=1))
             return 0
         doc = _load(argv[1])
-        if isinstance(doc, dict) and doc.get("map_version") == "0.2":
-            from .v02 import record_digest as digest_02
-            print(digest_02(doc))  # 0.2: without attestation.signature
-        else:
-            print(record_digest(doc))
+        if not (isinstance(doc, dict) and doc.get("map_version") == "0.2"):
+            print("map-validate digest: not a MAP 0.2 record", file=sys.stderr)
+            return 2
+        from .v02 import record_digest as digest_02
+        print(digest_02(doc))  # without attestation.signature
         return 0
 
     ap = argparse.ArgumentParser(prog="map-validate", description="Validate MAP documents.",
@@ -60,7 +60,9 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     results, bad = [], 0
+    state = None
     for path in args.files:
+        state = None
         try:
             if path.endswith(".jsonl"):
                 with open(path, encoding="utf-8") as fh:
@@ -69,11 +71,14 @@ def main(argv: list[str] | None = None) -> int:
                     from .v02 import log_findings
                     mandates = _load(args.mandates) if args.mandates else []
                     findings = log_findings(docs, mandates, complete=not args.incomplete)
-                    if args.receipt:
-                        from .v02 import receipt_findings
-                        findings = findings + receipt_findings(docs, _load(args.receipt))
+                    from .v02 import checkpoint_findings, log_state, receipt_findings
+                    receipt = _load(args.receipt) if args.receipt else None
+                    if receipt is not None:  # a closed log must match a receipt; an open one, a checkpoint's prefix
+                        closed = bool(docs) and docs[-1].get("close") is not None
+                        findings = findings + (receipt_findings if closed else checkpoint_findings)(docs, receipt)
+                    state = log_state(docs, findings, receipt)
                 else:
-                    findings = validate_stream(docs)
+                    findings = [Finding("MAP-VERSION", "/0/map_version", "a .jsonl file must be a MAP 0.2 log")]
             else:
                 findings = validate(_load(path), args.kind)
         except (OSError, json.JSONDecodeError) as exc:
@@ -81,9 +86,10 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         bad += bool(findings)
         results.append({"file": path, "valid": not findings,
-                        "findings": [f.__dict__ for f in findings]})
+                        "findings": [f.__dict__ for f in findings], **({"log_state": state} if state else {})})
         if not args.json:
-            print(f"{'ok  ' if not findings else 'FAIL'} {path}")
+            print(f"{'ok  ' if not findings else 'FAIL'} {path}" + (f"  (log {state['state']}"
+                  + (f", anchored up to {state['anchored']}" if state.get("anchored") else "") + ")" if state else ""))
             for x in findings:
                 print(f"     {x}")
     if args.json:

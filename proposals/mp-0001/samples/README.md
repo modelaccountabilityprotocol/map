@@ -118,7 +118,7 @@ Candidates to make optional: `excerpt_hash` on segments, and `content_hash` on d
 6. **Claims about the agent's own actions.** "I did not make the second payment" has no source to point at. The action record itself may need to be a source kind.
 7. **Agents in another organization.** In sample 03 the research agent shares the `run_id` and runs with no mandate.
 8. **`source_count`** counts documents, tool results and agent outputs, and leaves out the request and the mandate.
-9. **Not covered:** claim-level attribution, non-text content, redacted records, events and the Content Telemetry binding.
+9. **Not covered:** claim-level attribution, non-text content, redacted records, events and bindings.
 
 ## Rebuild
 

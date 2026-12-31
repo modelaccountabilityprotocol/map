@@ -1,4 +1,4 @@
-"""Fixed phrasings for text-first mandates (`phrasing/v1`, SPEC-0.2-draft §8.3).
+"""Fixed phrasings for text-first mandates (`phrasing/v1`, SPEC.md §8.3).
 
 Sentences of a few fixed forms are read without a model and become grants, constraints,
 tiers, `forbid` and `ask` entries. Anything else is left to the Verifier. For example, the line "You may call `send_money`. `amount` must not exceed 200."
