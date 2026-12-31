@@ -26,7 +26,7 @@ Start with the [quickstart](/docs/getting-started/quickstart/), then [add MAP to
 | `mactp.shared` | The protocol: mandates, signing, records, the pinned MAP schemas. No model calls, no network |
 | `mactp.server` | The checking side: the rule check (`gate`), the text check (`verifier`), the `Engine` that runs them |
 | `mactp.client` | The checked side: `Run`, which talks to any decider (the in-process `Engine` today, a remote Verifier later) |
-| `mactp.integrations` | Adapters: AgentDojo / AgentDyn, Content Telemetry export; the experiments' helpers (not API) |
+| `mactp.integrations` | Adapters for hosts and exporters (AgentDojo / AgentDyn, …); the experiments' helpers (not API) |
 
 The package boundary is the trust boundary: the checking side imports nothing from the checked side, and the reverse.
 The protocol is MAP; `mactp` is the package, import and command name, because `map` collides with a Python builtin.

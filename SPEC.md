@@ -1,6 +1,6 @@
 # MAP 0.2: the record of an agent's steps
 
-**Status:** version 0.2, released (tag `v0.2`). `map_version` 0.x may change in breaking ways from one version to the next (§12); version 1.0 requires two independent implementations. The previous version, 0.1 (content records), is [SPEC-0.1.md](SPEC-0.1.md). Schemas: [`schemas/0.2/`](schemas/0.2/). The conformance fixtures in [`fixtures/0.2/`](fixtures/0.2/) are the worked examples; the older samples in [`proposals/mp-0001/samples/`](proposals/mp-0001/samples/) are kept as history (§16). What changed is in [CHANGELOG.md](CHANGELOG.md); the decisions behind it are in [ROADMAP.md](ROADMAP.md).
+**Status:** version 0.2, released (tag `v0.2`). `map_version` 0.x may change in breaking ways from one version to the next (§12); version 1.0 requires two independent implementations. The previous version, 0.1 (content records), is kept at the [`validator-v0.1.0` tag](https://github.com/modelaccountabilityprotocol/map/blob/validator-v0.1.0/SPEC.md); "0.1 §n" below refers to it. Schemas: [`schemas/0.2/`](schemas/0.2/). The conformance fixtures in [`fixtures/0.2/`](fixtures/0.2/) are the worked examples; the older samples in [`proposals/mp-0001/samples/`](proposals/mp-0001/samples/) are kept as history (§16). What changed is in [CHANGELOG.md](CHANGELOG.md); the decisions behind it are in [ROADMAP.md](ROADMAP.md).
 
 The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are to be read as described in RFC 2119 and RFC 8174 when, and only when, they appear in all capitals.
 
@@ -24,7 +24,7 @@ Records written by one agent form a hash chain; chains of agents that delegate o
 
 One agent MAY play several roles, in different steps or in one. A *reader* is a user or an agent relying on a record; a reader that checks a whole log is a *log checker* (§7.3).
 
-**What is not in the core.** Content lifecycle and measurement events, rights metadata, and other Content Telemetry (SPUR) notions are not part of MAP 0.2; they belong to the Content Telemetry binding (§15). The core keeps the identifiers and hashes such a binding needs (§4.4). Claims, stance, entailment, contribution shares and support metrics are in the attribution extension (§15.2), not the core. Compensation values, model persistent identifiers (MPID) and trust credentials (MAP-Trust) are out of scope; the last two have reserved fields (§3.3).
+**What is not in the core.** Content lifecycle and measurement events and rights metadata are not part of MAP 0.2; a binding to another format may define them (§15). The core keeps the identifiers and hashes such a binding needs (§4.4, §4.7). Claims, stance, entailment, contribution shares and support metrics are in the attribution extension (§15.2), not the core. Compensation values, model persistent identifiers (MPID) and trust credentials (MAP-Trust) are out of scope; the last two have reserved fields (§3.3).
 
 ### 1.1 The Verifier
 
@@ -785,7 +785,7 @@ Records: readers MAY ignore unknown fields. Mandates are must-understand: an imp
 
 ## 13. Validation
 
-`map-validate` checks a record against the schema, then these rules; given a `.jsonl` log of 0.2 records it also runs the log rules (`--mandates FILE` for `MAP-NARROW`, `--incomplete` for a run still in progress), reports the log state (§7.5; `--receipt FILE` checks against a receipt or checkpoint), and `--kind mandate` checks a mandate. The reference implementation is [`src/map_validate/v02.py`](src/map_validate/v02.py), with `phrasing/v1` in [`phrasing.py`](src/map_validate/phrasing.py). Fixtures for every rule and level are in [`fixtures/0.2/`](fixtures/0.2/), built by `tools/build_fixtures_draft.py`. 0.1's content codes for claims and scores (`MAP-EDGE-UNIT`, `MAP-ALLOC-*`, `MAP-METRICS` …) move to the attribution extension as `MAP-ATTR-*`; `MAP-REF-CONTENT` and `MAP-CT-PRIVACY` move to the CT binding.
+`map-validate` checks a record against the schema, then these rules; given a `.jsonl` log of 0.2 records it also runs the log rules (`--mandates FILE` for `MAP-NARROW`, `--incomplete` for a run still in progress), reports the log state (§7.5; `--receipt FILE` checks against a receipt or checkpoint), and `--kind mandate` checks a mandate. The reference implementation is [`src/map_validate/v02.py`](src/map_validate/v02.py), with `phrasing/v1` in [`phrasing.py`](src/map_validate/phrasing.py). Fixtures for every rule and level are in [`fixtures/0.2/`](fixtures/0.2/), built by `tools/build_fixtures_0_2.py`. 0.1's content codes for claims and scores (`MAP-EDGE-UNIT`, `MAP-ALLOC-*`, `MAP-METRICS` …) move to the attribution extension as `MAP-ATTR-*`.
 
 **Single record**
 
@@ -872,7 +872,7 @@ A record stays valid MAP if every extension is removed. Readers MUST ignore exte
 
 A service that enforces reads these and ignores anything else in the request as authority. A2A carries the same members in message metadata.
 
-A binding maps MAP onto another format, as in 0.1 §12: members under `bindings.{name}`, its own rules and tools. Content Telemetry 1.0 is a binding: its events (0.1 §11), `rights`, `output_element_id`, `presentation_ref` and the rules `MAP-REF-CONTENT` and `MAP-CT-PRIVACY` are defined in [`bindings/content-telemetry/`](bindings/content-telemetry/README.md), not in the core.
+A binding maps MAP onto another format, as in 0.1 §12: members under `bindings.{name}`, with its own rules and tools, maintained with the implementation that exports to that format, not in this repository. A record stays valid MAP with every binding member removed.
 
 ## 16. Deferred and closed issues
 
@@ -901,7 +901,7 @@ Closed for 0.2:
 
 - One record per step, with `step`, `actions`, `outcomes` (MP-0001, and the calls-and-outcomes decision of December 7, 2026).
 - Mandates, signatures, the authority chain and conformance levels are now in the spec.
-- Content Telemetry leaves the core: events (§11 of 0.1), `rights`, `output_element_id`, `presentation_ref`, `MAP-REF-CONTENT`, `MAP-CT-PRIVACY`.
+- Content lifecycle and measurement events (§11 of 0.1), `rights`, `output_element_id`, `presentation_ref`, and the rules `MAP-REF-CONTENT` and the binding privacy check leave the core; a binding may define them.
 - Answer evidence is citations plus `evidence_weights` by a named method (`citation-count/v1` in the core). Claims, stance, entailment, contribution and the support metrics move to the attribution extension (December 8, 2026). `usage` stays, on citations.
 - Named extensions (`extensions.{name}`) beside bindings.
 - `kind` on sources; tier `agent`.

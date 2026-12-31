@@ -35,17 +35,12 @@ function page(srcRel, outRel, title, description, { slug, order } = {}) {
   writeFileSync(out, fm + note + md);
 }
 
-page('SPEC-0.1.md', 'src/content/docs/specification/0.1/record.md', 'Records and events',
-  'MAP v0.1: the record that scores a model output against its sources, and the event stream.',
-  { slug: 'specification/0.1/record', order: 1 });
 page('SPEC.md', 'src/content/docs/specification/0.2/spec.md', 'MAP 0.2',
   'The record of an agent\'s steps: answer evidence, calls, outcomes, mandates and the authority chain.',
   { slug: 'specification/0.2/spec', order: 1 });
 page('CHANGELOG.md', 'src/content/docs/specification/0.2/changelog.md', 'Changelog',
   'Changes to the MAP specification, newest first.',
   { slug: 'specification/0.2/changelog', order: 9 });
-page('bindings/content-telemetry/README.md', 'src/content/docs/extensions/content-telemetry.md',
-  'Content Telemetry binding', 'How MAP records and events map onto Content Telemetry 1.0.');
 page('otel/attributes.md', 'src/content/docs/extensions/opentelemetry.md', 'OpenTelemetry attributes',
   'MAP attributes for OpenTelemetry spans.');
 

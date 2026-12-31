@@ -1,4 +1,4 @@
-"""SHA-256 helpers in the CT 1.0 form, plus a JCS (RFC 8785) serializer.
+"""SHA-256 helpers (``sha256:`` plus lowercase hex), plus a JCS (RFC 8785) serializer.
 
 The JCS implementation covers what MAP records contain (objects, arrays,
 strings, booleans, null, integers, finite floats). Keys are sorted by UTF-16
@@ -70,5 +70,6 @@ def jcs(value: Any) -> str:
 
 
 def record_digest(record: dict) -> str:
-    """Digest used in a CT data.evidence entry (SPEC §6.2)."""
+    """SHA-256 of a whole document's JCS form (the MAP 0.1 record digest; MP-0001 samples use it). For 0.2
+    records use ``v02.record_digest``, which leaves out ``attestation.signature``."""
     return "sha256:" + hashlib.sha256(jcs(record).encode("utf-8")).hexdigest()

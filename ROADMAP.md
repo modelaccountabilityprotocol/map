@@ -16,7 +16,7 @@ SDK support is planned per SDK, keyed to the levels below: Python in [python-sdk
 
 | Milestone | Spec | Validator | Python SDK |
 |---|---|---|---|
-| 0.1: content records | SPEC-0.1.md | 0.1 schemas and checks | — |
+| 0.1: content records | 0.1 (tag `validator-v0.1.0`) | 0.1 schemas and checks | — |
 | 0.2: protocol complete (week 1) | Record, MANDATE.md, authority chain, DAG, conformance | 0.2 schemas, single-document checks | — |
 | Level 1 (weeks 2–3) | — | Per-agent hash chain over a log | `mactp` 0.2.0, 0.2.1 |
 | Level 2 (week 4) | — | Parallel calls within one step | 0.2.2 |
@@ -24,10 +24,10 @@ SDK support is planned per SDK, keyed to the levels below: Python in [python-sdk
 | Level 4 (week 6) | — | Root-to-leaves DAG walk | 0.2.4 |
 | Coding profile | Constraint kinds already in 0.2 | Fixtures | Coding release |
 
-## 0.1: content records (current)
+## 0.1: content records (kept at the [`validator-v0.1.0`](https://github.com/modelaccountabilityprotocol/map/tree/validator-v0.1.0) tag; not on `main` since Dec 30, 2026)
 
 - [x] SPEC.md 0.1: one record per model output, segments, sources, chunks, evidence, three attribution levels
-- [x] JSON Schemas, `map-validate`, valid and invalid fixtures, SPUR Content Telemetry view
+- [x] JSON Schemas, `map-validate`, valid and invalid fixtures
 - [x] OpenTelemetry attributes in `act_ai.*` (Dec 1), OTel review applied (Dec 2)
 - [x] MP-0001 samples for the one-record draft (`proposals/mp-0001/samples/`, 01–05)
 - [ ] README rewrite (example record, assumptions table, repository family table are stale)
@@ -46,7 +46,7 @@ Everything below is written into the spec in this milestone, including features 
 **Spec**
 
 - [x] **Answer evidence without scoring in the core** (decided Dec 8): citations (segment → source or chunk, as the model gave them, no stance or score) and `evidence_weights` by a named method; the method registry defines how weights are computed; core method `citation-count/v1`. Claims, stance, entailment, contribution and support metrics move to the attribution extension (`extensions.attribution`), which writes its result as an `evidence_weights` entry; named extensions beside bindings
-- [x] Take SPUR / Content Telemetry out of the core: lifecycle and measurement events (§11), event schema and streams, `sources[].rights`, `output_element_id`, `presentation_ref`, `MAP-REF-CONTENT`, `MAP-CT-PRIVACY` move to the CT binding; `contribution` becomes optional, defined by the attribution method; `usage` stays in the core (agents report it when they can). Wording is neutral (the party relying on a record is a user or an agent); publisher and content-creator notions move to the binding. The core keeps the hooks a binding needs: `record_id` + record digest, `session_id` / `turn_id` / `output_id`, source `content_url` / `content_id` / `content_version`, chunk `content_hash`, `segment_id` + `excerpt_hash`, `citation_ref`, `bindings.{name}` members
+- [x] Take content lifecycle and measurement events out of the core: events (§11), event schema and streams, `sources[].rights`, `output_element_id`, `presentation_ref`, `MAP-REF-CONTENT` and the binding privacy check leave the core; `contribution` becomes optional, defined by the attribution method; `usage` stays in the core (agents report it when they can). Wording is neutral (the party relying on a record is a user or an agent); publisher and content-creator notions move to the binding. The core keeps the hooks a binding needs: `record_id` + record digest, `session_id` / `turn_id` / `output_id`, source `content_url` / `content_id` / `content_version`, chunk `content_hash`, `segment_id` + `excerpt_hash`, `citation_ref`, `bindings.{name}` members
 - [x] Promote MP-0001 into SPEC.md 0.2: one record per step, `actions[]` with `authorization`, `sources` with `call_ref {record_id, digest, action_id}`, ULID `record_id`, `issued_at`
 - [x] Step identity, present from level 1 with defaults: `step.run_id`, `step.agent.agent_id`, `step.agent.role`, `step.seq`, `step.prev`
 - [x] Action fields: `kind` (`tool | delegate`), `delegate.agent_id`, `delegate.mandate_ref`, `tool_call_id`, `enforcement_point` (`in_process | hook | gateway | proxy`), `embodiment` (`role | agent | service`)
@@ -123,7 +123,7 @@ A 0.2 log was found not to be tamper-evident at its end: nothing commits to the 
 
 **When 0.2 is released** (not needed for the draft the site links; found Dec 15)
 
-- [x] `schemas/draft` → `schemas/0.2`, `fixtures/draft` → `fixtures/0.2`, SPEC-0.2-draft.md → SPEC.md (0.1 kept as SPEC-0.1.md). Done Dec 30; the `v0.2` tag follows review
+- [x] `schemas/draft` → `schemas/0.2`, `fixtures/draft` → `fixtures/0.2`, SPEC-0.2-draft.md → SPEC.md (0.1 left `main`; kept at the `validator-v0.1.0` tag). Done Dec 30; the `v0.2` tag follows review
 - [x] `map-validate` package version bumped (reports 0.1.0). Done Dec 30: 0.2.0
 - [x] README: status table (still says the draft is on branch `spec/0.2-draft`) and the example record in the 0.2 vocabulary. Done Dec 30 (the example is a 0.2 fixture record); MP-0001 samples stay as history (§16 closed it that way)
 
@@ -194,13 +194,13 @@ Oldest first. Each line: date, decision, where it is written up.
 - **Dec 6, 2026** *(decided)* Week 1 is spec plus validator; checks that read several documents land with the SDK level that needs them.
 - **Dec 7, 2026** *(decided)* Repositories follow MCP's split: the spec repo holds the protocol and its roadmap; each SDK holds its own roadmap, keyed to conformance levels; 0.2 is worked on in `schemas/draft/`.
 - **Dec 7, 2026** *(decided)* Examples live in `python-sdk/examples/`, a uv workspace member that is not published, one self-checking scenario per folder run in CI (MCP's `examples/stories/` pattern). A separate repo only for large showcase demos later.
-- **Dec 7, 2026** *(decided)* SPUR / Content Telemetry is not part of core MAP: events, rights and publisher notions move to the CT binding; the core keeps ids and hashes a binding can attach user feedback to; `usage` stays in the core; `contribution` becomes optional, defined by the attribution method. The CT export code moves from `map-validate` to `mactp.integrations.content_telemetry`; the binding document, its schemas and fixtures stay in `bindings/content-telemetry/`.
+- **Dec 7, 2026** *(decided)* Content lifecycle events, rights and publisher notions are not part of core MAP (a binding may define them); the core keeps ids and hashes a binding can attach user feedback to; `usage` stays in the core; `contribution` becomes optional, defined by the attribution method. The export code moves from `map-validate` to an SDK integration.
 - *(open)* Who signs child mandates: the delegating agent's key (MP-0001 sample 05 does this) or the principal up front. Proposed: the agent.
 - *(open)* What the launch links as the spec: 0.1 with 0.2 marked as draft (proposed), or wait for 0.2.
 - **Dec 7, 2026** *(decided)* Calls and outcomes: the call (inputs and decisions) is written before it runs, the outcome (what came out, with `status` succeeded / failed / uncertain / not_run) after, as a separate entry in the agent's chain; same envelope, no separate event type. Delegate outcomes cite the child's result. Retries carry `retry_of`; an uncertain consequential call consumes its authority. Several calls per step with a code digest; provenance through computation reserved. From the Perdura review.
 - **Dec 7, 2026** *(decided)* The 0.2 draft writes `map_version: "0.2"`. Records the SDK wrote before it (`"0.2-draft"`, `profile: "MAP-Action"`, one action per record) are a pre-release format, not 0.2; the SDK adds a `"0.2"` serializer in 0.2.0 and keeps the old one for the experiments. SPEC-0.2-draft.md §12.
 - **Dec 8, 2026** *(decided)* Claims and attribution leave the core. The core keeps the evidence for an answer: sources and chunks, the output's segments, the model's citations, and per-source `evidence_weights` by a named method (`citation-count/v1` in the core; how a method computes its weights is in `methods/README.md`, the record names the method and its parameters). Claims, stance, entailment, contribution and the support metrics are the attribution extension; it and any other method plug in through `extensions.{name}` and `evidence_weights`. Completes the Oct 15 "pluggable attribution" decision, which had made methods pluggable but kept their output shape in the core. SPEC-0.2-draft.md §4, §15.
-- **Dec 8, 2026** *(done)* The CT export code (`spur.py`, `spur_cli.py`, `map-spur`) moved from `map-validate` to `mactp.integrations.content_telemetry` (`mactp-ct`), as decided Dec 7. It still reads 0.1 records; a 0.2 version is SDK work.
+- **Dec 8, 2026** *(done)* The content export code moved from `map-validate` to an integration in the Python SDK, as decided Dec 7. **Dec 30, 2026:** its binding document followed, and 0.1 left `main` (kept at the `validator-v0.1.0` tag).
 - **Dec 9, 2026** *(decided)* The Verifier is the role that enforces the mandate. A mandate states authority as **rules** (the authority section, written or derived before the run, signed) and as **text** (the text sections); the Verifier enforces both. The spec does not say how a Verifier is built (deterministic code for rules and a model for text, or one decision model for both). It may run inside the agent, as a separate agent or as a service; a different model from the agent is recommended where possible, not enforced: the record names the models. Validation (does the call or result serve the task) is an optional Verifier task whose result MAP stores. SPEC-0.2-draft.md §1.1.
 - **Dec 9, 2026** *(decided)* `authorization` records one decision, its `basis` (`rule`, `text`, `model` or `validation`: signed rules, a reading of the text by a named model, or one named model judging rules and text together) and the `checks` it rests on (`kind`, `result`, `rule`, `model`, `reason`). A rule check can `defer` when no rule covers a call. Replaces the sibling `gate` / `verifier` / `validation` blocks. SPEC-0.2-draft.md §5.3.
 - **Dec 9, 2026** *(decided)* A mandate with no grants: the rule check defers every call and the call is decided on the text, for any tier (revises the Dec 6 "block above reversible"). Provenance tracing is required for calls allowed on the rules. SPEC-0.2-draft.md §5.2, §8.7.

@@ -1,10 +1,10 @@
 # Changelog
 
-**0.x versions may change in breaking ways.** Every breaking change bumps `map_version`. The validator keeps schemas and fixtures for every published version, so `map-validate` can check older records.
+**0.x versions may change in breaking ways.** Every breaking change bumps `map_version`. Each version's validator is tagged, so older records can be checked with the validator of their version (0.1: [`validator-v0.1.0`](https://github.com/modelaccountabilityprotocol/map/tree/validator-v0.1.0)).
 
 ## 0.2
 
-**Released (tag `v0.2`)** with `map-validate` 0.2.0 and `mactp` 0.2.0. The text in `SPEC-0.2-draft.md` is now [SPEC.md](SPEC.md) (0.1 moved to [SPEC-0.1.md](SPEC-0.1.md)); `schemas/draft/` is [`schemas/0.2/`](schemas/0.2/) (`$id`s under `/schemas/0.2/`; the site also keeps serving them at `/schemas/draft/`) and `fixtures/draft/` is [`fixtures/0.2/`](fixtures/0.2/), byte for byte. The docs site serves 0.2 at `/specification/0.2/` and points `/specification/latest/` and the old draft URLs there. Entries below give the history of the draft; file names in them are as they were then.
+**Released (tag `v0.2`)** with `map-validate` 0.2.0 and `mactp` 0.2.0. The text in `SPEC-0.2-draft.md` is now [SPEC.md](SPEC.md) (0.1 is kept at the [`validator-v0.1.0` tag](https://github.com/modelaccountabilityprotocol/map/tree/validator-v0.1.0) and is no longer on `main`; `map-validate` 0.2.0 checks 0.2 only); `schemas/draft/` is [`schemas/0.2/`](schemas/0.2/) (`$id`s under `/schemas/0.2/`; the site also keeps serving them at `/schemas/draft/`) and `fixtures/draft/` is [`fixtures/0.2/`](fixtures/0.2/), byte for byte. The docs site serves 0.2 at `/specification/0.2/` and points `/specification/latest/` and the old draft URLs there. Entries below give the history of the draft; file names in them are as they were then.
 
 
 **December 7, 2026:** first full draft, on branch `spec/0.2-draft`. [`SPEC-0.2-draft.md`](SPEC-0.2-draft.md) (to replace SPEC.md at release), [`schemas/draft/`](schemas/draft/) (record and mandate), [`fixtures/draft/`](fixtures/draft/) (logs at levels 1–4, single records, mandates, phrasings). `map-validate` checks 0.2 records, `.jsonl` logs (`--mandates`, `--incomplete`) and mandates (`--kind mandate`). OTel: `act_ai.action.outcome` attribute and event.
@@ -13,7 +13,7 @@
 - One hash chain per agent; links `next`, `invokes`, `result`, `data`; parents cite children by digest.
 - Mandates in the spec: MANDATE.md, the structured form, text-first derivation with cited sentences and fixed phrasings (`phrasing/v1`), constraints, levels, signatures, child mandates that narrow, amendments, escalation, budgets.
 - Conformance levels 1–4; mandates are must-understand (gate rule `G6`).
-- Content Telemetry leaves the core: events, `rights`, `output_element_id`, `presentation_ref`, `MAP-REF-CONTENT`, `MAP-CT-PRIVACY`.
+- Content lifecycle and measurement events, `rights`, `output_element_id`, `presentation_ref`, `MAP-REF-CONTENT` and the binding privacy check leave the core.
 
 **December 30, 2026: signed approvals and enforcement in the service** (for services that check calls themselves, e.g. a payment service).
 - §5.3 **signed approvals**: a `resolution` may carry `expires` and `signature`, a detached JWS (§9 form) over `{run_id, action_id, tool, args_hash, mandate_ref, decision, at, expires}`: one call, one use, an expiry. `MAP-APPROVAL`; `map_validate.v02.approval_payload`.
@@ -53,59 +53,10 @@
 - Mandate fields `limits` (caps summed across calls, `G2`), `budgeted` and `record` (§8.2, §8.5).
 - Decided, to do: one OTel namespace `act_ai.authorization.*`; spec split into record, mandate and accountable step with a record-only profile; a guide on writing MANDATE.md and on mandate hierarchies.
 
-**December 8, 2026: Content Telemetry for 0.2 records.** Binding README section 12: `content_grounded` and `content_cited` come from a 0.2 record's sources, chunks and citations, so no event stream is needed; derived content ids for sources without one; evidence scheme `…/map/0.2`; findings from `evidence_weights` and, when present, the attribution extension. Implemented in `mactp-ct`. Draft §16 gains an open issue: a redacted log cannot be chain-checked.
-
-**December 8, 2026: the Content Telemetry export leaves `map-validate`.** `map_validate.spur`, `map_validate.spur_cli` and the `map-spur` command moved to the MAP Python SDK as `mactp.integrations.content_telemetry` and `mactp-ct` (extra `mactp[ct]`), with their tests and the golden view output (`fixtures/0.1/spur-view/` removed here). Output is unchanged (checked byte for byte on the fixture session). `map-validate` keeps validating 0.1 events and the CT binding's members and evidence entries; the binding document and its schemas stay in `bindings/content-telemetry/` and `schemas/0.1/bindings/ct/`.
+**December 8, 2026: the content export leaves `map-validate`.** The exporter for an external content-reporting format, its binding document and its tests moved to an integration in the MAP Python SDK, which also reads 0.2 records.
 
 **December 8, 2026: answer evidence without scoring in the core.** The core records what was in context (sources, chunks), the output and its segments, the model's **citations** (`citations[]`: segment → source or chunk, no stance or score) and **`evidence_weights`**: per-source weights by a named method, with the computation defined in the [method registry](methods/README.md), not in the record. Core method `citation-count/v1` (weights by citation count, `cited_fraction`). Claims, stance, entailment, contribution, the support metrics and `proportional-entailment/v0`, `segment-entailment/v0`, `segment-mean/v0` move to the [attribution extension](extensions/attribution/README.md) (`extensions.attribution`), which also writes its result as an `evidence_weights` entry. Named extensions (`extensions.{name}`, vendors `x-…`) beside bindings. New codes `MAP-METHOD`, `MAP-WEIGHTS`, `MAP-RECOMPUTE`, `MAP-HASH`, `MAP-EXTENSION`, `MAP-ATTR-*`. OTel: `act_ai.citation.count`, `act_ai.cited_fraction`, `act_ai.evidence.method`; the support attributes are extension-only. 0.1 open issue O1 closed. `citation/v0` withdrawn.
 
-## 0.1 — unreleased
+## 0.1
 
-First draft of MAP-Core.
-
-**December 2, 2026 (OpenTelemetry review):**
-
-- Added `act_ai.action.id` (required on both gate events), `act_ai.action.args_digest`, `act_ai.agent.role` (`responsible | accountable | verifier`), `act_ai.verifier.provider.name`, `act_ai.chain.hard_zeros` (link names only), `act_ai.mandate.auth_level` (signing level 0–3) and `act_ai.mandate.granted_ref` (the child mandate on a delegating span).
-- Metrics `act_ai.gate.decisions` and `act_ai.verifier.verdicts` (counters). Verdicts and support are also emitted as `gen_ai.evaluation.result` events.
-- §10: `act_ai.record.id` and `act_ai.mandate.ref` are required on `execute_tool` and delegating `invoke_agent` spans when MAP is in force. Records carry `action.tool_call_id`, the join key with `gen_ai.tool.call.id`.
-- `map-validate`: JCS numbers now follow the ECMAScript layout RFC 8785 requires (plain decimal from 1e-6 to 1e21); the earlier code used Python's thresholds, so e.g. `1e-05` and `1e+16` were wrong. No fixture digest changes.
-- Reuse table extended (`gen_ai.main_agent.id`, `a2a.message.id`, `gen_ai.skill.name`, `gen_ai.memory.record.id`, `gen_ai.prompt.name` / `.version`, `gen_ai.tool.definitions_ref`, `error.type`); propagation note: Baggage reaches third parties, mandates travel in the delegation message.
-
-**December 1, 2026 (OpenTelemetry attributes):**
-
-- Namespace `map.*` → `act_ai.*` (Accountable AI). Attributes are named by concept; `act_ai.map.version` is the only protocol-named key. Baggage `map-ref` → `act_ai.record_id`; event `map.record` → `act_ai.record`; child span `map.score` → `act_ai.score`.
-- `map.model.id` removed: use `gen_ai.response.model`. Other identity comes from the OTel GenAI conventions (`gen_ai.response.id`, `gen_ai.tool.call.id`, `gen_ai.conversation.id`, `gen_ai.agent.*`).
-- `map.granularity` and `map.allocation_method` replaced by `act_ai.segmentation.method`, `act_ai.attribution.method` and `act_ai.aggregation.method`; `act_ai.segment.count` added.
-- Action attributes added: `act_ai.mandate.ref`, `act_ai.mandate.authenticated`, `act_ai.action.tier` (`read_only | reversible | consequential | irreversible`), `act_ai.gate.decision` (`allow | block | ask | escalate`), `act_ai.gate.rule`, `act_ai.gate.resolution`, `act_ai.gate.resolved_by`, `act_ai.verifier.verdict` (`authorized | prohibited | not_covered | abstain`), `act_ai.verifier.model`, `act_ai.verifier.mpid`, `act_ai.chain.confidence`. Events `act_ai.gate.decision` and `act_ai.gate.resolved`.
-- `otel/attributes.yaml` now uses the OTel registry format (`file_format: definition/2`, `key:`, `stability: development`).
-- The record fields behind the action attributes (gate decision enum, verdict labels, resolution) arrive with MP-0001; records written before then carry the older labels.
-
-**December 1, 2026 (repository):**
-
-- The draft 0.2 one-record samples moved from `samples/` to `proposals/mp-0001/samples/`, with their builder and test. Proposals are not part of the released spec.
-- README: MAP described as the record of an agent's steps, with content evidence for generated answers and their citations. Content Telemetry is described as an export format; the SPUR view and publisher framing are no longer featured.
-- `uv.lock` is git-ignored; CI installs with pip.
-
-**November 16, 2026 (SPEC.md; schemas, validator and fixtures to follow except where noted):**
-
-- Base URL is `https://modelaccountabilityprotocol.io` (was `modelattributionprotocol.ai`); the protocol is the Model Accountability Protocol. Applied to SPEC.md, schema `$id`s, the CT evidence scheme, the validator, fixtures, OTel notes and package metadata. The CT id namespace changed with it, so derived CT UUIDs differ from earlier builds (spur-view fixtures regenerated).
-- Claims are optional. Three attribution levels: citation, segment (response, paragraph, sentence) and claim. An evidence edge names a segment or a claim (`segment_id` or `claim_id`), never both; a record does not mix them.
-- New method `segment-entailment/v0` (segment level). `citation/v0` now attaches edges to segments and has no claims.
-- Core metrics: `segment_count` added; `claim_count` required only when the record has claims.
-- New validation code `MAP-EDGE-UNIT`. Measurement events carry `segment_ids`; `claim_ids` only when claims exist.
-- Open issues O6 (names that say "claim"), O7 (mixed levels), O8 (agent responses and MAP-Action).
-
-- Record: segments, claims, sources, chunks, evidence; `response` and `sentence` granularity.
-- Five-value stance vocabulary; separate `entailment` and `contribution` scores.
-- Allocation method `proportional-entailment/v0`, with dedup of identical chunks across sources.
-- Rollups: `support`, `unsupported_fraction`, `contested_fraction`.
-- Reserved fields: `model.mpid` (null), `trust_refs` (empty).
-- Optional attestation: unsigned (`issuer: "self"`) or detached JWS over JCS.
-- Events (SPEC §11): seven lifecycle types (`content_ingested` is CT's `content_grounded`) and four measurement types (`output_scored`, `content_attributed`, `content_contested`, `citation_verified`). JSON Lines streams.
-- `usage` axis on evidence edges and on `content_cited`: quote, paraphrase, translation, reference, rebuttal. Stance × usage is a superset of CT `citation_type`.
-- Bindings (SPEC §12): namespaced `bindings.{name}` members that never change core meaning. CT-only fields moved out of core: `context.privacy_level` → `bindings.ct.privacy_level`, `sources[].content_telemetry_id` → `sources[].bindings.ct.content_telemetry_id`. `evidence[].citation_event_id` → `evidence[].citation_ref` (core, MAP event id). `sources[].license_ref`/`terms_ref` → `sources[].rights`.
-- Redacted form (SPEC §7) is a MAP feature; the CT privacy rule is the binding's (`MAP-CT-PRIVACY`, replacing `MAP-REDACTED-TEXT`).
-- Content Telemetry 1.0 binding and schema mapping (`bindings/content-telemetry/`), and the `map-spur` SPUR view tool, tested against CT's own conformance runner.
-- Inline `map_claim_ref` annotation.
-- OpenTelemetry attributes (draft; to be coordinated with the CT OTel registry). Renamed from `map.*` to `act_ai.*` on December 1, 2026; see below.
-- `map-validate` CLI with stable error codes; validates `.jsonl` event streams (`MAP-REF-CONTENT`, event-level `MAP-ID-DUP`/`MAP-REF-DANGLING`, `MAP-BINDING`).
+The history of 0.1 is in the [CHANGELOG at the `validator-v0.1.0` tag](https://github.com/modelaccountabilityprotocol/map/tree/validator-v0.1.0/CHANGELOG.md); the 0.1 text is at [`SPEC.md` there](https://github.com/modelaccountabilityprotocol/map/blob/validator-v0.1.0/SPEC.md).

@@ -8,7 +8,7 @@ Machine-readable form: [`attributes.yaml`](attributes.yaml), in the OTel semanti
 
 Attributes use the `act_ai.*` namespace (**Accountable AI**). It covers MAP and the identifiers and mandates around it, so attributes are named by concept, not by protocol. `act_ai.map.version` is the only key that names a protocol. `act` here does not refer to any AI law.
 
-OTel naming guidance recommends a reverse-domain prefix for names used outside one company. If OpenTelemetry or Content Telemetry maintainers ask for one, `act_ai.*` becomes `ai.openaccountability.*`, a mechanical rename.
+OTel naming guidance recommends a reverse-domain prefix for names used outside one company. If OpenTelemetry maintainers ask for one, `act_ai.*` becomes `ai.openaccountability.*`, a mechanical rename.
 
 ## Reused OTel attributes
 
@@ -108,7 +108,7 @@ Set on the action's own span: `execute_tool` for a tool call, `invoke_agent` for
 
 | Event | When | Attributes |
 |---|---|---|
-| `act_ai.record` | Opt-in, off by default (the same posture as `gen_ai.client.inference.operation.details`). Body: the full record, or its redacted form for any collector not entitled to the text (SPEC §7). Under the Content Telemetry binding, a record paired with a `minimal` or `intent` turn MUST be redacted. | `act_ai.record.id`, `act_ai.map.version`, `act_ai.record.digest` |
+| `act_ai.record` | Opt-in, off by default (the same posture as `gen_ai.client.inference.operation.details`). Body: the full record, or its redacted form for any collector not entitled to the text (SPEC §7). | `act_ai.record.id`, `act_ai.map.version`, `act_ai.record.digest` |
 | `act_ai.authorization.decision` | On the parent span, whenever an action is blocked, asked or escalated, so the decision is visible even if the action's own span never starts. | `act_ai.record.id`, `act_ai.action.id`, `act_ai.authorization.decision`, `.basis`, `.rule`, `act_ai.action.tier`, `act_ai.mandate.ref` |
 | `act_ai.authorization.check` | One per check behind a decision, on the action's span (or the parent's when the action never starts). | `act_ai.record.id`, `act_ai.action.id`, `act_ai.check.kind`, `.result`, `.rule`, `.model`, `.provider.name`; `.reason` opt-in |
 | `act_ai.authorization.resolved` | Emitted by whoever resolves an `ask` or `escalate`. | `act_ai.record.id` and `act_ai.action.id` (of the escalated action), `act_ai.authorization.resolution`, `act_ai.authorization.resolved_by` |
@@ -124,7 +124,7 @@ Spans are sampled and can be dropped, so counts come from metrics, which are not
 | `act_ai.authorization.decisions` | counter, `{action}` | `act_ai.authorization.decision`, `.basis`, `.rule`, `act_ai.action.tier` |
 | `act_ai.check.results` | counter, `{action}` | `act_ai.check.kind`, `act_ai.check.result`, `act_ai.action.tier` |
 
-MAP lifecycle events (SPEC §11.2) get no OTel attributes in 0.2. Their content-identity fields overlap with the Content Telemetry OpenTelemetry proposal, and MAP prefers to co-design those with that registry.
+Content lifecycle events are not part of MAP 0.2 and get no OTel attributes here.
 
 ## Propagation
 

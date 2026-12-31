@@ -36,9 +36,9 @@ Conformance comes in four levels (§11): one agent; parallel calls; delegation; 
 
 ## Changes from 0.1
 
-0.1 described content records only. 0.2 adds calls, outcomes, mandates and the authority chain; moves content
-lifecycle events and rights metadata to the Content Telemetry binding; and moves claims and attribution scores to an
-extension. See Appendix A of the specification. [0.1](/specification/0.1/) stays available.
+0.1 described content records only. 0.2 adds calls, outcomes, mandates and the authority chain; takes content
+lifecycle events and rights metadata out of the core; and moves claims and attribution scores to an extension. See
+Appendix A of the specification. 0.1 is kept at the [`validator-v0.1.0` tag](https://github.com/modelaccountabilityprotocol/map/tree/validator-v0.1.0).
 
 The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are to be read as described in RFC 2119 and RFC 8174 when,
 and only when, they appear in all capitals.

@@ -1,4 +1,4 @@
-"""Reference validator for the Model Accountability Protocol (MAP) v0.x."""
-from .checks import Finding, validate, validate_stream  # noqa: F401
+"""Reference validator for the Model Accountability Protocol (MAP) 0.2."""
+from .checks import Finding, validate  # noqa: F401
 
 __version__ = "0.2.0"

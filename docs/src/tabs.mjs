@@ -23,7 +23,6 @@ export const TOPICS = [
     icon: 'document',
     items: [
       { label: 'Version 0.2 (latest)', items: auto('specification/0.2') },
-      { label: 'Version 0.1', items: ['specification/0.1', 'specification/0.1/record'] },
       { label: 'Extensions', items: auto('extensions') },
     ],
   },

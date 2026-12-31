@@ -1,4 +1,5 @@
-"""Reference math for allocation method ``proportional-entailment/v0`` (SPEC-0.1.md §5).
+"""Reference math for method ``proportional-entailment/v0`` of the attribution extension (written for MAP 0.1 §5;
+see extensions/attribution/README.md, which plans to port it to the 0.2 shape).
 
 Everything here is deterministic and dependency-free so that SDKs in other
 languages can port it line by line. Values are compared with ``TOLERANCE``.
