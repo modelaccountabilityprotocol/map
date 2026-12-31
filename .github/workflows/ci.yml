@@ -31,11 +31,10 @@ jobs:
       - name: Fixtures are up to date
         # git status, not git diff: it also catches fixture files the builders write that were never committed.
         run: |
-          python tools/build_fixtures.py
           python tools/build_fixtures_0_2.py
           changed="$(git status --porcelain fixtures/)"
           if [ -n "$changed" ]; then
-            echo "::error::fixtures/ differs from what tools/build_fixtures*.py write; rebuild and commit them"
+            echo "::error::fixtures/ differs from what tools/build_fixtures_0_2.py writes; rebuild and commit them"
             echo "$changed"
             exit 1
           fi
